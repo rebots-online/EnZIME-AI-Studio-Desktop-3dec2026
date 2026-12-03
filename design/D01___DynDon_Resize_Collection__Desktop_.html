@@ -1,0 +1,617 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D01 · ZIM Editor — EnZIME v5</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6d484406d9134243===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5EFDF0',
+        'on-primary': '#003733',
+        'primary-container': '#34E0D4',
+        'on-primary-container': '#003733',
+        'secondary': '#BCC3FF',
+        'on-secondary': '#041C94',
+        'secondary-container': '#282E50',
+        'on-secondary-container': '#DFE0FF',
+        'tertiary': '#FFC47C',
+        'on-tertiary': '#442C00',
+        'tertiary-container': '#442C00',
+        'on-tertiary-container': '#FFDDB0',
+        'success': '#5EFDF0',
+        'on-success': '#003733',
+        'success-container': '#112E2C',
+        'on-success-container': '#D7E4D6',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#0E1220',
+        'on-background': '#F4F6FF',
+        'surface': '#0E1220',
+        'on-surface': '#F4F6FF',
+        'surface-dim': '#090B13',
+        'surface-bright': '#2E3552',
+        'surface-container-lowest': '#090B13',
+        'surface-container-low': '#171C2C',
+        'surface-container': '#1E2438',
+        'surface-container-high': '#252B42',
+        'surface-container-highest': '#2E3552',
+        'on-surface-variant': '#B7BDD4',
+        'outline': '#858CA8',
+        'outline-variant': '#28304D',
+        'inverse-surface': '#F4F6FF',
+        'inverse-on-surface': '#171C2C',
+        'inverse-primary': '#006A64',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'editorial': ['"Lora"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.35px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'editorial-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'editorial-md': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Lora:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-surface">
+    <!-- Persistent Desktop App Navigation -->
+    <aside class="hidden lg:flex w-[220px] shrink-0 min-h-screen bg-surface-container-low border-r border-outline-variant flex-col justify-between p-gutter-lg">
+      <div class="flex flex-col gap-gutter-xl">
+        <div class="flex items-center justify-between px-gutter-sm pt-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-primary text-[22px]" aria-hidden="true">hub</span>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface tracking-tight">EnZIME</span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-gutter-xs rounded-sm">Full</span>
+        </div>
+
+        <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
+          <a href="../home-desktop/HomeDesktop.html" data-route-id="X01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Home</span>
+          </a>
+          <a href="../library-desktop/LibraryDesktop.html" data-route-id="R01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">local_library</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Library</span>
+          </a>
+          <a href="../reader-desktop/ReaderDesktop.html" data-route-id="R05" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Reader</span>
+          </a>
+          <a href="/app/r06-notes" data-route-id="R06" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_note</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Notes</span>
+          </a>
+
+          <div class="my-gutter-sm border-t border-outline-variant"></div>
+
+          <a href="../dyndon-resize-desktop/DyndonResizeDesktop.html" data-route-id="D01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded bg-secondary-container text-on-surface border border-outline-variant" aria-current="page">
+            <span class="material-symbols-outlined text-primary text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg font-semibold">Get ZIMs</span>
+          </a>
+          <a href="/app/o01-research" data-route-id="O01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">travel_explore</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Research</span>
+          </a>
+
+          <div class="my-gutter-sm border-t border-outline-variant"></div>
+
+          <a href="/app/s01-preferences" data-route-id="S01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Preferences</span>
+          </a>
+          <a href="/app/s03-help" data-route-id="S03" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">help</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Help &amp; About</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="flex flex-col gap-gutter-xs px-gutter-sm pt-gutter-lg border-t border-outline-variant">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Offline Ready</span>
+        </div>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline tabular-nums">v5.2.0-offline · Local</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-screen">
+      <!-- Top Context Bar -->
+      <header class="h-[56px] shrink-0 bg-surface-container-low border-b border-outline-variant px-gutter-xl flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm text-body-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-outline">EnZIME</span>
+          <span class="text-outline" aria-hidden="true">/</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">ZIM Editor</span>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <a href="/app/r04-search" data-route-id="R04" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Search offline archives" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+          </a>
+          <a href="/app/s03-help" data-route-id="S03" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Open Help and About" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">help_outline</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Scrollable Content -->
+      <main class="flex-1 px-gutter-xl py-section max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-xl">
+        <!-- Screen Heading & Savings Summary -->
+        <section class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">ZIM Editor</h1>
+            <p data-design-text-token="body-md" class="text-body-md text-on-surface-variant max-w-prose text-pretty">
+              Add, prune, resize, or stitch ZIMs.
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-md bg-surface-container-low border border-outline-variant rounded-md px-gutter-lg py-gutter-md shrink-0">
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">Collection footprint</span>
+              <span class="font-mono text-mono-md text-on-surface tabular-nums">
+                <span class="text-outline line-through">17.6 GiB</span>
+                <span class="mx-gutter-xs text-outline" aria-hidden="true">→</span>
+                <span id="header-planned-gib" class="text-primary font-semibold">12.0 GiB</span>
+              </span>
+            </div>
+            <span id="header-saved-pill" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm tabular-nums">-5.6 GiB saved</span>
+          </div>
+        </section>
+
+        <!-- Visual Storage Allocation Map -->
+        <section aria-label="Device storage allocation map" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">pie_chart</span>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Storage budget map</h2>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-gutter-xs rounded-sm tabular-nums">16.0 GiB budget</span>
+            </div>
+            <div class="flex items-center gap-gutter-md font-mono text-mono-sm tabular-nums">
+              <span class="text-on-surface-variant">Allocated: <strong id="bar-allocated-gib" class="text-on-surface">12.0 GiB</strong></span>
+              <span class="text-outline" aria-hidden="true">·</span>
+              <span class="text-primary">Headroom: <strong id="bar-headroom-gib">4.0 GiB</strong></span>
+            </div>
+          </div>
+
+          <!-- Multi-Segment Proportional Bar -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="relative w-full h-7 rounded-md bg-surface-container-lowest border border-outline-variant overflow-hidden flex p-0.5 gap-0.5" role="img" aria-label="Proportional storage allocation: 6.0 GiB offline editions, 4.0 GiB local AI, 2.0 GiB user notes, 1.0 GiB scratch buffer, 3.0 GiB free headroom">
+              <div id="seg-zim" class="h-full rounded-l-sm bg-primary-container transition-all duration-state-change" style="width: 37.5%;" title="Offline editions: 6.0 GiB"></div>
+              <div id="seg-ai" class="h-full bg-secondary transition-all duration-state-change" style="width: 25%;" title="Local AI runtime &amp; weights: 4.0 GiB"></div>
+              <div id="seg-notes" class="h-full bg-tertiary transition-all duration-state-change" style="width: 12.5%;" title="User notes &amp; works: 2.0 GiB"></div>
+              <div id="seg-scratch" class="h-full bg-surface-container-highest border border-dashed border-outline transition-all duration-state-change" style="width: 6.25%;" title="Peak scratch buffer: 1.0 GiB"></div>
+              <div id="seg-free" class="h-full flex-1 rounded-r-sm bg-surface-container-lowest"></div>
+            </div>
+
+            <!-- Legend -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-gutter-md pt-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-3 h-3 rounded-sm bg-primary-container shrink-0"></span>
+                <div class="min-w-0">
+                  <span class="block font-label text-label-md text-on-surface">Offline editions</span>
+                  <span id="legend-zim" class="block font-mono text-mono-sm text-on-surface-variant tabular-nums">6.0 GiB (37.5%)</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-3 h-3 rounded-sm bg-secondary shrink-0"></span>
+                <div class="min-w-0">
+                  <span class="block font-label text-label-md text-on-surface">Local AI weights</span>
+                  <span class="block font-mono text-mono-sm text-on-surface-variant tabular-nums">4.0 GiB (25.0%)</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-3 h-3 rounded-sm bg-tertiary shrink-0"></span>
+                <div class="min-w-0">
+                  <span class="block font-label text-label-md text-on-surface">User notes</span>
+                  <span class="block font-mono text-mono-sm text-on-surface-variant tabular-nums">2.0 GiB (12.5%)</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-3 h-3 rounded-sm bg-surface-container-highest border border-dashed border-outline shrink-0"></span>
+                <div class="min-w-0">
+                  <span class="block font-label text-label-md text-on-surface">Scratch buffer</span>
+                  <span class="block font-mono text-mono-sm text-on-surface-variant tabular-nums">1.0 GiB (peak)</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-3 h-3 rounded-sm bg-surface-container-lowest border border-outline-variant shrink-0"></span>
+                <div class="min-w-0">
+                  <span class="block font-label text-label-md text-on-surface">Free headroom</span>
+                  <span id="legend-free" class="block font-mono text-mono-sm text-primary tabular-nums">3.0 GiB (18.8%)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Primary 12-Col Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+          <!-- Primary Column: Scope & Topic Recipe (7 cols) -->
+          <div class="lg:col-span-7 flex flex-col gap-gutter-xl">
+            <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Scope &amp; storage budget</h2>
+
+              <!-- Source ZIMs to Stitch -->
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-md">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Source ZIMs to stitch</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums">2 of 3 selected</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-xs">
+                  <label class="flex items-center justify-between gap-gutter-sm px-gutter-md min-h-[40px] rounded bg-surface-container-lowest border border-outline-variant cursor-pointer hover:bg-surface-container transition-colors duration-state-change">
+                    <span class="flex items-center gap-gutter-sm min-w-0">
+                      <input type="checkbox" name="sourceZims[]" value="en_med_2026-08.zim" data-action-id="D01.10" checked class="rounded border-outline text-primary-container bg-surface-container focus:ring-primary shrink-0">
+                      <span class="text-body-sm text-on-surface truncate">Medical</span>
+                    </span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums shrink-0">4.2G</span>
+                  </label>
+                  <label class="flex items-center justify-between gap-gutter-sm px-gutter-md min-h-[40px] rounded bg-surface-container-lowest border border-outline-variant cursor-pointer hover:bg-surface-container transition-colors duration-state-change">
+                    <span class="flex items-center gap-gutter-sm min-w-0">
+                      <input type="checkbox" name="sourceZims[]" value="faa_flying_excerpt_2026.zim" data-action-id="D01.10" checked class="rounded border-outline text-primary-container bg-surface-container focus:ring-primary shrink-0">
+                      <span class="text-body-sm text-on-surface truncate">Aviation</span>
+                    </span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums shrink-0">1.8G</span>
+                  </label>
+                  <label class="flex items-center justify-between gap-gutter-sm px-gutter-md min-h-[40px] rounded bg-surface-container-lowest border border-outline-variant cursor-pointer hover:bg-surface-container transition-colors duration-state-change">
+                    <span class="flex items-center gap-gutter-sm min-w-0">
+                      <input type="checkbox" name="sourceZims[]" value="en_wiki_dyndon_68pct.zim" data-action-id="D01.10" class="rounded border-outline text-primary-container bg-surface-container focus:ring-primary shrink-0">
+                      <span class="text-body-sm text-on-surface-variant truncate">Wiki Core</span>
+                    </span>
+                    <span class="font-mono text-mono-sm text-outline tabular-nums shrink-0">8.2G</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Scope Switch -->
+              <div class="grid grid-cols-2 gap-gutter-xs bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xs" role="tablist" aria-label="Resize scope">
+                <button type="button" role="tab" aria-selected="false" data-action-id="D01.03" data-scope="whole" class="min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:text-on-surface font-label text-label-md transition-colors duration-state-change">Whole collection</button>
+                <button type="button" role="tab" aria-selected="true" data-action-id="D01.03" data-scope="selected" class="min-h-[40px] px-gutter-md rounded bg-secondary-container text-on-surface border border-outline-variant font-label text-label-md font-semibold transition-colors duration-state-change">Selected domains &amp; topics</button>
+              </div>
+
+              <!-- Retention Slider -->
+              <label data-component-id="slider-continuous" data-component-type="slider" data-component-variant="continuous" class="flex flex-col gap-gutter-sm bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
+                <div class="flex items-center justify-between gap-gutter-md">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Target retention</span>
+                  <span id="retention-readout" data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">68% · 12.0 GiB</span>
+                </div>
+                <div class="flex items-center gap-gutter-md min-h-[44px]">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">10%</span>
+                  <input id="retention-slider" type="range" name="retentionPercent" data-action-id="D01.04" min="10" max="100" value="68" step="1" class="w-full h-2 bg-surface-container-lowest rounded-full appearance-none cursor-pointer accent-primary-container">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">100%</span>
+                </div>
+                <div class="flex justify-between font-mono text-mono-sm text-outline tabular-nums px-gutter-xs">
+                  <span>Minimal</span>
+                  <span>Compact (50%)</span>
+                  <span class="text-primary">Balanced (68%)</span>
+                  <span>Full</span>
+                </div>
+              </label>
+
+              <!-- Topic Recipe Checklist -->
+              <div class="flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-md">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Topic recipe · Aviation &amp; Navigation</span>
+                  <span id="topic-count-readout" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums">4 of 5 selected = 6.0 GiB</span>
+                </div>
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-md divide-y divide-outline-variant">
+                  <label class="flex items-center justify-between gap-gutter-md min-h-[44px] px-gutter-md cursor-pointer hover:bg-surface-container transition-colors duration-state-change">
+                    <div class="flex items-center gap-gutter-md">
+                      <input type="checkbox" name="topics[]" value="principles-of-flight" data-gib="1.2" data-action-id="D01.05" checked class="rounded border-outline text-primary-container bg-surface-container focus:ring-primary">
+                      <span data-design-text-token="body-md" class="text-body-md text-on-surface">Principles of Flight</span>
+                    </div>
+                    <span class="topic-gib-label font-mono text-mono-sm text-on-surface-variant tabular-nums">1.2 GiB · 20%</span>
+                  </label>
+
+                  <label class="flex items-center justify-between gap-gutter-md min-h-[44px] px-gutter-md cursor-pointer hover:bg-surface-container transition-colors duration-state-change">
+                    <div class="flex items-center gap-gutter-md">
+                      <input type="checkbox" name="topics[]" value="flight-controls" data-gib="1.6" data-action-id="D01.05" checked class="rounded border-outline text-primary-container bg-surface-container focus:ring-primary">
+                      <span data-design-text-token="body-md" class="text-body-md text-on-surface">Flight Controls &amp; Instruments</span>
+                    </div>
+                    <span class="topic-gib-label font-mono text-mono-sm text-on-surface-variant tabular-nums">1.6 GiB · 27%</span>
+                  </label>
+
+                  <label class="flex items-center justify-between gap-gutter-md min-h-[44px] px-gutter-md cursor-pointer hover:bg-surface-container transition-colors duration-state-change">
+                    <div class="flex items-center gap-gutter-md">
+                      <input type="checkbox" name="topics[]" value="weather-theory" data-gib="1.9" data-action-id="D01.05" checked class="rounded border-outline text-primary-container bg-surface-container focus:ring-primary">
+                      <span data-design-text-token="body-md" class="text-body-md text-on-surface">Weather Theory</span>
+                    </div>
+                    <span class="topic-gib-label font-mono text-mono-sm text-on-surface-variant tabular-nums">1.9 GiB · 32%</span>
+                  </label>
+
+                  <label class="flex items-center justify-between gap-gutter-md min-h-[44px] px-gutter-md cursor-pointer hover:bg-surface-container transition-colors duration-state-change">
+                    <div class="flex items-center gap-gutter-md">
+                      <input type="checkbox" name="topics[]" value="cross-country-nav" data-gib="1.3" data-action-id="D01.05" checked class="rounded border-outline text-primary-container bg-surface-container focus:ring-primary">
+                      <span data-design-text-token="body-md" class="text-body-md text-on-surface">Cross-Country Navigation</span>
+                    </div>
+                    <span class="topic-gib-label font-mono text-mono-sm text-on-surface-variant tabular-nums">1.3 GiB · 21%</span>
+                  </label>
+
+                  <label class="flex items-center justify-between gap-gutter-md min-h-[44px] px-gutter-md cursor-pointer hover:bg-surface-container transition-colors duration-state-change">
+                    <div class="flex items-center gap-gutter-md">
+                      <input type="checkbox" name="topics[]" value="historical-airframes" data-gib="5.6" data-action-id="D01.05" class="rounded border-outline text-primary-container bg-surface-container focus:ring-primary">
+                      <span data-design-text-token="body-md" class="text-body-md text-on-surface-variant">Historical Airframes Archive</span>
+                    </div>
+                    <span class="topic-gib-label font-mono text-mono-sm text-tertiary tabular-nums">5.6 GiB omitted</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Exact GiB Override -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Exact target (GiB)</span>
+                  <input id="exact-target-input" type="text" name="exactTargetGib" data-action-id="D01.06" value="12.0" class="w-full min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-mono text-mono-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Media detail policy</span>
+                  <select name="mediaDetailPolicy" data-action-id="D01.07" class="w-full min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+                    <option value="diagrams-compress-photos">Keep diagrams, compress photos</option>
+                    <option value="full">Full media resolution</option>
+                    <option value="diagrams-only">Text &amp; diagrams only</option>
+                  </select>
+                </label>
+              </div>
+            </section>
+          </div>
+
+          <!-- Secondary Column: Visual Storage Donut & Review (5 cols) -->
+          <div class="lg:col-span-5 flex flex-col gap-gutter-xl">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
+              <header class="flex items-start justify-between gap-gutter-md">
+                <div>
+                  <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Shared storage plan</h2>
+                  <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Protects local AI weights &amp; user notes</p>
+                </div>
+                <span id="budget-status-pill" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm">FITS BUDGET</span>
+              </header>
+
+              <!-- SVG Donut Chart + Key Metrics -->
+              <div class="flex flex-col sm:flex-row items-center gap-gutter-lg bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg">
+                <div class="relative w-[132px] h-[132px] shrink-0 flex items-center justify-center">
+                  <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90" role="img" aria-label="Storage ring: 12.0 GiB planned of 16.0 GiB budget">
+                    <circle cx="60" cy="60" r="48" fill="none" stroke="#1E2438" stroke-width="14"></circle>
+                    <circle id="donut-zim" cx="60" cy="60" r="48" fill="none" stroke="#34E0D4" stroke-width="14" stroke-dasharray="113.1 301.59" stroke-dashoffset="0"></circle>
+                    <circle id="donut-ai" cx="60" cy="60" r="48" fill="none" stroke="#BCC3FF" stroke-width="14" stroke-dasharray="75.4 301.59" stroke-dashoffset="-113.1"></circle>
+                    <circle id="donut-notes" cx="60" cy="60" r="48" fill="none" stroke="#FFC47C" stroke-width="14" stroke-dasharray="37.7 301.59" stroke-dashoffset="-188.5"></circle>
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span id="donut-center-gib" class="font-mono text-headline-sm text-on-surface tabular-nums">12.0</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">GiB / 16.0</span>
+                  </div>
+                </div>
+
+                <div class="flex-1 w-full grid grid-cols-1 gap-gutter-sm">
+                  <div class="flex items-center justify-between border-b border-outline-variant pb-gutter-xs">
+                    <span data-design-text-token="label-sm" class="text-label-sm text-on-surface-variant uppercase">Budget</span>
+                    <span data-design-text-token="title-md" class="font-mono text-title-md text-on-surface tabular-nums">16.0 GiB</span>
+                  </div>
+                  <div class="flex items-center justify-between border-b border-outline-variant pb-gutter-xs">
+                    <span data-design-text-token="label-sm" class="text-label-sm text-on-surface-variant uppercase">Final</span>
+                    <span id="plan-final-gib" data-design-text-token="title-md" class="font-mono text-title-md text-primary tabular-nums">12.0 GiB</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span data-design-text-token="label-sm" class="text-label-sm text-on-surface-variant uppercase">Peak</span>
+                    <span id="plan-peak-gib" data-design-text-token="title-md" class="font-mono text-title-md text-on-surface tabular-nums">13.0 GiB</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-gutter-sm"><span class="w-2.5 h-2.5 rounded-full bg-primary-container inline-block"></span><span id="row-zim-label">Offline editions (4 topics)</span></span>
+                  <span id="row-zim-gib" class="font-mono text-on-surface tabular-nums">6.0 GiB</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-gutter-sm"><span class="w-2.5 h-2.5 rounded-full bg-secondary inline-block"></span>Local AI runtime &amp; weights</span>
+                  <span class="font-mono text-on-surface tabular-nums">4.0 GiB</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-gutter-sm"><span class="w-2.5 h-2.5 rounded-full bg-tertiary inline-block"></span>User notes &amp; works</span>
+                  <span class="font-mono text-on-surface tabular-nums">2.0 GiB</span>
+                </div>
+                <div class="flex items-center justify-between pt-gutter-xs border-t border-outline-variant text-on-surface-variant">
+                  <span>Reserved scratch buffer (peak)</span>
+                  <span class="font-mono tabular-nums">1.0 GiB</span>
+                </div>
+              </div>
+
+              <footer class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+                <a href="/app/d03-review-change" data-route-id="D03" data-action-id="D01.08" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center min-h-[44px] px-gutter-xl rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg font-semibold">Review &amp; apply plan</span>
+                </a>
+                <a href="/app/d08-excerpt-zim" data-route-id="D08" data-action-id="D01.09" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full inline-flex items-center justify-center min-h-[44px] px-gutter-xl rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Stitch &amp; export ZIM</span>
+                </a>
+              </footer>
+            </article>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const budget = 16.0;
+      const aiGib = 4.0;
+      const notesGib = 2.0;
+      const scratchGib = 1.0;
+      const circ = 301.59;
+      const slider = document.getElementById('retention-slider');
+      const exactInput = document.getElementById('exact-target-input');
+      const scopeButtons = document.querySelectorAll('[data-action-id="D01.03"]');
+      const topicCheckboxes = document.querySelectorAll('[data-action-id="D01.05"]');
+
+      function syncTopicBars(zimGib) {
+        let count = 0;
+        topicCheckboxes.forEach(function (cb) {
+          if (cb.checked) count++;
+        });
+        document.getElementById('topic-count-readout').textContent = count + ' of ' + topicCheckboxes.length + ' selected = ' + zimGib.toFixed(1) + ' GiB';
+        document.getElementById('row-zim-label').textContent = 'Offline editions (' + count + ' topics)';
+
+        topicCheckboxes.forEach(function (cb) {
+          const row = cb.closest('label');
+          const label = row.querySelector('.topic-gib-label');
+          const raw = parseFloat(cb.getAttribute('data-gib'));
+          if (cb.checked && zimGib > 0) {
+            const share = Math.round((raw / zimGib) * 100);
+            label.textContent = raw.toFixed(1) + ' GiB · ' + share + '%';
+            label.className = 'topic-gib-label font-mono text-mono-sm text-on-surface-variant tabular-nums';
+          } else {
+            label.textContent = raw.toFixed(1) + ' GiB omitted';
+            label.className = 'topic-gib-label font-mono text-mono-sm text-tertiary tabular-nums';
+          }
+        });
+      }
+
+      function updateVisuals(totalGib) {
+        const clamped = Math.max(6.0, Math.min(17.6, totalGib));
+        const zimGib = Math.max(0, clamped - aiGib - notesGib);
+        const pct = Math.round((clamped / 17.6) * 100);
+        const peak = clamped + scratchGib;
+        const headroom = Math.max(0, budget - clamped - scratchGib);
+
+        document.getElementById('header-planned-gib').textContent = clamped.toFixed(1) + ' GiB';
+        document.getElementById('header-saved-pill').textContent = '-' + Math.max(0, 17.6 - clamped).toFixed(1) + ' GiB saved';
+        document.getElementById('bar-allocated-gib').textContent = clamped.toFixed(1) + ' GiB';
+        document.getElementById('bar-headroom-gib').textContent = Math.max(0, budget - clamped).toFixed(1) + ' GiB';
+        document.getElementById('retention-readout').textContent = pct + '% · ' + clamped.toFixed(1) + ' GiB';
+        document.getElementById('donut-center-gib').textContent = clamped.toFixed(1);
+        document.getElementById('plan-final-gib').textContent = clamped.toFixed(1) + ' GiB';
+        document.getElementById('plan-peak-gib').textContent = peak.toFixed(1) + ' GiB';
+        document.getElementById('row-zim-gib').textContent = zimGib.toFixed(1) + ' GiB';
+
+        const zimPct = (zimGib / budget) * 100;
+        const freePct = (headroom / budget) * 100;
+        document.getElementById('seg-zim').style.width = Math.min(100, zimPct).toFixed(1) + '%';
+        document.getElementById('legend-zim').textContent = zimGib.toFixed(1) + ' GiB (' + zimPct.toFixed(1) + '%)';
+        document.getElementById('legend-free').textContent = headroom.toFixed(1) + ' GiB (' + freePct.toFixed(1) + '%)';
+
+        const zimArc = Math.min(circ, (zimGib / budget) * circ);
+        const aiArc = (aiGib / budget) * circ;
+        document.getElementById('donut-zim').setAttribute('stroke-dasharray', zimArc.toFixed(1) + ' ' + circ);
+        document.getElementById('donut-ai').setAttribute('stroke-dashoffset', (-zimArc).toFixed(1));
+        document.getElementById('donut-notes').setAttribute('stroke-dashoffset', (-(zimArc + aiArc)).toFixed(1));
+
+        const statusPill = document.getElementById('budget-status-pill');
+        if (clamped <= budget) {
+          statusPill.textContent = 'FITS BUDGET';
+          statusPill.className = 'font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm';
+        } else {
+          statusPill.textContent = 'OVER BUDGET';
+          statusPill.className = 'font-mono text-mono-sm text-tertiary bg-tertiary-container px-gutter-sm py-gutter-xs rounded-sm';
+        }
+      }
+
+      topicCheckboxes.forEach(function (cb) {
+        cb.addEventListener('change', function () {
+          let zimSum = 0;
+          topicCheckboxes.forEach(function (item) {
+            if (item.checked) zimSum += parseFloat(item.getAttribute('data-gib'));
+          });
+          const total = zimSum + aiGib + notesGib;
+          if (exactInput) exactInput.value = total.toFixed(1);
+          if (slider) slider.value = Math.round((total / 17.6) * 100);
+          syncTopicBars(zimSum);
+          updateVisuals(total);
+        });
+      });
+
+      if (slider) {
+        slider.addEventListener('input', function () {
+          const total = (parseFloat(slider.value) / 100) * 17.6;
+          if (exactInput) exactInput.value = total.toFixed(1);
+          updateVisuals(total);
+        });
+      }
+
+      if (exactInput) {
+        exactInput.addEventListener('change', function () {
+          const val = parseFloat(exactInput.value);
+          if (!isNaN(val)) {
+            if (slider) slider.value = Math.round((val / 17.6) * 100);
+            updateVisuals(val);
+          }
+        });
+      }
+
+      scopeButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          scopeButtons.forEach(function (b) {
+            const active = b === btn;
+            b.setAttribute('aria-selected', String(active));
+            b.className = active
+              ? 'min-h-[40px] px-gutter-md rounded bg-secondary-container text-on-surface border border-outline-variant font-label text-label-md font-semibold transition-colors duration-state-change'
+              : 'min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:text-on-surface font-label text-label-md transition-colors duration-state-change';
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,687 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>R05 · Reader — EnZIME v5</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6d484406d9134243===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5EFDF0',
+        'on-primary': '#003733',
+        'primary-container': '#34E0D4',
+        'on-primary-container': '#003733',
+        'secondary': '#BCC3FF',
+        'on-secondary': '#041C94',
+        'secondary-container': '#282E50',
+        'on-secondary-container': '#DFE0FF',
+        'tertiary': '#FFC47C',
+        'on-tertiary': '#442C00',
+        'tertiary-container': '#442C00',
+        'on-tertiary-container': '#FFDDB0',
+        'success': '#5EFDF0',
+        'on-success': '#003733',
+        'success-container': '#112E2C',
+        'on-success-container': '#D7E4D6',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#0E1220',
+        'on-background': '#F4F6FF',
+        'surface': '#0E1220',
+        'on-surface': '#F4F6FF',
+        'surface-dim': '#090B13',
+        'surface-bright': '#2E3552',
+        'surface-container-lowest': '#090B13',
+        'surface-container-low': '#171C2C',
+        'surface-container': '#1E2438',
+        'surface-container-high': '#252B42',
+        'surface-container-highest': '#2E3552',
+        'on-surface-variant': '#B7BDD4',
+        'outline': '#858CA8',
+        'outline-variant': '#28304D',
+        'inverse-surface': '#F4F6FF',
+        'inverse-on-surface': '#171C2C',
+        'inverse-primary': '#006A64',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'editorial': ['"Lora"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.35px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'editorial-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'editorial-md': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Lora:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    #reading-canvas.citation-focus-active .canvas-block {
+      opacity: 0.68;
+      filter: saturate(0.75);
+      transition: opacity 260ms ease, filter 260ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color 260ms ease;
+    }
+    #reading-canvas.citation-focus-active .canvas-block.is-cited-block {
+      opacity: 1;
+      filter: saturate(1);
+      transform: scale(1.02);
+      transform-origin: left center;
+      background-color: rgba(30, 36, 56, 0.72);
+      border-left: 2px solid #56F0E4;
+      padding-left: 12px;
+      box-shadow: 0 0 24px rgba(52, 224, 212, 0.10);
+    }
+    .cite-span {
+      background: transparent;
+      color: inherit;
+      border-radius: 4px;
+      transition: background-color 260ms ease, box-shadow 260ms ease, color 260ms ease;
+    }
+    .cite-span.cite-active {
+      background-color: rgba(52, 224, 212, 0.18);
+      color: #EFF3FF;
+      padding: 1px 4px;
+      box-shadow: 0 0 0 1px rgba(86, 240, 228, 0.65), 0 0 16px rgba(52, 224, 212, 0.32);
+      animation: citeGlowPulse 2.2s ease-in-out infinite;
+    }
+    @keyframes citeGlowPulse {
+      0%, 100% { box-shadow: 0 0 0 1px rgba(86, 240, 228, 0.6), 0 0 14px rgba(52, 224, 212, 0.25); }
+      50% { box-shadow: 0 0 0 1px rgba(86, 240, 228, 0.95), 0 0 22px rgba(52, 224, 212, 0.48); }
+    }
+    @keyframes tetherFlow {
+      to { stroke-dashoffset: -28; }
+    }
+    .tether-beam {
+      stroke-dasharray: 6 8;
+      animation: tetherFlow 1.1s linear infinite;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-surface">
+    <!-- Persistent Desktop App Navigation -->
+    <aside class="hidden lg:flex w-[220px] shrink-0 min-h-screen bg-surface-container-low border-r border-outline-variant flex-col justify-between p-gutter-lg">
+      <div class="flex flex-col gap-gutter-xl">
+        <div class="flex items-center justify-between px-gutter-sm pt-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-primary text-[22px]" aria-hidden="true">hub</span>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface tracking-tight">EnZIME</span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-gutter-xs rounded-sm">Full</span>
+        </div>
+
+        <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
+          <a href="../home-desktop/HomeDesktop.html" data-route-id="X01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Home</span>
+          </a>
+          <a href="../library-desktop/LibraryDesktop.html" data-route-id="R01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">local_library</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Library</span>
+          </a>
+          <a href="../reader-desktop/ReaderDesktop.html" data-route-id="R05" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded bg-secondary-container text-on-surface border border-outline-variant" aria-current="page">
+            <span class="material-symbols-outlined text-primary text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">menu_book</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg font-semibold">Reader</span>
+          </a>
+          <a href="/app/r06-notes" data-route-id="R06" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_note</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Notes</span>
+          </a>
+
+          <div class="my-gutter-sm border-t border-outline-variant"></div>
+
+          <a href="../dyndon-resize-desktop/DyndonResizeDesktop.html" data-route-id="D01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">DynDon Planner</span>
+          </a>
+          <a href="/app/o01-research" data-route-id="O01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">travel_explore</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Research</span>
+          </a>
+
+          <div class="my-gutter-sm border-t border-outline-variant"></div>
+
+          <a href="/app/s01-preferences" data-route-id="S01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Preferences</span>
+          </a>
+          <a href="/app/s03-help" data-route-id="S03" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">help</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Help &amp; About</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="flex flex-col gap-gutter-xs px-gutter-sm pt-gutter-lg border-t border-outline-variant">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Offline Ready</span>
+        </div>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline tabular-nums">v5.2.0-offline · Local</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-screen">
+      <!-- Top Context Bar -->
+      <header class="h-[56px] shrink-0 bg-surface-container-low border-b border-outline-variant px-gutter-xl flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm text-body-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-outline">EnZIME</span>
+          <span class="text-outline" aria-hidden="true">/</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-outline">Workspace</span>
+          <span class="text-outline" aria-hidden="true">/</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Reader</span>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <a href="/app/r04-search" data-route-id="R04" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Search offline archives" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+          </a>
+          <a href="/app/s03-help" data-route-id="S03" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Open Help and About" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">help_outline</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Scrollable Content -->
+      <main id="reader-main" class="relative flex-1 px-gutter-xl py-section max-w-[1200px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+        <!-- Animated SVG Tether Connecting Cited Passage to Sidebar Subway Step -->
+        <svg id="citation-tether-svg" class="hidden lg:block pointer-events-none absolute inset-0 w-full h-full z-10 overflow-visible" aria-hidden="true">
+          <defs>
+            <filter id="tether-glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="2.5" result="blur"></feGaussianBlur>
+              <feMerge>
+                <feMergeNode in="blur"></feMergeNode>
+                <feMergeNode in="SourceGraphic"></feMergeNode>
+              </feMerge>
+            </filter>
+          </defs>
+          <path id="tether-path-base" d="M 520 430 C 610 430, 640 385, 725 385" fill="none" stroke="rgba(86, 240, 228, 0.22)" stroke-width="2"></path>
+          <path id="tether-path-beam" d="M 520 430 C 610 430, 640 385, 725 385" fill="none" stroke="#56F0E4" stroke-width="2" class="tether-beam" filter="url(#tether-glow)"></path>
+          <circle id="tether-dot-start" cx="520" cy="430" r="4" fill="#56F0E4" filter="url(#tether-glow)"></circle>
+          <circle id="tether-dot-end" cx="725" cy="385" r="4" fill="#56F0E4" filter="url(#tether-glow)"></circle>
+        </svg>
+        <!-- Article Reading Surface (7 cols) -->
+        <article class="lg:col-span-7 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-xl">
+          <!-- Article Toolbar -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm">en_med_2026-08.zim</span>
+            <div class="flex items-center gap-gutter-xs">
+              <button type="button" data-action-id="R05.05" aria-label="Decrease text size" class="inline-flex items-center justify-center min-w-[36px] h-[36px] px-gutter-sm rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface font-mono text-mono-sm">A-</button>
+              <button type="button" data-action-id="R05.06" aria-label="Increase text size" class="inline-flex items-center justify-center min-w-[36px] h-[36px] px-gutter-sm rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface font-mono text-mono-sm">A+</button>
+              <button type="button" data-action-id="R05.10" aria-label="Bookmark article" aria-pressed="true" class="inline-flex items-center justify-center w-[36px] h-[36px] rounded bg-secondary-container text-primary border border-outline-variant">
+                <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">bookmark</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Notes Formatting Toolbar (CKEditor-style + Multimodal Capture) -->
+          <section aria-label="Notes Formatting" class="bg-surface-container border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface uppercase">Notes Formatting</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-0.5 rounded-sm">Click canvas to add · reflow-safe</span>
+              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline">Anchored to meaning</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-xs">
+              <!-- CKEditor-style Text Formatting -->
+              <div class="flex items-center gap-1 pr-gutter-sm border-r border-outline-variant" role="group" aria-label="Text formatting">
+                <button type="button" data-cmd="bold" data-action-id="R05.17.bold" title="Bold" aria-label="Bold" class="note-fmt-btn inline-flex items-center justify-center w-[32px] h-[32px] rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">format_bold</span>
+                </button>
+                <button type="button" data-cmd="italic" data-action-id="R05.17.italic" title="Italic" aria-label="Italic" class="note-fmt-btn inline-flex items-center justify-center w-[32px] h-[32px] rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">format_italic</span>
+                </button>
+                <button type="button" data-cmd="underline" data-action-id="R05.17.underline" title="Underline" aria-label="Underline" class="note-fmt-btn inline-flex items-center justify-center w-[32px] h-[32px] rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">format_underlined</span>
+                </button>
+                <button type="button" data-cmd="insertUnorderedList" data-action-id="R05.17.ul" title="Bulleted list" aria-label="Bulleted list" class="note-fmt-btn inline-flex items-center justify-center w-[32px] h-[32px] rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">format_list_bulleted</span>
+                </button>
+                <button type="button" data-cmd="insertOrderedList" data-action-id="R05.17.ol" title="Numbered list" aria-label="Numbered list" class="note-fmt-btn inline-flex items-center justify-center w-[32px] h-[32px] rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">format_list_numbered</span>
+                </button>
+                <button type="button" data-cmd="hiliteColor" data-action-id="R05.17.highlight" title="Highlight" aria-label="Highlight text" class="note-fmt-btn inline-flex items-center justify-center w-[32px] h-[32px] rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">ink_highlighter</span>
+                </button>
+              </div>
+
+              <!-- Multimodal Capture & Insert Controls -->
+              <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Insert note media">
+                <button type="button" data-insert-kind="type" data-action-id="R05.18.type" title="Type note" aria-label="Type note" class="note-tool-btn inline-flex items-center gap-1 h-[32px] px-gutter-sm rounded bg-secondary-container text-on-surface border border-outline-variant text-label-sm">
+                  <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">edit</span>
+                  <span>Type</span>
+                </button>
+                <button type="button" data-insert-kind="draw" data-action-id="R05.18.draw" title="Draw sketch" aria-label="Draw sketch" class="note-tool-btn inline-flex items-center gap-1 h-[32px] px-gutter-sm rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface text-label-sm">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">draw</span>
+                  <span>Draw</span>
+                </button>
+                <button type="button" data-insert-kind="voice" data-action-id="R05.18.voice" title="Record voice note" aria-label="Record voice note" class="note-tool-btn inline-flex items-center gap-1 h-[32px] px-gutter-sm rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface text-label-sm">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">mic</span>
+                  <span>Voice</span>
+                </button>
+                <button type="button" data-insert-kind="video" data-action-id="R05.18.video" title="Record video clip" aria-label="Record video clip" class="note-tool-btn inline-flex items-center gap-1 h-[32px] px-gutter-sm rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface text-label-sm">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">videocam</span>
+                  <span>Video</span>
+                </button>
+                <button type="button" data-insert-kind="snap" data-action-id="R05.18.snap" title="Snap a photo" aria-label="Snap a photo" class="note-tool-btn inline-flex items-center gap-1 h-[32px] px-gutter-sm rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface text-label-sm">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">photo_camera</span>
+                  <span>Snap</span>
+                </button>
+                <button type="button" data-insert-kind="image" data-action-id="R05.18.image" title="Insert picture" aria-label="Insert picture" class="note-tool-btn inline-flex items-center gap-1 h-[32px] px-gutter-sm rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface text-label-sm">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">image</span>
+                  <span>Insert pic</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Long-Form Editorial Content (Click Anywhere to Add Meaning-Anchored Notes) -->
+          <div id="reading-canvas" class="citation-focus-active flex flex-col gap-gutter-lg max-w-prose">
+            <div class="flex flex-col gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-outline uppercase">Emergency Medicine · Field Reference</span>
+              <h1 data-design-text-token="editorial-lg" class="font-editorial text-editorial-lg text-on-surface text-balance">
+                Field wound irrigation &amp; dressing
+              </h1>
+            </div>
+
+            <p data-semantic-anchor="sec-1-intro" data-semantic-label="High-volume, low-pressure irrigation" data-design-text-token="editorial-md" class="canvas-block font-editorial text-editorial-md text-on-surface-variant text-pretty cursor-text rounded px-gutter-xs -mx-gutter-xs hover:bg-surface-container transition-colors duration-state-change">
+              High-volume, low-pressure irrigation is the single most effective step in reducing bacterial load and preventing infection in acute soft-tissue wounds when sterile clinical facilities are unavailable.
+            </p>
+
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface pt-gutter-sm">1. Solution selection &amp; volume</h2>
+            <p data-semantic-anchor="sec-1-solution" data-semantic-label="18- or 19-gauge catheter tip (5–8 psi)" data-design-text-token="editorial-md" class="canvas-block is-cited-block font-editorial text-editorial-md text-on-surface-variant text-pretty cursor-text rounded py-gutter-xs px-gutter-xs -mx-gutter-xs hover:bg-surface-container transition-colors duration-state-change">
+              <mark data-cite-id="cite-1" class="cite-span cite-active">Potable drinking water is clinically equivalent to sterile normal saline</mark> for initial irrigation of uncomplicated lacerations. Use at least 150–500 mL per centimeter of wound length, <mark data-cite-id="cite-2" class="cite-span">delivered via an 18- or 19-gauge catheter tip to achieve 5–8 psi</mark> without driving debris deeper into tissue planes.
+            </p>
+
+            <!-- Inline Meaning-Anchored Note (Reflows with Parent Passage) -->
+            <aside data-note-anchor="sec-1-solution" class="bg-surface-container border border-outline-variant border-l-2 border-l-primary rounded-r-md p-gutter-md flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-xs">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">link</span>
+                  <span>Meaning anchor: 18- or 19-gauge catheter tip</span>
+                </span>
+                <div class="flex items-center gap-1 font-mono text-mono-sm text-secondary">
+                  <span class="bg-secondary-container px-gutter-xs py-0.5 rounded-sm">Sketch</span>
+                  <span class="bg-secondary-container px-gutter-xs py-0.5 rounded-sm">Voice 0:18</span>
+                </div>
+              </div>
+              <div contenteditable="true" role="textbox" aria-label="Inline note anchored to catheter tip passage" class="text-body-sm text-on-surface focus:outline-none">
+                Field kit note: 60 mL syringe + 18G IV catheter = ~6 psi; keep tip 2 cm from wound bed.
+              </div>
+            </aside>
+
+            <div data-semantic-anchor="sec-1-caution" data-semantic-label="Clinical caution" class="canvas-block bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-xs cursor-text hover:border-primary transition-colors duration-state-change">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-tertiary uppercase">Clinical caution</span>
+              <p data-design-text-token="body-sm" class="text-body-sm text-on-surface text-pretty">
+                <mark data-cite-id="cite-3" class="cite-span">Avoid concentrated hydrogen peroxide or full-strength povidone-iodine inside open tissue beds</mark>; both damage fibroblasts and delay epithelialization.
+              </p>
+            </div>
+          </div>
+
+          <!-- Article Footer Controls -->
+          <footer class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-lg border-t border-outline-variant">
+            <div class="flex items-center gap-gutter-sm">
+              <button type="button" data-action-id="R05.07" class="inline-flex items-center justify-center gap-gutter-xs min-h-[40px] px-gutter-md rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Previous</span>
+              </button>
+              <button type="button" data-action-id="R05.08" class="inline-flex items-center justify-center gap-gutter-xs min-h-[40px] px-gutter-md rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Next</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+              </button>
+            </div>
+          </footer>
+        </article>
+
+        <!-- Secondary Column: Local AI & Article Tools (5 cols) -->
+        <div class="lg:col-span-5 flex flex-col gap-gutter-xl">
+          <!-- Local Practical Assistant -->
+          <section id="local-ai" data-dom-access="read-write" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
+            <header class="flex items-start justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center gap-gutter-sm">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">Local AI · On-Device</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary bg-success-container px-gutter-xs py-0.5 rounded-sm">DOM R/W</span>
+                </div>
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Synthesize with your library</h2>
+              </div>
+              <button data-component-id="toggle-standard" data-component-type="toggle" data-component-variant="standard" data-action-id="R05.15" type="button" role="switch" aria-checked="true" aria-label="Local AI active" class="relative inline-flex items-center w-[44px] h-[24px] rounded-full bg-primary-container shrink-0">
+                <span class="inline-block w-4 h-4 rounded-full bg-on-primary-container translate-x-[22px]"></span>
+              </button>
+            </header>
+
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-outline uppercase">Prompt</span>
+              <p data-design-text-token="body-md" class="text-body-md text-on-surface">
+                What can I substitute if I only have boiled stream water and a 60 mL syringe?
+              </p>
+            </div>
+
+            <div class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">Cited local synthesis</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline tabular-nums">1.8s · 14.2 tok/s</span>
+              </div>
+              <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant text-pretty">
+                Cooled boiled water meets potable irrigation standards <button type="button" data-cite-step="0" class="font-mono text-mono-sm text-primary underline">[1]</button>. Pair your 60 mL syringe with an 18-gauge tip to maintain 5–8 psi <button type="button" data-cite-step="1" class="font-mono text-mono-sm text-secondary underline">[2]</button>, and avoid peroxide or iodine inside the wound bed <button type="button" data-cite-step="2" class="font-mono text-mono-sm text-tertiary underline">[3]</button>.
+              </p>
+
+              <!-- Mini Schematic Subway Map for Citation Reasoning -->
+              <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm" aria-label="Citation reasoning subway map">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span id="subway-step-label" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums">Route · Step 1/3</span>
+                  <div class="flex items-center gap-1">
+                    <button type="button" id="subway-prev-btn" data-action-id="R05.20.prev" aria-label="Previous citation step" class="inline-flex items-center justify-center w-[28px] h-[28px] rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chevron_left</span>
+                    </button>
+                    <button type="button" id="subway-next-btn" data-action-id="R05.20.next" aria-label="Next citation step" class="inline-flex items-center justify-center w-[28px] h-[28px] rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chevron_right</span>
+                    </button>
+                    <button type="button" id="subway-walk-btn" data-action-id="R05.20.walk" class="inline-flex items-center gap-1 h-[28px] px-gutter-sm rounded bg-secondary-container text-on-surface border border-outline-variant hover:bg-surface-container-high font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">play_arrow</span>
+                      <span>Walk</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Subway Track & Stations -->
+                <div class="relative pl-6 flex flex-col gap-gutter-sm">
+                  <div class="absolute left-3 top-3 bottom-3 border-l-2 border-outline-variant" aria-hidden="true"></div>
+
+                  <button type="button" data-cite-step="0" data-cite-target="cite-1" aria-current="step" class="subway-station relative flex items-start justify-between gap-gutter-sm text-left rounded px-gutter-sm py-1.5 bg-surface-container border border-primary transition-colors duration-state-change">
+                    <span class="absolute -left-[22px] top-2.5 w-4 h-4 rounded-full bg-primary-container text-on-primary-container font-mono text-[10px] font-bold flex items-center justify-center ring-2 ring-surface-container-lowest">1</span>
+                    <div class="min-w-0">
+                      <span class="block font-label text-label-sm text-on-surface">Potable water equivalence</span>
+                      <span class="block font-mono text-mono-sm text-primary">en_med §1.1 · Primary line</span>
+                    </div>
+                    <span class="material-symbols-outlined text-primary text-[16px] shrink-0 mt-0.5" aria-hidden="true">my_location</span>
+                  </button>
+
+                  <button type="button" data-cite-step="1" data-cite-target="cite-2" class="subway-station relative flex items-start justify-between gap-gutter-sm text-left rounded px-gutter-sm py-1.5 hover:bg-surface-container border border-outline-variant transition-colors duration-state-change">
+                    <span class="absolute -left-[22px] top-2.5 w-4 h-4 rounded-full bg-secondary text-surface-container-lowest font-mono text-[10px] font-bold flex items-center justify-center ring-2 ring-surface-container-lowest">2</span>
+                    <div class="min-w-0">
+                      <span class="block font-label text-label-sm text-on-surface">18G catheter tip &amp; 5–8 psi</span>
+                      <span class="block font-mono text-mono-sm text-secondary">en_med §1.2 · Flow calc</span>
+                    </div>
+                    <span class="material-symbols-outlined text-outline text-[16px] shrink-0 mt-0.5" aria-hidden="true">arrow_forward</span>
+                  </button>
+
+                  <button type="button" data-cite-step="2" data-cite-target="cite-3" class="subway-station relative flex items-start justify-between gap-gutter-sm text-left rounded px-gutter-sm py-1.5 hover:bg-surface-container border border-outline-variant transition-colors duration-state-change">
+                    <span class="absolute -left-[22px] top-2.5 w-4 h-4 rounded-full bg-tertiary text-surface-container-lowest font-mono text-[10px] font-bold flex items-center justify-center ring-2 ring-surface-container-lowest">3</span>
+                    <div class="min-w-0">
+                      <span class="block font-label text-label-sm text-on-surface">Avoid peroxide / iodine</span>
+                      <span class="block font-mono text-mono-sm text-tertiary">Clinical caution · Safety</span>
+                    </div>
+                    <span class="material-symbols-outlined text-outline text-[16px] shrink-0 mt-0.5" aria-hidden="true">arrow_forward</span>
+                  </button>
+                </div>
+
+                <div class="flex items-center justify-between pt-gutter-xs border-t border-outline-variant">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline">DOM write ready</span>
+                  <button type="button" id="dom-write-note-btn" data-action-id="R05.19.write-dom" class="inline-flex items-center gap-1 h-[28px] px-gutter-sm rounded bg-surface-container text-primary border border-outline-variant hover:bg-surface-container-high font-label text-label-sm">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">edit_note</span>
+                    <span>Write note to passage</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <form action="/app/r05-reader/query" method="post" data-action-id="R05.16" class="flex items-center gap-gutter-sm">
+              <input type="text" name="localAiQuery" data-action-id="R05.16.input" placeholder="Ask across installed ZIMs..." class="flex-1 min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary">
+              <button type="submit" data-action-id="R05.16" aria-label="Send local query" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded bg-primary-container text-on-primary-container hover:bg-primary">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_upward</span>
+              </button>
+            </form>
+          </section>
+
+          <!-- Media & Reading Controls -->
+          <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-md">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Work with this article</h2>
+            <label data-component-id="slider-continuous" data-component-type="slider" data-component-variant="continuous" class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Diagram zoom</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">115%</span>
+              </div>
+              <input type="range" name="diagramZoom" data-action-id="R05.14" min="75" max="200" value="115" class="w-full h-2 bg-surface-container-lowest rounded-full appearance-none cursor-pointer accent-primary-container">
+            </label>
+            <a href="../dyndon-resize-desktop/DyndonResizeDesktop.html?zim=en_med_2026-08.zim" data-route-id="D01" class="flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-md py-gutter-sm hover:bg-surface-container-high">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Open in DynDon to adjust depth</span>
+              <span class="material-symbols-outlined text-on-surface-variant text-[18px]" aria-hidden="true">chevron_right</span>
+            </a>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function () {
+      let activeTool = 'type';
+      const toolBtns = document.querySelectorAll('.note-tool-btn');
+      const fmtBtns = document.querySelectorAll('.note-fmt-btn');
+      const canvasBlocks = document.querySelectorAll('#reading-canvas .canvas-block');
+
+      toolBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeTool = btn.getAttribute('data-insert-kind') || 'type';
+          toolBtns.forEach(function (b) {
+            const active = b === btn;
+            b.className = active
+              ? 'note-tool-btn inline-flex items-center gap-1 h-[32px] px-gutter-sm rounded bg-secondary-container text-on-surface border border-outline-variant text-label-sm'
+              : 'note-tool-btn inline-flex items-center gap-1 h-[32px] px-gutter-sm rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface text-label-sm';
+          });
+        });
+      });
+
+      fmtBtns.forEach(function (btn) {
+        btn.addEventListener('mousedown', function (e) {
+          e.preventDefault();
+          const cmd = btn.getAttribute('data-cmd');
+          if (cmd) {
+            document.execCommand(cmd, false, cmd === 'hiliteColor' ? '#1E2438' : null);
+          }
+        });
+      });
+
+      canvasBlocks.forEach(function (block) {
+        block.addEventListener('click', function () {
+          const anchor = block.getAttribute('data-semantic-anchor');
+          const label = block.getAttribute('data-semantic-label') || anchor;
+          let existing = document.querySelector('[data-note-anchor="' + anchor + '"]');
+          if (!existing) {
+            existing = document.createElement('aside');
+            existing.setAttribute('data-note-anchor', anchor);
+            existing.className = 'bg-surface-container border border-outline-variant border-l-2 border-l-primary rounded-r-md p-gutter-md flex flex-col gap-gutter-xs';
+            const badgeText = activeTool === 'type' ? 'Text' : activeTool.charAt(0).toUpperCase() + activeTool.slice(1);
+            existing.innerHTML =
+              '<div class="flex flex-wrap items-center justify-between gap-gutter-xs">' +
+              '<span class="font-mono text-mono-sm text-primary flex items-center gap-1">' +
+              '<span class="material-symbols-outlined text-[14px]" aria-hidden="true">link</span>' +
+              '<span>Meaning anchor: ' + label + '</span>' +
+              '</span>' +
+              '<span class="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-xs py-0.5 rounded-sm">' + badgeText + '</span>' +
+              '</div>' +
+              '<div contenteditable="true" role="textbox" class="text-body-sm text-on-surface focus:outline-none">New note anchored to this passage...</div>';
+            block.insertAdjacentElement('afterend', existing);
+          }
+          const editor = existing.querySelector('[contenteditable="true"]');
+          if (editor) editor.focus();
+        });
+      });
+
+      const stations = Array.from(document.querySelectorAll('.subway-station'));
+      const stepBtns = document.querySelectorAll('[data-cite-step]');
+      const stepLabel = document.getElementById('subway-step-label');
+      const prevBtn = document.getElementById('subway-prev-btn');
+      const nextBtn = document.getElementById('subway-next-btn');
+      const walkBtn = document.getElementById('subway-walk-btn');
+      const writeDomBtn = document.getElementById('dom-write-note-btn');
+      const mainEl = document.getElementById('reader-main');
+      const tetherBase = document.getElementById('tether-path-base');
+      const tetherBeam = document.getElementById('tether-path-beam');
+      const dotStart = document.getElementById('tether-dot-start');
+      const dotEnd = document.getElementById('tether-dot-end');
+      let currentStep = 0;
+      let walkTimer = null;
+
+      function updateTether(citeEl, stationEl) {
+        if (!mainEl || !citeEl || !stationEl || !tetherBase || !tetherBeam) return;
+        const mRect = mainEl.getBoundingClientRect();
+        const cRect = citeEl.getBoundingClientRect();
+        const sRect = stationEl.getBoundingClientRect();
+        const x1 = Math.round(cRect.right - mRect.left + 6);
+        const y1 = Math.round(cRect.top + cRect.height / 2 - mRect.top);
+        const x2 = Math.round(sRect.left - mRect.left - 8);
+        const y2 = Math.round(sRect.top + sRect.height / 2 - mRect.top);
+        const cx = Math.round((x1 + x2) / 2);
+        const d = 'M ' + x1 + ' ' + y1 + ' C ' + cx + ' ' + y1 + ', ' + cx + ' ' + y2 + ', ' + x2 + ' ' + y2;
+        tetherBase.setAttribute('d', d);
+        tetherBeam.setAttribute('d', d);
+        if (dotStart) { dotStart.setAttribute('cx', x1); dotStart.setAttribute('cy', y1); }
+        if (dotEnd) { dotEnd.setAttribute('cx', x2); dotEnd.setAttribute('cy', y2); }
+      }
+
+      function activateCitationStep(idx) {
+        currentStep = (idx + stations.length) % stations.length;
+        const activeStation = stations[currentStep];
+        const targetId = activeStation.getAttribute('data-cite-target');
+        const targetMark = document.querySelector('[data-cite-id="' + targetId + '"]');
+
+        stations.forEach(function (st, i) {
+          const isActive = i === currentStep;
+          st.setAttribute('aria-current', isActive ? 'step' : 'false');
+          st.className = isActive
+            ? 'subway-station relative flex items-start justify-between gap-gutter-sm text-left rounded px-gutter-sm py-1.5 bg-surface-container border border-primary transition-colors duration-state-change'
+            : 'subway-station relative flex items-start justify-between gap-gutter-sm text-left rounded px-gutter-sm py-1.5 hover:bg-surface-container border border-outline-variant transition-colors duration-state-change';
+        });
+
+        document.querySelectorAll('.cite-span').forEach(function (m) {
+          m.classList.toggle('cite-active', m === targetMark);
+        });
+        canvasBlocks.forEach(function (b) {
+          b.classList.toggle('is-cited-block', targetMark ? b.contains(targetMark) : false);
+        });
+        if (stepLabel) stepLabel.textContent = 'Route · Step ' + (currentStep + 1) + '/' + stations.length;
+        if (targetMark) {
+          targetMark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          requestAnimationFrame(function () { updateTether(targetMark, activeStation); });
+        }
+      }
+
+      stepBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activateCitationStep(parseInt(btn.getAttribute('data-cite-step'), 10));
+        });
+      });
+      if (prevBtn) prevBtn.addEventListener('click', function () { activateCitationStep(currentStep - 1); });
+      if (nextBtn) nextBtn.addEventListener('click', function () { activateCitationStep(currentStep + 1); });
+      if (walkBtn) {
+        walkBtn.addEventListener('click', function () {
+          if (walkTimer) {
+            clearInterval(walkTimer);
+            walkTimer = null;
+            walkBtn.querySelector('span:last-child').textContent = 'Walk';
+          } else {
+            walkBtn.querySelector('span:last-child').textContent = 'Pause';
+            walkTimer = setInterval(function () { activateCitationStep(currentStep + 1); }, 2000);
+          }
+        });
+      }
+      if (writeDomBtn) {
+        writeDomBtn.addEventListener('click', function () {
+          const activeBlock = document.querySelector('#reading-canvas .canvas-block.is-cited-block') || canvasBlocks[0];
+          if (!activeBlock) return;
+          const anchor = activeBlock.getAttribute('data-semantic-anchor');
+          const label = activeBlock.getAttribute('data-semantic-label') || anchor;
+          const noteEl = document.createElement('aside');
+          noteEl.setAttribute('data-note-anchor', anchor);
+          noteEl.className = 'bg-surface-container border border-primary border-l-2 border-l-primary rounded-r-md p-gutter-md flex flex-col gap-gutter-xs';
+          noteEl.innerHTML =
+            '<div class="flex flex-wrap items-center justify-between gap-gutter-xs">' +
+            '<span class="font-mono text-mono-sm text-primary flex items-center gap-1">' +
+            '<span class="material-symbols-outlined text-[14px]" aria-hidden="true">smart_toy</span>' +
+            '<span>AI DOM note · ' + label + '</span>' +
+            '</span>' +
+            '<span class="font-mono text-mono-sm text-primary bg-success-container px-gutter-xs py-0.5 rounded-sm">Cited</span>' +
+            '</div>' +
+            '<div contenteditable="true" role="textbox" class="text-body-sm text-on-surface focus:outline-none">Cooled boiled water + 60 mL syringe (18G tip) achieves 5–8 psi without peroxide/iodine.</div>';
+          activeBlock.insertAdjacentElement('afterend', noteEl);
+        });
+      }
+
+      window.addEventListener('resize', function () {
+        const activeStation = stations[currentStep];
+        const targetMark = document.querySelector('.cite-span.cite-active');
+        if (activeStation && targetMark) updateTether(targetMark, activeStation);
+      });
+      requestAnimationFrame(function () {
+        const activeStation = stations[0];
+        const targetMark = document.querySelector('.cite-span.cite-active');
+        if (activeStation && targetMark) updateTether(targetMark, activeStation);
+      });
+    })();
+  </script>
+
+
+</body></html>

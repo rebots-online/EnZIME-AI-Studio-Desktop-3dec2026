@@ -1,0 +1,497 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>R01 · Library — EnZIME v5</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6d484406d9134243===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5EFDF0',
+        'on-primary': '#003733',
+        'primary-container': '#34E0D4',
+        'on-primary-container': '#003733',
+        'secondary': '#BCC3FF',
+        'on-secondary': '#041C94',
+        'secondary-container': '#282E50',
+        'on-secondary-container': '#DFE0FF',
+        'tertiary': '#FFC47C',
+        'on-tertiary': '#442C00',
+        'tertiary-container': '#442C00',
+        'on-tertiary-container': '#FFDDB0',
+        'success': '#5EFDF0',
+        'on-success': '#003733',
+        'success-container': '#112E2C',
+        'on-success-container': '#D7E4D6',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#0E1220',
+        'on-background': '#F4F6FF',
+        'surface': '#0E1220',
+        'on-surface': '#F4F6FF',
+        'surface-dim': '#090B13',
+        'surface-bright': '#2E3552',
+        'surface-container-lowest': '#090B13',
+        'surface-container-low': '#171C2C',
+        'surface-container': '#1E2438',
+        'surface-container-high': '#252B42',
+        'surface-container-highest': '#2E3552',
+        'on-surface-variant': '#B7BDD4',
+        'outline': '#858CA8',
+        'outline-variant': '#28304D',
+        'inverse-surface': '#F4F6FF',
+        'inverse-on-surface': '#171C2C',
+        'inverse-primary': '#006A64',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'editorial': ['"Lora"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.35px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'editorial-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'editorial-md': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Lora:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-surface">
+    <!-- Persistent Desktop App Navigation -->
+    <aside class="hidden lg:flex w-[220px] shrink-0 min-h-screen bg-surface-container-low border-r border-outline-variant flex-col justify-between p-gutter-lg">
+      <div class="flex flex-col gap-gutter-xl">
+        <div class="flex items-center justify-between px-gutter-sm pt-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-primary text-[22px]" aria-hidden="true">hub</span>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface tracking-tight">EnZIME</span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-gutter-xs rounded-sm">Full</span>
+        </div>
+
+        <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
+          <a href="../home-desktop/HomeDesktop.html" data-route-id="X01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Home</span>
+          </a>
+          <a href="../library-desktop/LibraryDesktop.html" data-route-id="R01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded bg-secondary-container text-on-surface border border-outline-variant" aria-current="page">
+            <span class="material-symbols-outlined text-primary text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">local_library</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg font-semibold">Library</span>
+          </a>
+          <a href="../reader-desktop/ReaderDesktop.html" data-route-id="R05" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Reader</span>
+          </a>
+          <a href="/app/r06-notes" data-route-id="R06" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_note</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Notes</span>
+          </a>
+
+          <div class="my-gutter-sm border-t border-outline-variant"></div>
+
+          <a href="../dyndon-resize-desktop/DyndonResizeDesktop.html" data-route-id="D01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Get ZIMs</span>
+          </a>
+          <a href="/app/o01-research" data-route-id="O01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">travel_explore</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Research</span>
+          </a>
+
+          <div class="my-gutter-sm border-t border-outline-variant"></div>
+
+          <a href="/app/s01-preferences" data-route-id="S01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Preferences</span>
+          </a>
+          <a href="/app/s03-help" data-route-id="S03" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">help</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Help &amp; About</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="flex flex-col gap-gutter-xs px-gutter-sm pt-gutter-lg border-t border-outline-variant">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Offline Ready</span>
+        </div>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline tabular-nums">v5.2.0-offline · Local</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-screen">
+      <!-- Top Context Bar -->
+      <header class="h-[56px] shrink-0 bg-surface-container-low border-b border-outline-variant px-gutter-xl flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm text-body-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-outline">EnZIME</span>
+          <span class="text-outline" aria-hidden="true">/</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Workspace</span>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <a href="/app/r04-search" data-route-id="R04" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Search offline archives" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+          </a>
+          <a href="/app/s03-help" data-route-id="S03" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Open Help and About" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">help_outline</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Scrollable Content -->
+      <main class="flex-1 px-gutter-xl py-section max-w-[1200px] w-full mx-auto flex flex-col gap-section">
+        <!-- Screen Heading -->
+        <section class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">Workspace</span>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Library</h1>
+            <p data-design-text-token="body-md" class="text-body-md text-on-surface-variant max-w-prose text-pretty">
+              Open an offline collection, resume reading, or add new knowledge to this device.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+            <a href="/app/r03-archive-import" data-route-id="R03" data-action-id="R01.01" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Add local archive</span>
+            </a>
+            <a href="../dyndon-resize-desktop/DyndonResizeDesktop.html" data-route-id="D01" data-action-id="R01.05" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-xl rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors duration-state-change shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg font-semibold">Get ZIMs</span>
+            </a>
+          </div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+          <!-- Primary Column: Installed Collection (8 cols) -->
+          <div class="lg:col-span-8 flex flex-col gap-gutter-lg">
+            <!-- Filter Bar -->
+            <div class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg grid grid-cols-1 sm:grid-cols-12 gap-gutter-md items-end">
+              <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="sm:col-span-6 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Filter library</span>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined text-outline text-[18px] absolute left-gutter-md pointer-events-none" aria-hidden="true">search</span>
+                  <input type="search" name="libraryFilter" data-action-id="R01.02" placeholder="Title, topic, or filename..." class="w-full min-h-[44px] pl-[40px] pr-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary">
+                </div>
+              </label>
+
+              <label class="sm:col-span-3 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Language</span>
+                <select name="libraryLanguage" data-action-id="R01.03" class="w-full min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+                  <option value="all">All (3)</option>
+                  <option value="en">English</option>
+                  <option value="es">Spanish</option>
+                </select>
+              </label>
+
+              <label class="sm:col-span-3 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Sort by</span>
+                <select name="librarySort" data-action-id="R01.04" class="w-full min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+                  <option value="recent">Recently opened</option>
+                  <option value="size">Size (largest)</option>
+                  <option value="alpha">Alphabetical</option>
+                </select>
+              </label>
+            </div>
+
+            <!-- Multi-ZIM Stitch Bar -->
+            <div class="bg-surface-container-low border border-outline-variant rounded-md px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">merge</span>
+                <span id="stitch-selection-summary" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Select 2+ ZIMs to stitch into one archive</span>
+              </div>
+              <a id="stitch-selected-btn" href="../dyndon-resize-desktop/DyndonResizeDesktop.html?mode=stitch" data-route-id="D01" data-action-id="R01.09" class="inline-flex items-center justify-center gap-gutter-xs min-h-[36px] px-gutter-md rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">merge_type</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md">Stitch selected ZIMs</span>
+              </a>
+            </div>
+
+            <!-- Installed Archives List -->
+            <div class="flex flex-col gap-gutter-md">
+              <!-- Archive 1 -->
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-zim-id="en_med_2026-08.zim" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-md">
+                <header class="flex items-start gap-gutter-md">
+                  <input type="checkbox" name="selectedZims[]" value="en_med_2026-08.zim" data-gib="4.2" data-action-id="R01.08" aria-label="Select Wikipedia Medical and First Aid to stitch" class="zim-select-cb rounded border-outline text-primary-container bg-surface-container focus:ring-primary mt-1 shrink-0 cursor-pointer">
+                  <div class="flex flex-col gap-gutter-xs min-w-0">
+                    <div class="flex items-center gap-gutter-sm">
+                      <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Wikipedia · Medical &amp; First Aid</h2>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm">VERIFIED</span>
+                    </div>
+                    <p data-design-text-token="body-sm" class="font-mono text-body-sm text-on-surface-variant tabular-nums">en_med_2026-08.zim · 4.2 GiB · 48,120 articles</p>
+                  </div>
+                </header>
+                <p data-design-text-token="body-md" class="text-body-md text-on-surface-variant text-pretty">
+                  Complete emergency medicine, triage, pharmacology, and field wound care reference with offline diagrams.
+                </p>
+                <footer class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+                  <span data-design-text-token="body-sm" class="text-body-sm text-outline">Last opened 14m ago</span>
+                  <div class="flex items-center gap-gutter-sm">
+                    <div class="relative">
+                      <button type="button" data-action-id="R01.05-menu" aria-expanded="false" aria-haspopup="menu" class="zim-manage-trigger inline-flex items-center justify-center gap-gutter-xs min-h-[40px] px-gutter-md rounded bg-surface-container text-on-surface-variant hover:text-on-surface border border-outline-variant transition-colors duration-state-change">
+                        <span data-design-text-token="label-lg" class="font-label text-label-lg">Manage ZIM</span>
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+                      </button>
+                      <div role="menu" class="zim-manage-menu hidden absolute right-0 bottom-full mb-gutter-xs w-52 bg-surface-container-high border border-outline-variant rounded-md py-gutter-xs z-20">
+                        <a href="../dyndon-resize-desktop/DyndonResizeDesktop.html?zim=en_med_2026-08.zim" role="menuitem" data-route-id="D01" data-action-id="R01.05" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-body-sm text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+                          <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">tune</span>
+                          <span>Prune / edit topics</span>
+                        </a>
+                        <button type="button" role="menuitem" data-action-id="R01.07" data-zim-id="en_med_2026-08.zim" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-body-sm text-tertiary hover:bg-surface-container transition-colors duration-state-change text-left">
+                          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                          <span>Delete ZIM</span>
+                        </button>
+                      </div>
+                    </div>
+                    <a href="../reader-desktop/ReaderDesktop.html?zim=en_med_2026-08.zim" data-route-id="R05" data-action-id="R01.06" class="inline-flex items-center justify-center min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors duration-state-change">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg font-semibold">Open in Reader</span>
+                    </a>
+                  </div>
+                </footer>
+              </article>
+
+              <!-- Archive 2 -->
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-zim-id="faa_flying_excerpt_2026.zim" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-md">
+                <header class="flex items-start gap-gutter-md">
+                  <input type="checkbox" name="selectedZims[]" value="faa_flying_excerpt_2026.zim" data-gib="1.8" data-action-id="R01.08" aria-label="Select FAA Aviation and Navigation Handbook to stitch" class="zim-select-cb rounded border-outline text-primary-container bg-surface-container focus:ring-primary mt-1 shrink-0 cursor-pointer">
+                  <div class="flex flex-col gap-gutter-xs min-w-0">
+                    <div class="flex items-center gap-gutter-sm">
+                      <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">FAA Aviation &amp; Navigation Handbook</h2>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm">VERIFIED</span>
+                    </div>
+                    <p data-design-text-token="body-sm" class="font-mono text-body-sm text-on-surface-variant tabular-nums">faa_flying_excerpt_2026.zim · 1.8 GiB · 1,420 articles</p>
+                  </div>
+                </header>
+                <p data-design-text-token="body-md" class="text-body-md text-on-surface-variant text-pretty">
+                  Principles of flight, instruments, weather theory, and cross-country navigation scoped via Dynamic Archive Download.
+                </p>
+                <footer class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+                  <span data-design-text-token="body-sm" class="text-body-sm text-outline">Last opened yesterday</span>
+                  <div class="flex items-center gap-gutter-sm">
+                    <div class="relative">
+                      <button type="button" data-action-id="R01.05-menu" aria-expanded="false" aria-haspopup="menu" class="zim-manage-trigger inline-flex items-center justify-center gap-gutter-xs min-h-[40px] px-gutter-md rounded bg-surface-container text-on-surface-variant hover:text-on-surface border border-outline-variant transition-colors duration-state-change">
+                        <span data-design-text-token="label-lg" class="font-label text-label-lg">Manage ZIM</span>
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+                      </button>
+                      <div role="menu" class="zim-manage-menu hidden absolute right-0 bottom-full mb-gutter-xs w-52 bg-surface-container-high border border-outline-variant rounded-md py-gutter-xs z-20">
+                        <a href="../dyndon-resize-desktop/DyndonResizeDesktop.html?zim=faa_flying_excerpt_2026.zim" role="menuitem" data-route-id="D01" data-action-id="R01.05" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-body-sm text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+                          <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">tune</span>
+                          <span>Prune / edit topics</span>
+                        </a>
+                        <button type="button" role="menuitem" data-action-id="R01.07" data-zim-id="faa_flying_excerpt_2026.zim" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-body-sm text-tertiary hover:bg-surface-container transition-colors duration-state-change text-left">
+                          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                          <span>Delete ZIM</span>
+                        </button>
+                      </div>
+                    </div>
+                    <a href="../reader-desktop/ReaderDesktop.html?zim=faa_flying_excerpt_2026.zim" data-route-id="R05" data-action-id="R01.06" class="inline-flex items-center justify-center min-h-[40px] px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg">Open in Reader</span>
+                    </a>
+                  </div>
+                </footer>
+              </article>
+
+              <!-- Archive 3 -->
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-zim-id="en_wiki_dyndon_68pct.zim" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-md">
+                <header class="flex items-start gap-gutter-md">
+                  <input type="checkbox" name="selectedZims[]" value="en_wiki_dyndon_68pct.zim" data-gib="8.2" data-action-id="R01.08" aria-label="Select Wikipedia Compact Core to stitch" class="zim-select-cb rounded border-outline text-primary-container bg-surface-container focus:ring-primary mt-1 shrink-0 cursor-pointer">
+                  <div class="flex flex-col gap-gutter-xs min-w-0">
+                    <div class="flex items-center gap-gutter-sm">
+                      <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Wikipedia · Compact Core</h2>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-tertiary bg-tertiary-container px-gutter-sm py-gutter-xs rounded-sm">68% SCALED</span>
+                    </div>
+                    <p data-design-text-token="body-sm" class="font-mono text-body-sm text-on-surface-variant tabular-nums">en_wiki_dyndon_68pct.zim · 8.2 GiB · 194,000 articles</p>
+                  </div>
+                </header>
+                <p data-design-text-token="body-md" class="text-body-md text-on-surface-variant text-pretty">
+                  Balanced-coverage edition across science, engineering, agriculture, and water systems.
+                </p>
+                <footer class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+                  <span data-design-text-token="body-sm" class="text-body-sm text-outline">Last opened 3 days ago</span>
+                  <div class="flex items-center gap-gutter-sm">
+                    <div class="relative">
+                      <button type="button" data-action-id="R01.05-menu" aria-expanded="false" aria-haspopup="menu" class="zim-manage-trigger inline-flex items-center justify-center gap-gutter-xs min-h-[40px] px-gutter-md rounded bg-surface-container text-on-surface-variant hover:text-on-surface border border-outline-variant transition-colors duration-state-change">
+                        <span data-design-text-token="label-lg" class="font-label text-label-lg">Manage ZIM</span>
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+                      </button>
+                      <div role="menu" class="zim-manage-menu hidden absolute right-0 bottom-full mb-gutter-xs w-52 bg-surface-container-high border border-outline-variant rounded-md py-gutter-xs z-20">
+                        <a href="../dyndon-resize-desktop/DyndonResizeDesktop.html?zim=en_wiki_dyndon_68pct.zim" role="menuitem" data-route-id="D01" data-action-id="R01.05" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-body-sm text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+                          <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">tune</span>
+                          <span>Prune / edit topics</span>
+                        </a>
+                        <button type="button" role="menuitem" data-action-id="R01.07" data-zim-id="en_wiki_dyndon_68pct.zim" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-body-sm text-tertiary hover:bg-surface-container transition-colors duration-state-change text-left">
+                          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                          <span>Delete ZIM</span>
+                        </button>
+                      </div>
+                    </div>
+                    <a href="../reader-desktop/ReaderDesktop.html?zim=en_wiki_dyndon_68pct.zim" data-route-id="R05" data-action-id="R01.06" class="inline-flex items-center justify-center min-h-[40px] px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg">Open in Reader</span>
+                    </a>
+                  </div>
+                </footer>
+              </article>
+            </div>
+          </div>
+
+          <!-- Secondary Column: Dynamic Download Spotlight & Add/Manage (4 cols) -->
+          <div class="lg:col-span-4 flex flex-col gap-gutter-xl">
+            <section class="bg-surface-container-low border border-primary rounded-lg p-gutter-xl flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-secondary-container border border-outline-variant">
+                  <span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+                  <span style="font-family: &#39;Space Grotesk&#39;, sans-serif;" class="text-[13px] font-bold tracking-tight text-on-surface leading-tight">Get <span class="text-primary">ZIMs</span></span>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums">14.2 / 16.0 GiB</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Scale or download ZIMs</h2>
+                <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant text-pretty">Download custom ZIM excerpts by topic or compress saved collections to fit your storage.</p>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-container-lowest border border-outline-variant overflow-hidden">
+                <div class="h-full rounded-full bg-primary-container" style="width: 88.8%;"></div>
+              </div>
+              <a href="../dyndon-resize-desktop/DyndonResizeDesktop.html" data-route-id="D01" data-action-id="R01.05" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg font-semibold">Get ZIMs</span>
+              </a>
+            </section>
+
+            <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-md">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Add &amp; manage</h2>
+              <div class="flex flex-col gap-gutter-sm">
+                <a href="/app/r03-archive-import" data-route-id="R03" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change">
+                  <div class="min-w-0">
+                    <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Check offline files</h3>
+                    <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Confirm saved collections are complete</p>
+                  </div>
+                  <span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0" aria-hidden="true">chevron_right</span>
+                </a>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const triggers = document.querySelectorAll('.zim-manage-trigger');
+      function closeAll(except) {
+        document.querySelectorAll('.zim-manage-menu').forEach(function (menu) {
+          if (menu !== except) {
+            menu.classList.add('hidden');
+            const btn = menu.previousElementSibling;
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+      triggers.forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          const menu = btn.nextElementSibling;
+          const isHidden = menu.classList.contains('hidden');
+          closeAll(menu);
+          menu.classList.toggle('hidden', !isHidden);
+          btn.setAttribute('aria-expanded', String(isHidden));
+        });
+      });
+      document.addEventListener('click', function () {
+        closeAll(null);
+      });
+
+      const selectBoxes = document.querySelectorAll('.zim-select-cb');
+      const summary = document.getElementById('stitch-selection-summary');
+      const stitchBtn = document.getElementById('stitch-selected-btn');
+
+      function updateStitchBar() {
+        const chosen = [];
+        let totalGib = 0;
+        selectBoxes.forEach(function (cb) {
+          if (cb.checked) {
+            chosen.push(cb.value);
+            totalGib += parseFloat(cb.getAttribute('data-gib') || '0');
+          }
+        });
+        if (chosen.length === 0) {
+          summary.textContent = 'Select 2+ ZIMs to stitch into one archive';
+          stitchBtn.href = '../dyndon-resize-desktop/DyndonResizeDesktop.html?mode=stitch';
+          stitchBtn.className = 'inline-flex items-center justify-center gap-gutter-xs min-h-[36px] px-gutter-md rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change';
+        } else if (chosen.length === 1) {
+          summary.textContent = '1 ZIM selected (' + totalGib.toFixed(1) + ' GiB) · select 1+ more to stitch';
+          stitchBtn.href = '../dyndon-resize-desktop/DyndonResizeDesktop.html?mode=stitch&zims=' + encodeURIComponent(chosen.join(','));
+          stitchBtn.className = 'inline-flex items-center justify-center gap-gutter-xs min-h-[36px] px-gutter-md rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change';
+        } else {
+          summary.textContent = chosen.length + ' ZIMs selected (' + totalGib.toFixed(1) + ' GiB) · ready to stitch';
+          stitchBtn.href = '../dyndon-resize-desktop/DyndonResizeDesktop.html?mode=stitch&zims=' + encodeURIComponent(chosen.join(','));
+          stitchBtn.className = 'inline-flex items-center justify-center gap-gutter-xs min-h-[36px] px-gutter-md rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors duration-state-change font-semibold';
+        }
+      }
+
+      selectBoxes.forEach(function (cb) {
+        cb.addEventListener('change', updateStitchBar);
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D01 · DynDon Resize Collection (Mobile) — EnZIME v5</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6d484406d9134243===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5EFDF0',
+        'on-primary': '#003733',
+        'primary-container': '#34E0D4',
+        'on-primary-container': '#003733',
+        'secondary': '#BCC3FF',
+        'on-secondary': '#041C94',
+        'secondary-container': '#282E50',
+        'on-secondary-container': '#DFE0FF',
+        'tertiary': '#FFC47C',
+        'on-tertiary': '#442C00',
+        'tertiary-container': '#442C00',
+        'on-tertiary-container': '#FFDDB0',
+        'success': '#5EFDF0',
+        'on-success': '#003733',
+        'success-container': '#112E2C',
+        'on-success-container': '#D7E4D6',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#0E1220',
+        'on-background': '#F4F6FF',
+        'surface': '#0E1220',
+        'on-surface': '#F4F6FF',
+        'surface-dim': '#090B13',
+        'surface-bright': '#2E3552',
+        'surface-container-lowest': '#090B13',
+        'surface-container-low': '#171C2C',
+        'surface-container': '#1E2438',
+        'surface-container-high': '#252B42',
+        'surface-container-highest': '#2E3552',
+        'on-surface-variant': '#B7BDD4',
+        'outline': '#858CA8',
+        'outline-variant': '#28304D',
+        'inverse-surface': '#F4F6FF',
+        'inverse-on-surface': '#171C2C',
+        'inverse-primary': '#006A64',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'editorial': ['"Lora"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.35px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'editorial-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'editorial-md': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Lora:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-20 h-[56px] bg-surface-container-low border-b border-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">hub</span>
+        <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">EnZIME</span>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-gutter-xs rounded-sm">Full</span>
+      </div>
+      <div class="flex items-center gap-gutter-xs">
+        <a href="/app/r04-search" data-route-id="R04" aria-label="Search archives" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-container text-on-surface-variant border border-outline-variant">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+        </a>
+        <a href="/app/n00-navigation" data-route-id="N00" aria-label="Open navigation menu" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-container text-on-surface-variant border border-outline-variant">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Scrollable Content -->
+    <main class="flex-1 px-gutter-lg py-gutter-xl pb-[88px] flex flex-col gap-gutter-xl">
+      <section class="flex flex-col gap-gutter-xs">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary uppercase">DynDon Planner</span>
+        <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface">Resize collection</h1>
+        <p data-design-text-token="body-md" class="text-body-md text-on-surface-variant text-pretty">
+          Set a storage budget or select specific topics to keep offline.
+        </p>
+      </section>
+
+      <!-- Live Storage Summary -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Storage plan</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm">FITS BUDGET</span>
+        </div>
+        <div class="grid grid-cols-3 gap-gutter-sm bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md">
+          <div>
+            <span data-design-text-token="label-sm" class="block text-label-sm text-outline uppercase">Budget</span>
+            <span data-design-text-token="label-lg" class="font-mono text-label-lg text-on-surface tabular-nums">16.0 GiB</span>
+          </div>
+          <div>
+            <span data-design-text-token="label-sm" class="block text-label-sm text-outline uppercase">Final</span>
+            <span data-design-text-token="label-lg" class="font-mono text-label-lg text-primary tabular-nums">12.0 GiB</span>
+          </div>
+          <div>
+            <span data-design-text-token="label-sm" class="block text-label-sm text-outline uppercase">Peak</span>
+            <span data-design-text-token="label-lg" class="font-mono text-label-lg text-on-surface tabular-nums">15.0 GiB</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Scope & Slider -->
+      <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-lg">
+        <div class="grid grid-cols-2 gap-gutter-xs bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xs" role="tablist" aria-label="Resize scope">
+          <button type="button" role="tab" aria-selected="false" data-action-id="D01.03" data-scope="whole" class="min-h-[40px] px-gutter-sm rounded text-on-surface-variant font-label text-label-md">Whole</button>
+          <button type="button" role="tab" aria-selected="true" data-action-id="D01.03" data-scope="selected" class="min-h-[40px] px-gutter-sm rounded bg-secondary-container text-on-surface border border-outline-variant font-label text-label-md font-semibold">Selected topics</button>
+        </div>
+
+        <label data-component-id="slider-continuous" data-component-type="slider" data-component-variant="continuous" class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Target retention</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">68% · 12.0 GiB</span>
+          </div>
+          <input type="range" name="retentionPercent" data-action-id="D01.04" min="10" max="100" value="68" class="w-full h-2 bg-surface-container-lowest rounded-full appearance-none cursor-pointer accent-primary-container">
+        </label>
+
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-md divide-y divide-outline-variant">
+          <label class="flex items-center justify-between px-gutter-md py-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <input type="checkbox" name="topics[]" value="principles-of-flight" data-action-id="D01.05" checked class="rounded border-outline text-primary-container bg-surface-container">
+              <span data-design-text-token="body-md" class="text-body-md text-on-surface">Principles of Flight</span>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">2.4 GiB</span>
+          </label>
+          <label class="flex items-center justify-between px-gutter-md py-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <input type="checkbox" name="topics[]" value="flight-controls" data-action-id="D01.05" checked class="rounded border-outline text-primary-container bg-surface-container">
+              <span data-design-text-token="body-md" class="text-body-md text-on-surface">Flight Controls</span>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">3.1 GiB</span>
+          </label>
+          <label class="flex items-center justify-between px-gutter-md py-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <input type="checkbox" name="topics[]" value="weather-theory" data-action-id="D01.05" checked class="rounded border-outline text-primary-container bg-surface-container">
+              <span data-design-text-token="body-md" class="text-body-md text-on-surface">Weather Theory</span>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">3.8 GiB</span>
+          </label>
+        </div>
+
+        <a href="/app/d03-review-change" data-route-id="D03" data-action-id="D01.08" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center min-h-[44px] px-gutter-lg rounded bg-primary-container text-on-primary-container font-label text-label-lg font-semibold">
+          <span data-design-text-token="label-lg">Review &amp; apply plan</span>
+        </a>
+      </section>
+    </main>
+
+    <!-- Bottom App Tabs -->
+    <nav aria-label="Mobile tabs" class="fixed bottom-0 inset-x-0 z-20 h-[64px] bg-surface-container-low border-t border-outline-variant grid grid-cols-4">
+      <a href="../home-mobile/HomeMobile.html" data-route-id="X01" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../library-mobile/LibraryMobile.html" data-route-id="R01" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_library</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Library</span>
+      </a>
+      <a href="../reader-mobile/ReaderMobile.html" data-route-id="R05" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu_book</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Reader</span>
+      </a>
+      <a href="../dyndon-resize-mobile/DyndonResizeMobile.html" data-route-id="D01" class="flex flex-col items-center justify-center gap-gutter-xs text-primary" aria-current="page">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">tune</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">DynDon</span>
+      </a>
+    </nav>
+  </div>
+
+
+</body></html>

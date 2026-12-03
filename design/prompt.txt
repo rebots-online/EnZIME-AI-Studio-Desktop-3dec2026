@@ -1,0 +1,1 @@
+Make this front-end prototype one form factor for linux/windows desktop, webapp, and one kotlin for android You can hotlink images from the html

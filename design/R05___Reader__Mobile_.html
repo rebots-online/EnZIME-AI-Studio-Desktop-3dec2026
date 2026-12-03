@@ -1,0 +1,200 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>R05 · Reader (Mobile) — EnZIME v5</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6d484406d9134243===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5EFDF0',
+        'on-primary': '#003733',
+        'primary-container': '#34E0D4',
+        'on-primary-container': '#003733',
+        'secondary': '#BCC3FF',
+        'on-secondary': '#041C94',
+        'secondary-container': '#282E50',
+        'on-secondary-container': '#DFE0FF',
+        'tertiary': '#FFC47C',
+        'on-tertiary': '#442C00',
+        'tertiary-container': '#442C00',
+        'on-tertiary-container': '#FFDDB0',
+        'success': '#5EFDF0',
+        'on-success': '#003733',
+        'success-container': '#112E2C',
+        'on-success-container': '#D7E4D6',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#0E1220',
+        'on-background': '#F4F6FF',
+        'surface': '#0E1220',
+        'on-surface': '#F4F6FF',
+        'surface-dim': '#090B13',
+        'surface-bright': '#2E3552',
+        'surface-container-lowest': '#090B13',
+        'surface-container-low': '#171C2C',
+        'surface-container': '#1E2438',
+        'surface-container-high': '#252B42',
+        'surface-container-highest': '#2E3552',
+        'on-surface-variant': '#B7BDD4',
+        'outline': '#858CA8',
+        'outline-variant': '#28304D',
+        'inverse-surface': '#F4F6FF',
+        'inverse-on-surface': '#171C2C',
+        'inverse-primary': '#006A64',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'editorial': ['"Lora"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.35px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'editorial-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'editorial-md': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Lora:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-20 h-[56px] bg-surface-container-low border-b border-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">hub</span>
+        <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">EnZIME</span>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-gutter-xs rounded-sm">Full</span>
+      </div>
+      <div class="flex items-center gap-gutter-xs">
+        <button type="button" data-action-id="R05.10" aria-label="Bookmark article" aria-pressed="true" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-secondary-container text-primary border border-outline-variant">
+          <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">bookmark</span>
+        </button>
+        <a href="/app/n00-navigation" data-route-id="N00" aria-label="Open navigation menu" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-container text-on-surface-variant border border-outline-variant">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Scrollable Content -->
+    <main class="flex-1 px-gutter-lg py-gutter-xl pb-[88px] flex flex-col gap-gutter-xl">
+      <!-- Article Header -->
+      <article class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm">en_med_2026-08.zim</span>
+          <div class="flex items-center gap-gutter-xs">
+            <button type="button" data-action-id="R05.05" aria-label="Decrease text size" class="px-gutter-sm h-[32px] rounded bg-surface-container text-on-surface-variant border border-outline-variant font-mono text-mono-sm">A-</button>
+            <button type="button" data-action-id="R05.06" aria-label="Increase text size" class="px-gutter-sm h-[32px] rounded bg-surface-container text-on-surface-variant border border-outline-variant font-mono text-mono-sm">A+</button>
+          </div>
+        </div>
+        <h1 data-design-text-token="headline-lg-mobile" class="font-editorial text-headline-lg-mobile text-on-surface text-balance">
+          Field wound irrigation &amp; dressing
+        </h1>
+        <p data-design-text-token="editorial-md" class="font-editorial text-editorial-md text-on-surface-variant text-pretty">
+          High-volume, low-pressure irrigation is the single most effective step in reducing bacterial load when sterile clinical facilities are unavailable.
+        </p>
+        <p data-design-text-token="editorial-md" class="font-editorial text-editorial-md text-on-surface-variant text-pretty">
+          Potable drinking water is clinically equivalent to sterile normal saline for initial irrigation of uncomplicated lacerations (150–500 mL/cm at 5–8 psi).
+        </p>
+      </article>
+
+      <!-- Local AI Card -->
+      <section id="local-ai" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">Local AI · Cited</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline tabular-nums">1.8s · On-device</span>
+        </div>
+        <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant text-pretty">
+          Cooled boiled water + 60 mL syringe with an 18G tip maintains 5–8 psi across 3–8 refills.
+        </p>
+        <form action="/app/r05-reader/query" method="post" data-action-id="R05.16" class="flex items-center gap-gutter-sm">
+          <input type="text" name="localAiQuery" data-action-id="R05.16.input" placeholder="Ask across installed ZIMs..." class="flex-1 min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md placeholder:text-outline">
+          <button type="submit" data-action-id="R05.16" aria-label="Send query" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded bg-primary-container text-on-primary-container">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_upward</span>
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <!-- Bottom App Tabs -->
+    <nav aria-label="Mobile tabs" class="fixed bottom-0 inset-x-0 z-20 h-[64px] bg-surface-container-low border-t border-outline-variant grid grid-cols-4">
+      <a href="../home-mobile/HomeMobile.html" data-route-id="X01" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../library-mobile/LibraryMobile.html" data-route-id="R01" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_library</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Library</span>
+      </a>
+      <a href="../reader-mobile/ReaderMobile.html" data-route-id="R05" class="flex flex-col items-center justify-center gap-gutter-xs text-primary" aria-current="page">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">menu_book</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Reader</span>
+      </a>
+      <a href="../dyndon-resize-mobile/DyndonResizeMobile.html" data-route-id="D01" class="flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">DynDon</span>
+      </a>
+    </nav>
+  </div>
+
+
+</body></html>

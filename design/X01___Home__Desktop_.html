@@ -1,0 +1,369 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>X01 · Home — EnZIME v5</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6d484406d9134243===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5EFDF0',
+        'on-primary': '#003733',
+        'primary-container': '#34E0D4',
+        'on-primary-container': '#003733',
+        'secondary': '#BCC3FF',
+        'on-secondary': '#041C94',
+        'secondary-container': '#282E50',
+        'on-secondary-container': '#DFE0FF',
+        'tertiary': '#FFC47C',
+        'on-tertiary': '#442C00',
+        'tertiary-container': '#442C00',
+        'on-tertiary-container': '#FFDDB0',
+        'success': '#5EFDF0',
+        'on-success': '#003733',
+        'success-container': '#112E2C',
+        'on-success-container': '#D7E4D6',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#0E1220',
+        'on-background': '#F4F6FF',
+        'surface': '#0E1220',
+        'on-surface': '#F4F6FF',
+        'surface-dim': '#090B13',
+        'surface-bright': '#2E3552',
+        'surface-container-lowest': '#090B13',
+        'surface-container-low': '#171C2C',
+        'surface-container': '#1E2438',
+        'surface-container-high': '#252B42',
+        'surface-container-highest': '#2E3552',
+        'on-surface-variant': '#B7BDD4',
+        'outline': '#858CA8',
+        'outline-variant': '#28304D',
+        'inverse-surface': '#F4F6FF',
+        'inverse-on-surface': '#171C2C',
+        'inverse-primary': '#006A64',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'editorial': ['"Lora"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.35px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'editorial-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'editorial-md': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Lora:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-surface">
+    <!-- Persistent Desktop App Navigation -->
+    <aside class="hidden lg:flex w-[220px] shrink-0 min-h-screen bg-surface-container-low border-r border-outline-variant flex-col justify-between p-gutter-lg">
+      <div class="flex flex-col gap-gutter-xl">
+        <div class="flex items-center justify-between px-gutter-sm pt-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-primary text-[22px]" aria-hidden="true">hub</span>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface tracking-tight">EnZIME</span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-gutter-xs rounded-sm">Full</span>
+        </div>
+
+        <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
+          <a href="../home-desktop/HomeDesktop.html" data-route-id="X01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded bg-secondary-container text-on-surface border border-outline-variant" aria-current="page">
+            <span class="material-symbols-outlined text-primary text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg font-semibold">Home</span>
+          </a>
+          <a href="../library-desktop/LibraryDesktop.html" data-route-id="R01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">local_library</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Library</span>
+          </a>
+          <a href="../reader-desktop/ReaderDesktop.html" data-route-id="R05" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Reader</span>
+          </a>
+          <a href="/app/r06-notes" data-route-id="R06" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_note</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Notes</span>
+          </a>
+
+          <div class="my-gutter-sm border-t border-outline-variant"></div>
+
+          <a href="../dyndon-resize-desktop/DyndonResizeDesktop.html" data-route-id="D01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">DynDon Planner</span>
+          </a>
+          <a href="/app/o01-research" data-route-id="O01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">travel_explore</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Research</span>
+          </a>
+
+          <div class="my-gutter-sm border-t border-outline-variant"></div>
+
+          <a href="/app/s01-preferences" data-route-id="S01" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Preferences</span>
+          </a>
+          <a href="/app/s03-help" data-route-id="S03" class="flex items-center gap-gutter-md min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">help</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Help &amp; About</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="flex flex-col gap-gutter-xs px-gutter-sm pt-gutter-lg border-t border-outline-variant">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Offline Ready</span>
+        </div>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline tabular-nums">v5.2.0-offline · Local</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-screen">
+      <!-- Top Context Bar -->
+      <header class="h-[56px] shrink-0 bg-surface-container-low border-b border-outline-variant px-gutter-xl flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm text-body-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-outline">EnZIME</span>
+          <span class="text-outline" aria-hidden="true">/</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Start</span>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <a href="/app/r04-search" data-route-id="R04" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Search offline archives" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+          </a>
+          <a href="/app/s03-help" data-route-id="S03" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Open Help and About" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">help_outline</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Scrollable Content -->
+      <main class="flex-1 px-gutter-xl py-section max-w-[1200px] w-full mx-auto flex flex-col gap-section">
+        <!-- Screen Heading -->
+        <section class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">Start</span>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">Home</h1>
+            <p data-design-text-token="body-md" class="text-body-md text-on-surface-variant max-w-prose text-pretty">
+              Resume your last reading session, open an installed ZIM archive, or resize your offline collection.
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-md bg-surface-container-low border border-outline-variant rounded-md px-gutter-lg py-gutter-md shrink-0">
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-outline uppercase">Device storage</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">14.2 / 32.0 GiB used</span>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm tabular-nums">17.8 GiB free</span>
+          </div>
+        </section>
+
+        <!-- Primary 12-Col Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+          <!-- Primary Column (7 cols) -->
+          <div class="lg:col-span-7 flex flex-col gap-gutter-xl">
+            <!-- Reading Desk Card -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
+              <header class="flex items-start justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">Reading desk</span>
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Field wound irrigation &amp; dressing</h2>
+                  <p data-design-text-token="body-sm" class="font-mono text-body-sm text-on-surface-variant tabular-nums">Wikipedia · Medical &amp; First Aid · 14m ago</p>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-secondary-container bg-secondary-container px-gutter-sm py-gutter-xs rounded-sm shrink-0 tabular-nums">64% read</span>
+              </header>
+
+              <p data-design-text-token="body-md" class="text-body-md text-on-surface-variant text-pretty">
+                Your reading position, zoomed diagrams, and anchored passage notes stay saved locally with this edition.
+              </p>
+
+              <footer class="flex flex-wrap items-center gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+                <a href="../reader-desktop/ReaderDesktop.html?zim=en_med_2026-08.zim" data-route-id="R05" data-action-id="X01.01" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg font-semibold">Resume reading</span>
+                </a>
+                <a href="../library-desktop/LibraryDesktop.html" data-route-id="R01" data-action-id="X01.02" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center min-h-[44px] px-gutter-lg py-gutter-sm rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Open Library</span>
+                </a>
+              </footer>
+            </article>
+
+            <!-- Knowledge Workspace -->
+            <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-md">
+                <div>
+                  <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Knowledge workspace</h2>
+                  <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Jump directly to saved annotations, bookmarks, or offline search.</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <a href="/app/r06-notes" data-route-id="R06" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change">
+                  <div class="flex items-center gap-gutter-md min-w-0">
+                    <span class="material-symbols-outlined text-primary text-[20px] shrink-0" aria-hidden="true">edit_note</span>
+                    <div class="min-w-0">
+                      <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Notes &amp; highlights</h3>
+                      <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">12 anchored passages</p>
+                    </div>
+                  </div>
+                  <span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0" aria-hidden="true">chevron_right</span>
+                </a>
+
+                <a href="/app/r08-bookmarks" data-route-id="R08" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change">
+                  <div class="flex items-center gap-gutter-md min-w-0">
+                    <span class="material-symbols-outlined text-secondary text-[20px] shrink-0" aria-hidden="true">bookmarks</span>
+                    <div class="min-w-0">
+                      <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Bookmarks &amp; history</h3>
+                      <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">6 saved articles</p>
+                    </div>
+                  </div>
+                  <span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0" aria-hidden="true">chevron_right</span>
+                </a>
+
+                <a href="/app/r04-search" data-route-id="R04" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change">
+                  <div class="flex items-center gap-gutter-md min-w-0">
+                    <span class="material-symbols-outlined text-primary text-[20px] shrink-0" aria-hidden="true">search</span>
+                    <div class="min-w-0">
+                      <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Search all archives</h3>
+                      <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Full-text local index</p>
+                    </div>
+                  </div>
+                  <span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0" aria-hidden="true">chevron_right</span>
+                </a>
+
+                <a href="../reader-desktop/ReaderDesktop.html#local-ai" data-route-id="R05" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change">
+                  <div class="flex items-center gap-gutter-md min-w-0">
+                    <span class="material-symbols-outlined text-secondary text-[20px] shrink-0" aria-hidden="true">auto_awesome</span>
+                    <div class="min-w-0">
+                      <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Local AI synthesis</h3>
+                      <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Cite across installed ZIMs</p>
+                    </div>
+                  </div>
+                  <span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0" aria-hidden="true">chevron_right</span>
+                </a>
+              </div>
+            </section>
+          </div>
+
+          <!-- Secondary Column (5 cols) -->
+          <div class="lg:col-span-5 flex flex-col gap-gutter-xl">
+            <!-- Shape an Offline Edition (DynDon) -->
+            <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary uppercase">DynDon Planner</span>
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Shape an offline edition</h2>
+                <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant text-pretty">
+                  Set one storage budget for your whole collection, or select specific domains and topics to keep.
+                </p>
+              </div>
+
+              <div class="flex flex-col gap-gutter-sm">
+                <a href="../dyndon-resize-desktop/DyndonResizeDesktop.html" data-route-id="D01" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change">
+                  <div class="min-w-0">
+                    <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Resize collection</h3>
+                    <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Scale ZIMs to fit device space</p>
+                  </div>
+                  <span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0" aria-hidden="true">chevron_right</span>
+                </a>
+
+                <a href="/app/d08-excerpt-zim" data-route-id="D08" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change">
+                  <div class="min-w-0">
+                    <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Create excerpt ZIM</h3>
+                    <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Export a standalone topic archive</p>
+                  </div>
+                  <span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0" aria-hidden="true">chevron_right</span>
+                </a>
+
+                <a href="/app/d07-storage-locations" data-route-id="D07" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change">
+                  <div class="min-w-0">
+                    <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Storage locations</h3>
+                    <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Internal SSD · 17.8 GiB available</p>
+                  </div>
+                  <span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0" aria-hidden="true">chevron_right</span>
+                </a>
+              </div>
+            </section>
+
+            <!-- First Steps / Setup -->
+            <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-md">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Device setup &amp; guidance</h2>
+              <div class="flex flex-col gap-gutter-sm">
+                <a href="/app/x02-setup" data-route-id="X02" class="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded bg-surface-container hover:bg-surface-container-high border border-outline-variant transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Verify offline readiness</span>
+                  <span class="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">verified</span>
+                </a>
+                <a href="/app/s03-help" data-route-id="S03" class="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded bg-surface-container hover:bg-surface-container-high border border-outline-variant transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Open offline field guide</span>
+                  <span class="material-symbols-outlined text-on-surface-variant text-[18px]" aria-hidden="true">chevron_right</span>
+                </a>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>
