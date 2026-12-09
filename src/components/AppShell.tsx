@@ -27,35 +27,35 @@ const BREADCRUMBS: Record<RouteId, BreadcrumbItem[]> = {
     { label: 'Library', route: 'R01' },
     { label: 'Notes' },
   ],
-  K01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Get Books' }],
+  K01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Get offline books' }],
   D01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Fit to storage' }],
-  O01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Research' }],
-  T01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Theme Studio' }],
-  S01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Account & Preferences' }],
-  S03: [{ label: 'EnZIME', route: 'X01' }, { label: 'Help & About' }],
+  O01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Across your books' }],
+  T01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Themes' }],
+  S01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Preferences' }],
+  S03: [{ label: 'EnZIME', route: 'X01' }, { label: 'Help and about' }],
   R04: [{ label: 'EnZIME', route: 'X01' }, { label: 'Search' }],
   R08: [
     { label: 'EnZIME', route: 'X01' },
     { label: 'Library', route: 'R01' },
-    { label: 'Bookmarks & History' },
+    { label: 'Bookmarks and history' },
   ],
   R03: [
     { label: 'EnZIME', route: 'X01' },
     { label: 'Library', route: 'R01' },
-    { label: 'Open Local Book' },
+    { label: 'Open a file' },
   ],
-  R02: [{ label: 'EnZIME', route: 'X01' }, { label: 'Get Books' }],
+  R02: [{ label: 'EnZIME', route: 'X01' }, { label: 'Get offline books' }],
   D07: [
     { label: 'EnZIME', route: 'X01' },
     { label: 'Fit to storage', route: 'D01' },
-    { label: 'Storage Locations' },
+    { label: 'Where books are kept' },
   ],
   D08: [
     { label: 'EnZIME', route: 'X01' },
     { label: 'Fit to storage', route: 'D01' },
-    { label: 'Create Custom Excerpt' },
+    { label: 'Build a book' },
   ],
-  X02: [{ label: 'EnZIME', route: 'X01' }, { label: 'Offline Check' }],
+  X02: [{ label: 'EnZIME', route: 'X01' }, { label: 'Offline check' }],
 };
 
 const SIDEBAR_COLLAPSED_KEY = 'enzime_sidebar_folded_v1';
@@ -148,7 +148,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     { id: 'D01', label: 'Fit to storage', icon: 'sd_storage', active: isDynDonActive },
     { id: 'T01', label: 'Themes', icon: 'palette', active: route === 'T01' },
     ...(chatbotEnabled
-      ? [{ id: 'O01' as RouteId, label: 'Research', icon: 'travel_explore', active: route === 'O01' }]
+      ? [{ id: 'O01' as RouteId, label: 'Across your books', icon: 'travel_explore', active: route === 'O01' }]
       : []),
   ];
 
@@ -198,8 +198,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <button
               type="button"
               onClick={() => setSidebarFolded((prev) => !prev)}
-              aria-label={sidebarFolded ? 'Expand navigation menu' : 'Fold navigation menu'}
-              title={sidebarFolded ? 'Expand sidebar' : 'Fold sidebar'}
+              aria-label={sidebarFolded ? 'Show menu names' : 'Hide menu names'}
+              title={sidebarFolded ? 'Show menu names' : 'Hide menu names'}
               className="inline-flex items-center justify-center w-[34px] h-[34px] rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-primary hover:border-primary transition-colors"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -208,7 +208,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             </button>
           </div>
 
-          <nav aria-label="Primary navigation" className="flex flex-col gap-1">
+          <nav aria-label="Menu" className="flex flex-col gap-1">
             {primaryNav.map((item) => (
               <button
                 key={item.id}
@@ -288,14 +288,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 href={communityPortalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                title="User & Prepper Community"
+                title="The EnZIME forum"
                 className={navItemClass(false, sidebarFolded)}
               >
                 <span className="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">
                   forum
                 </span>
                 {!sidebarFolded && (
-                  <span className="font-label text-label-lg truncate flex-1">Community</span>
+                  <span className="font-label text-label-lg truncate flex-1">Forum</span>
                 )}
                 {!sidebarFolded && (
                   <span className="material-symbols-outlined text-[14px] text-outline shrink-0" aria-hidden="true">
@@ -313,7 +313,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <button
               type="button"
               onClick={handleInstallClick}
-              title="Install Offline App"
+              title="Install the app"
               className={`flex items-center justify-center gap-gutter-xs min-h-[36px] rounded bg-secondary-container text-primary border border-primary/50 hover:bg-surface-container-high font-label text-label-sm ${
                 sidebarFolded ? 'px-0' : 'px-gutter-sm'
               }`}
@@ -321,7 +321,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                 install_desktop
               </span>
-              {!sidebarFolded && <span className="whitespace-nowrap">Install App</span>}
+              {!sidebarFolded && <span className="whitespace-nowrap">Install the app</span>}
             </button>
           )}
           <button
@@ -329,10 +329,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             onClick={() => navigate('X02')}
             title={
               !isOnline
-                ? 'Offline Mode — view Offline Readiness Check'
+                ? 'No signal. Open the offline check'
                 : swControlling && archives.length > 0
-                ? 'App shell cached — run Offline Readiness Check'
-                : 'Verify offline cache & book integrity'
+                ? 'Open the offline check'
+                : 'Open the offline check'
             }
             className={`flex items-center gap-2 text-left hover:opacity-90 transition-opacity ${
               sidebarFolded ? 'justify-center' : 'px-1'
@@ -352,7 +352,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             </span>
             {!sidebarFolded && (
               <span className="font-label text-label-sm text-on-surface-variant whitespace-nowrap">
-                {!isOnline ? 'Offline Mode' : 'Offline Check'}
+                {!isOnline ? 'No signal' : 'Offline check'}
               </span>
             )}
           </button>
@@ -372,7 +372,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <button
               type="button"
               onClick={() => setSidebarFolded((prev) => !prev)}
-              aria-label={sidebarFolded ? 'Show sidebar labels' : 'Fold sidebar'}
+              aria-label={sidebarFolded ? 'Show menu names' : 'Hide menu names'}
               className="inline-flex items-center justify-center w-[34px] h-[34px] rounded text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors shrink-0"
             >
               <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
@@ -414,7 +414,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           <div className="flex items-center gap-gutter-sm shrink-0">
             {!isOnline && (
               <span className="font-mono text-mono-sm text-tertiary px-gutter-xs whitespace-nowrap">
-                Offline Mode
+                No signal
               </span>
             )}
 
@@ -424,8 +424,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <button
               type="button"
               onClick={() => navigate('R04')}
-              aria-label="Search offline library"
-              title="Search offline library"
+              aria-label="Search your books"
+              title="Search your books"
               className={`inline-flex items-center justify-center w-[38px] h-[38px] rounded border transition-colors shrink-0 ${
                 route === 'R04'
                   ? 'bg-secondary-container text-primary border-primary'
@@ -483,7 +483,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <button
                 type="button"
                 onClick={() => toggleBookmark(activeArticleId)}
-                aria-label="Bookmark article"
+                aria-label="Mark this page"
                 aria-pressed={isBookmarked}
                 className={`inline-flex items-center justify-center w-[44px] h-[44px] rounded border transition-colors ${
                   isBookmarked
@@ -504,7 +504,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <button
                 type="button"
                 onClick={() => navigate('R04')}
-                aria-label="Search library"
+                aria-label="Search your books"
                 className="inline-flex items-center justify-center w-[44px] h-[44px] rounded bg-surface-container text-on-surface-variant border border-outline-variant"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
@@ -516,7 +516,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
+              aria-label="Open the menu"
               className="inline-flex items-center justify-center w-[44px] h-[44px] rounded bg-surface-container text-on-surface-variant border border-outline-variant"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
@@ -598,7 +598,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  aria-label="Close navigation menu"
+                  aria-label="Close the menu"
                   className="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-container text-on-surface-variant border border-outline-variant"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -657,7 +657,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   onClick={handleInstallClick}
                   className="min-h-[40px] px-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-md font-semibold"
                 >
-                  Install Offline App
+                  Install the app
                 </button>
               )}
               <span className="font-mono text-[10px] text-outline">
@@ -672,10 +672,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       {iosGuideOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-gutter-lg bg-black/75">
           <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl max-w-sm w-full flex flex-col gap-gutter-md">
-            <h2 className="font-headline text-headline-sm text-on-surface">Install EnZIME on iOS</h2>
+            <h2 className="font-headline text-headline-sm text-on-surface">Install on an iPhone or iPad</h2>
             <p className="text-body-sm text-on-surface-variant">
               Tap the Safari <strong>Share</strong> button, then choose{' '}
-              <strong>Add to Home Screen</strong> so EnZIME opens offline in standalone mode.
+              <strong>Add to Home Screen</strong> and EnZIME opens from your home screen, signal or not.
             </p>
             <button
               type="button"

@@ -3,6 +3,9 @@ import { useEnzime } from '../context/EnzimeContext';
 import {
   buildThemeShareUrl,
   cloneThemeForEditing,
+  ensureReadableColors,
+  nudgeFillToContrast,
+  LABEL_MIN_CONTRAST,
   computeContrastRatio,
   downloadThemeJsonFile,
   encodeThemeShareCode,
@@ -21,16 +24,16 @@ import {
 type GalleryFilter = 'all' | ThemeCategoryId;
 
 const COLOR_SLOTS: Array<{ key: keyof ThemeColors; label: string; hint: string }> = [
-  { key: 'background', label: 'Canvas Background', hint: 'Main page backdrop' },
-  { key: 'surfaceLow', label: 'Panels & Sidebar', hint: 'Navigation and primary cards' },
-  { key: 'surface', label: 'Card Surfaces', hint: 'Inner rows and containers' },
-  { key: 'surfaceHigh', label: 'Hover / Elevated', hint: 'Popovers and raised layers' },
-  { key: 'surfaceLowest', label: 'Inputs & Wells', hint: 'Search fields and insets' },
-  { key: 'text', label: 'Primary Text', hint: 'Headings and main copy' },
-  { key: 'textMuted', label: 'Secondary Text', hint: 'Prose and descriptions' },
-  { key: 'primary', label: 'Primary Accent', hint: 'Primary actions & karaoke glow' },
-  { key: 'secondary', label: 'Secondary Accent', hint: 'Tabs and highlights' },
-  { key: 'tertiary', label: 'Highlight Accent', hint: 'Cautions and warm notes' },
+  { key: 'background', label: 'Page background', hint: 'Behind everything' },
+  { key: 'surfaceLow', label: 'Panels & Sidebar', hint: 'Menus and main cards' },
+  { key: 'surface', label: 'Cards', hint: 'Rows inside cards' },
+  { key: 'surfaceHigh', label: 'Hover / Elevated', hint: 'Pop-ups' },
+  { key: 'surfaceLowest', label: 'Inputs & Wells', hint: 'Search boxes' },
+  { key: 'text', label: 'Main text', hint: 'Headings and main words' },
+  { key: 'textMuted', label: 'Quieter text', hint: 'Descriptions' },
+  { key: 'primary', label: 'Main accent', hint: 'Main buttons and the word light' },
+  { key: 'secondary', label: 'Second accent', hint: 'Tabs and highlights' },
+  { key: 'tertiary', label: 'Third accent', hint: 'Cautions and warm notes' },
   { key: 'outlineVariant', label: 'Borders & Rules', hint: 'Card borders and dividers' },
 ];
 
@@ -155,13 +158,13 @@ export const ThemeStudioView: React.FC = () => {
       window.setTimeout(() => setCopiedMode(null), 2200);
       showToast(
         kind === 'link'
-          ? `Copied shareable theme link for "${themeToShare.name}"`
+          ? `Link to "${themeToShare.name}" copied`
           : kind === 'code'
-          ? `Copied theme share code for "${themeToShare.name}"`
-          : `Copied JSON theme definition for "${themeToShare.name}"`
+          ? `Code for "${themeToShare.name}" copied`
+          : `"${themeToShare.name}" copied as text`
       );
     } catch {
-      showToast('Copy failed — select and copy from the box below');
+      showToast('Copying did not work here. Select the text in the box below and copy it.');
     }
   };
 
@@ -188,7 +191,7 @@ export const ThemeStudioView: React.FC = () => {
     setImportError(null);
     const res = importThemeFromText(importText);
     if (!res.ok) {
-      setImportError(res.error || 'Unable to import theme.');
+      setImportError(res.error || 'That theme did not load.');
       return;
     }
     setImportText('');
@@ -203,7 +206,7 @@ export const ThemeStudioView: React.FC = () => {
     const text = await file.text();
     const res = importThemeFromText(text);
     if (!res.ok) {
-      setImportError(res.error || 'That file is not a valid EnZIME theme JSON.');
+      setImportError(res.error || 'That file is not an EnZIME theme.');
     } else {
       setStudioTab('gallery');
       setFilter('custom');
@@ -258,7 +261,7 @@ export const ThemeStudioView: React.FC = () => {
       {/* Top Mode Switcher */}
       <div
         role="tablist"
-        aria-label="Theme Studio workspace sections"
+        aria-label="Theme sections"
         className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1 p-1 bg-surface-container-low border border-outline-variant rounded-md w-full sm:w-fit"
       >
         {(
@@ -328,7 +331,7 @@ export const ThemeStudioView: React.FC = () => {
             </div>
 
             <span className="text-body-sm text-on-surface-variant">
-              Active now: <strong className="text-on-surface">{activeTheme.name}</strong>
+              Wearing: <strong className="text-on-surface">{activeTheme.name}</strong>
             </span>
           </div>
 
@@ -338,8 +341,7 @@ export const ThemeStudioView: React.FC = () => {
                 palette
               </span>
               <p className="text-body-md text-on-surface-variant max-w-md">
-                You haven&apos;t saved any custom themes yet. Customize any built-in theme or import
-                one shared by a friend.
+                No themes of your own here. Change any theme above, or bring in one somebody shared.
               </p>
               <div className="flex flex-wrap gap-gutter-sm">
                 <button
@@ -347,14 +349,14 @@ export const ThemeStudioView: React.FC = () => {
                   onClick={() => openCustomizerWith(activeTheme, true)}
                   className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container font-label text-label-md font-semibold"
                 >
-                  Create Custom Theme
+                  Make a theme
                 </button>
                 <button
                   type="button"
                   onClick={() => setStudioTab('share')}
                   className="min-h-[40px] px-gutter-lg rounded bg-surface-container text-on-surface border border-outline-variant font-label text-label-md"
                 >
-                  Import Theme File or Code
+                  Bring in a theme
                 </button>
               </div>
             </div>
@@ -362,6 +364,9 @@ export const ThemeStudioView: React.FC = () => {
             <div className="grid grid-cols-2 xl:grid-cols-3 gap-gutter-sm sm:gap-gutter-lg">
               {filteredThemes.map((theme) => {
                 const isCurrent = activeTheme.id === theme.id;
+                // The card shows the theme the way the app would actually draw it.
+                const shown = ensureReadableColors(theme.colors);
+                const chipFill = nudgeFillToContrast(shown.primary, shown.onPrimary, LABEL_MIN_CONTRAST);
                 const radiusStyle = theme.material === 'brutalist' ? 0 : Math.min(14, theme.geometry.radiusPx);
 
                 return (
@@ -378,16 +383,16 @@ export const ThemeStudioView: React.FC = () => {
                         onClick={() => selectTheme(theme.id)}
                         className="w-full text-left overflow-hidden border transition-transform hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         style={{
-                          backgroundColor: theme.colors.background,
+                          backgroundColor: shown.background,
                           borderColor:
                             theme.material === 'brutalist'
-                              ? theme.colors.text
-                              : theme.colors.outlineVariant,
+                              ? shown.text
+                              : shown.outlineVariant,
                           borderWidth: `${Math.max(1, theme.geometry.borderWidthPx)}px`,
                           borderRadius: `${radiusStyle}px`,
                           boxShadow:
                             theme.material === 'brutalist'
-                              ? `4px 4px 0px ${theme.colors.text}`
+                              ? `4px 4px 0px ${shown.text}`
                               : theme.material === 'neumorphic'
                               ? '-4px -4px 10px rgba(255,255,255,0.75), 4px 4px 10px rgba(138,155,179,0.4)'
                               : undefined,
@@ -398,7 +403,7 @@ export const ThemeStudioView: React.FC = () => {
                             <span
                               className="text-[13px] font-bold tracking-tight truncate"
                               style={{
-                                color: theme.colors.text,
+                                color: shown.text,
                                 fontFamily: theme.typography.displayFont,
                               }}
                             >
@@ -407,15 +412,15 @@ export const ThemeStudioView: React.FC = () => {
                             <div className="flex items-center gap-1 shrink-0">
                               <span
                                 className="w-3 h-3 rounded-full"
-                                style={{ backgroundColor: theme.colors.primary }}
+                                style={{ backgroundColor: shown.primary }}
                               />
                               <span
                                 className="w-3 h-3 rounded-full"
-                                style={{ backgroundColor: theme.colors.secondary }}
+                                style={{ backgroundColor: shown.secondary }}
                               />
                               <span
                                 className="w-3 h-3 rounded-full"
-                                style={{ backgroundColor: theme.colors.tertiary }}
+                                style={{ backgroundColor: shown.tertiary }}
                               />
                             </div>
                           </div>
@@ -423,11 +428,11 @@ export const ThemeStudioView: React.FC = () => {
                           <div
                             className="p-2.5 flex items-center justify-between gap-2 border"
                             style={{
-                              backgroundColor: theme.colors.surfaceLow,
+                              backgroundColor: shown.surfaceLow,
                               borderColor:
                                 theme.material === 'brutalist'
-                                  ? theme.colors.text
-                                  : theme.colors.outlineVariant,
+                                  ? shown.text
+                                  : shown.outlineVariant,
                               borderRadius: `${Math.max(0, radiusStyle - 3)}px`,
                             }}
                           >
@@ -435,7 +440,7 @@ export const ThemeStudioView: React.FC = () => {
                               <div
                                 className="text-[11px] font-semibold truncate"
                                 style={{
-                                  color: theme.colors.text,
+                                  color: shown.text,
                                   fontFamily: theme.typography.editorialFont,
                                 }}
                               >
@@ -444,7 +449,7 @@ export const ThemeStudioView: React.FC = () => {
                               <div
                                 className="text-[10px] truncate"
                                 style={{
-                                  color: theme.colors.textMuted,
+                                  color: shown.textMuted,
                                   fontFamily: theme.typography.bodyFont,
                                 }}
                               >
@@ -454,8 +459,8 @@ export const ThemeStudioView: React.FC = () => {
                             <span
                               className="px-2 py-1 text-[10px] font-semibold shrink-0"
                               style={{
-                                backgroundColor: theme.colors.primary,
-                                color: theme.colors.onPrimary,
+                                backgroundColor: chipFill,
+                                color: shown.onPrimary,
                                 borderRadius: `${Math.max(0, radiusStyle - 4)}px`,
                               }}
                             >
@@ -473,7 +478,7 @@ export const ThemeStudioView: React.FC = () => {
                           </h2>
                           {isCurrent && (
                             <span className="font-mono text-[11px] text-primary font-semibold shrink-0">
-                              Active
+                              Wearing
                             </span>
                           )}
                         </div>
@@ -508,7 +513,7 @@ export const ThemeStudioView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openCustomizerWith(theme, theme.isBuiltIn)}
-                          title={theme.isBuiltIn ? 'Customize a copy' : 'Edit custom theme'}
+                          title={theme.isBuiltIn ? 'Customize a copy' : 'Change this theme'}
                           className="inline-flex items-center justify-center w-[34px] h-[34px] rounded bg-surface-container border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary"
                         >
                           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -518,7 +523,7 @@ export const ThemeStudioView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleCopy('link', theme)}
-                          title="Copy shareable link"
+                          title="Copy a link to it"
                           className="inline-flex items-center justify-center w-[34px] h-[34px] rounded bg-surface-container border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary"
                         >
                           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -539,7 +544,7 @@ export const ThemeStudioView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => deleteCustomTheme(theme.id)}
-                            title="Delete custom theme"
+                            title="Delete this theme"
                             className="inline-flex items-center justify-center w-[34px] h-[34px] rounded bg-surface-container border border-outline-variant text-tertiary hover:border-tertiary"
                           >
                             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -564,9 +569,9 @@ export const ThemeStudioView: React.FC = () => {
           <section className="lg:col-span-7 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-gutter-sm border-b border-outline-variant">
               <div>
-                <h2 className="font-title text-title-md text-on-surface">Theme Builder</h2>
+                <h2 className="font-title text-title-md text-on-surface">Make your own</h2>
                 <p className="text-body-sm text-on-surface-variant">
-                  Tweak colors, material finish, geometry, and typography in real time.
+                  Change colours, finish, corners and type. The app changes as you go.
                 </p>
               </div>
               <label className="inline-flex items-center gap-2 text-body-sm text-on-surface cursor-pointer">
@@ -576,24 +581,24 @@ export const ThemeStudioView: React.FC = () => {
                   onChange={(e) => setLivePreviewEnabled(e.target.checked)}
                   className="w-4 h-4 accent-[var(--color-primary)]"
                 />
-                <span>Live-preview on whole app</span>
+                <span>Try it on the whole app</span>
               </label>
             </div>
 
             {/* Identity & Polarity */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-gutter-md">
               <label className="sm:col-span-5 flex flex-col gap-1">
-                <span className="font-label text-label-sm text-on-surface">Theme Name</span>
+                <span className="font-label text-label-sm text-on-surface">Name</span>
                 <input
                   type="text"
                   value={draft.name}
                   onChange={(e) => setDraft((p) => ({ ...p, name: e.target.value }))}
-                  placeholder="My Custom Theme"
+                  placeholder="My theme"
                   className="min-h-[40px] px-gutter-sm rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-sm focus:border-primary focus:outline-none"
                 />
               </label>
               <label className="sm:col-span-4 flex flex-col gap-1">
-                <span className="font-label text-label-sm text-on-surface">Author</span>
+                <span className="font-label text-label-sm text-on-surface">Made by</span>
                 <input
                   type="text"
                   value={draft.author}
@@ -603,7 +608,7 @@ export const ThemeStudioView: React.FC = () => {
                 />
               </label>
               <div className="sm:col-span-3 flex flex-col gap-1">
-                <span className="font-label text-label-sm text-on-surface">Base Mode</span>
+                <span className="font-label text-label-sm text-on-surface">Light or dark</span>
                 <div className="grid grid-cols-2 gap-1 bg-surface-container-lowest border border-outline-variant rounded p-1 min-h-[40px]">
                   {(['dark', 'light'] as const).map((pol) => (
                     <button
@@ -711,7 +716,7 @@ export const ThemeStudioView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md pt-gutter-sm border-t border-outline-variant">
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between font-label text-label-sm">
-                  <span className="text-on-surface">Corner Radius</span>
+                  <span className="text-on-surface">Corners</span>
                   <span className="font-mono text-primary tabular-nums">{draft.geometry.radiusPx}px</span>
                 </div>
                 <input
@@ -732,7 +737,7 @@ export const ThemeStudioView: React.FC = () => {
 
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between font-label text-label-sm">
-                  <span className="text-on-surface">Border Thickness</span>
+                  <span className="text-on-surface">Border</span>
                   <span className="font-mono text-primary tabular-nums">{draft.geometry.borderWidthPx}px</span>
                 </div>
                 <input
@@ -753,7 +758,7 @@ export const ThemeStudioView: React.FC = () => {
 
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between font-label text-label-sm">
-                  <span className="text-on-surface">Glass / Acrylic Blur</span>
+                  <span className="text-on-surface">Glass blur</span>
                   <span className="font-mono text-primary tabular-nums">{draft.geometry.blurPx}px</span>
                 </div>
                 <input
@@ -814,7 +819,7 @@ export const ThemeStudioView: React.FC = () => {
               </label>
 
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-on-surface">Article Reading Font</span>
+                <span className="font-label text-label-sm text-on-surface">Reading font</span>
                 <select
                   value={draft.typography.editorialFont}
                   onChange={(e) =>
@@ -852,7 +857,7 @@ export const ThemeStudioView: React.FC = () => {
                   onClick={() => downloadThemeJsonFile(draft)}
                   className="min-h-[42px] px-gutter-md rounded bg-secondary-container text-on-secondary-container border border-outline-variant font-label text-label-md"
                 >
-                  Export Draft JSON
+                  Save draft as file
                 </button>
                 <button
                   type="button"
@@ -887,7 +892,7 @@ export const ThemeStudioView: React.FC = () => {
                   className="text-xs font-semibold"
                   style={{ color: draft.colors.primary, fontFamily: draft.typography.bodyFont }}
                 >
-                  Live Specimen · {draft.material}
+                  How it looks · {draft.material}
                 </span>
                 <span
                   className="text-xs font-mono"
@@ -901,7 +906,7 @@ export const ThemeStudioView: React.FC = () => {
                 className="text-xl font-bold leading-tight"
                 style={{ fontFamily: draft.typography.displayFont, color: draft.colors.text }}
               >
-                {draft.name || 'Untitled Theme'}
+                {draft.name || 'Unnamed theme'}
               </h3>
 
               <div
@@ -941,7 +946,7 @@ export const ThemeStudioView: React.FC = () => {
                       borderRadius: `${draft.material === 'brutalist' ? 0 : Math.max(0, draft.geometry.radiusPx - 4)}px`,
                     }}
                   >
-                    Primary Action
+                    Main button
                   </span>
                   <span
                     className="px-3 py-1.5 text-xs font-medium border"
@@ -952,7 +957,7 @@ export const ThemeStudioView: React.FC = () => {
                       borderRadius: `${draft.material === 'brutalist' ? 0 : Math.max(0, draft.geometry.radiusPx - 4)}px`,
                     }}
                   >
-                    Secondary
+                    Second button
                   </span>
                   <span
                     className="text-xs font-mono"
@@ -979,11 +984,10 @@ export const ThemeStudioView: React.FC = () => {
           <section className="lg:col-span-6 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-md">
             <div>
               <h2 className="font-title text-title-md text-on-surface">
-                Share &amp; Export &ldquo;{shareTarget.name}&rdquo;
+                Share &ldquo;{shareTarget.name}&rdquo;
               </h2>
               <p className="text-body-sm text-on-surface-variant mt-1">
-                Export as a portable <code>.enzime-theme.json</code> file (compatible across all
-                mba.robin apps) or share a one-click link that applies your theme immediately.
+                Save it as a file, or copy a link. Whoever opens the link wears the theme.
               </p>
             </div>
 
@@ -996,7 +1000,7 @@ export const ThemeStudioView: React.FC = () => {
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   link
                 </span>
-                <span>{copiedMode === 'link' ? 'Link Copied!' : 'Copy Shareable Link'}</span>
+                <span>{copiedMode === 'link' ? 'Link copied' : 'Copy link'}</span>
               </button>
 
               <button
@@ -1007,7 +1011,7 @@ export const ThemeStudioView: React.FC = () => {
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   ios_share
                 </span>
-                <span>Share Theme</span>
+                <span>Share this theme</span>
               </button>
 
               <button
@@ -1018,7 +1022,7 @@ export const ThemeStudioView: React.FC = () => {
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   download
                 </span>
-                <span>Download .json File</span>
+                <span>Save as file</span>
               </button>
 
               <button
@@ -1029,12 +1033,12 @@ export const ThemeStudioView: React.FC = () => {
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   content_copy
                 </span>
-                <span>{copiedMode === 'code' ? 'Code Copied!' : 'Copy Share Code'}</span>
+                <span>{copiedMode === 'code' ? 'Code copied' : 'Copy code'}</span>
               </button>
             </div>
 
             <div className="flex flex-col gap-1 pt-gutter-xs">
-              <span className="font-label text-label-sm text-outline">Compact Share Code</span>
+              <span className="font-label text-label-sm text-outline">Share code</span>
               <textarea
                 readOnly
                 rows={3}
@@ -1048,10 +1052,9 @@ export const ThemeStudioView: React.FC = () => {
           {/* Import Theme */}
           <section className="lg:col-span-6 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-md">
             <div>
-              <h2 className="font-title text-title-md text-on-surface">Import a Shared Theme</h2>
+              <h2 className="font-title text-title-md text-on-surface">Bring in a theme</h2>
               <p className="text-body-sm text-on-surface-variant mt-1">
-                Upload a <code>.enzime-theme.json</code> file or paste a share link, share code, or
-                JSON theme below. All colors and values are validated safely offline.
+                Choose a theme file, or paste a link or share code below.
               </p>
             </div>
 
@@ -1060,7 +1063,7 @@ export const ThemeStudioView: React.FC = () => {
                 upload_file
               </span>
               <span className="font-label text-label-md text-on-surface">
-                Choose a .enzime-theme.json file
+                Choose a theme file
               </span>
               <input
                 type="file"
@@ -1075,7 +1078,7 @@ export const ThemeStudioView: React.FC = () => {
                 rows={4}
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
-                placeholder="Paste ENZIME-THEME-V1:... code, a ?theme=... link, or JSON theme here..."
+                placeholder="Paste a share code, a link or a theme file's contents"
                 className="w-full p-gutter-sm rounded bg-surface-container-lowest border border-outline-variant font-mono text-[12px] text-on-surface focus:border-primary focus:outline-none"
               />
               {importError && (

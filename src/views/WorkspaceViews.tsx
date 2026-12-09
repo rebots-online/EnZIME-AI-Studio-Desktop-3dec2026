@@ -94,19 +94,19 @@ export const NotesView: React.FC = () => {
         <div className="bg-surface-container-low border border-outline-variant rounded-lg px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
           <p className="text-body-sm text-on-surface-variant">
             <strong className="text-on-surface">Voice memos, sketches and photos without a limit:</strong>{' '}
-            that is Pro-Prepper Pro Lite. Written notes and backups cost nothing.
+            that is Pro Lite. Written notes and backups cost nothing.
           </p>
           <button
             type="button"
             onClick={() =>
               openUpgradeModal(
-                'Unlock unlimited voice memos, sketches, photos, and videos anchored across every ZIM archive.',
+                'Pro Lite removes the limit on voice memos, sketches and photos in the books you add.',
                 { placement: 'notes_backup_cross_sell' }
               )
             }
             className="min-h-[36px] px-gutter-md rounded bg-secondary-container text-primary border border-primary/40 hover:border-primary font-label text-label-sm font-semibold whitespace-nowrap shrink-0"
           >
-            Upgrade to Pro Lite
+            See Pro Lite
           </button>
         </div>
       )}
@@ -117,14 +117,14 @@ export const NotesView: React.FC = () => {
             edit_note
           </span>
           <p className="text-body-md text-on-surface-variant">
-            No anchored notes match your filter. Click any paragraph in the Reader to attach a note.
+            No notes match. Press and hold a passage in the Reader to write one.
           </p>
           <button
             type="button"
             onClick={() => navigate('R05')}
             className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container font-label text-label-lg font-semibold"
           >
-            Go to Reader
+            Open the Reader
           </button>
         </div>
       ) : (
@@ -196,8 +196,7 @@ export const NotesView: React.FC = () => {
 
                   {resolution.status === 'excluded' && (
                     <p className="text-body-sm text-tertiary bg-surface-container-lowest border border-tertiary/40 rounded px-gutter-sm py-1.5">
-                      Source passage was excluded by a DynDon resize or archive removal. Your note
-                      remains safely editable and exportable.
+                      The passage this note sat on is gone: the book was shrunk or removed. The note is kept, and you can edit it or back it up.
                     </p>
                   )}
                 </div>
@@ -243,7 +242,7 @@ export const BookmarksView: React.FC = () => {
   const { articles, archives, bookmarkedArticleIds, historyArticleIds, toggleBookmark, navigate } =
     useEnzime();
   const bookTitleFor = (zimId: string) =>
-    archives.find((a) => a.id === zimId)?.title ?? 'Offline Book';
+    archives.find((a) => a.id === zimId)?.title ?? 'Book';
 
   const bookmarkedArticles = articles.filter((a) => bookmarkedArticleIds.includes(a.id));
   const historyArticles = historyArticleIds
@@ -253,12 +252,12 @@ export const BookmarksView: React.FC = () => {
   return (
     <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-xl">
       <section className="flex flex-col gap-gutter-xs">
-        <span className="font-label text-label-sm text-primary uppercase">Knowledge Workspace</span>
+        <span className="font-label text-label-sm text-primary uppercase">Library</span>
         <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
           Bookmarks &amp; history
         </h1>
         <p className="text-body-md text-on-surface-variant max-w-prose">
-          Saved offline reference entries and recent reading sessions persisted in IndexedDB.
+          Pages you marked, and the ones you read last.
         </p>
       </section>
 
@@ -269,7 +268,7 @@ export const BookmarksView: React.FC = () => {
           </h2>
           {bookmarkedArticles.length === 0 ? (
             <p className="text-body-sm text-on-surface-variant">
-              No bookmarked articles yet. Tap the bookmark icon inside the Reader toolbar to save an entry.
+              Nothing marked. Tap the bookmark at the top of the Reader to keep a page here.
             </p>
           ) : (
             <div className="flex flex-col gap-gutter-sm">
@@ -307,7 +306,7 @@ export const BookmarksView: React.FC = () => {
         </section>
 
         <section className="lg:col-span-5 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-md">
-          <h2 className="font-title text-title-md text-on-surface">Recent reading history</h2>
+          <h2 className="font-title text-title-md text-on-surface">Read lately</h2>
           <div className="flex flex-col gap-gutter-sm">
             {historyArticles.map((art) => (
               <button
@@ -366,13 +365,12 @@ export const SearchView: React.FC = () => {
   return (
     <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-xl">
       <section className="flex flex-col gap-gutter-xs">
-        <span className="font-label text-label-sm text-primary uppercase">Full-Text Local Index</span>
+        <span className="font-label text-label-sm text-primary uppercase">Search</span>
         <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-          Search all archives
+          Search all books
         </h1>
         <p className="text-body-md text-on-surface-variant max-w-prose">
-          Instant offline search across {archives.length} mounted ZIM archive(s) ({articles.length}{' '}
-          articles) and {notes.length} personal anchored notes.
+          Searches the {articles.length} articles in your {archives.length === 1 ? 'book' : `${archives.length} books`}{notes.length > 0 ? ' and your notes' : ''}. No signal needed.
         </p>
       </section>
 
@@ -388,7 +386,7 @@ export const SearchView: React.FC = () => {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search medical protocols, aviation instruments, solar MPPT, biosand..."
+            placeholder="Wound care, water filter, solar charging..."
             className="w-full min-h-[48px] pl-[44px] pr-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md placeholder:text-outline focus:border-primary focus:outline-none"
           />
         </div>
@@ -409,7 +407,7 @@ export const SearchView: React.FC = () => {
       {matchingNotes.length > 0 && (
         <div className="flex flex-col gap-gutter-sm">
           <h2 className="font-title text-title-md text-secondary">
-            Matching Personal Notes ({matchingNotes.length})
+            In your notes ({matchingNotes.length})
           </h2>
           {matchingNotes.map((n) => (
             <div
@@ -448,7 +446,7 @@ export const SearchView: React.FC = () => {
           >
             <div className="flex flex-col gap-gutter-xs min-w-0">
               <span className="font-mono text-mono-sm text-primary">
-                {archives.find((a) => a.id === art.zimId)?.title ?? 'Offline Book'} · {art.domain} ·{' '}
+                {archives.find((a) => a.id === art.zimId)?.title ?? 'Book'} · {art.domain} ·{' '}
                 {art.topic}
               </span>
               <h2 className="font-title text-title-md text-on-surface">{art.title}</h2>
@@ -461,14 +459,13 @@ export const SearchView: React.FC = () => {
               onClick={() => navigate('R05', { articleId: art.id })}
               className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg font-semibold shrink-0"
             >
-              Open in Reader
+              Read it
             </button>
           </article>
         ))}
         {results.length === 0 && (
           <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl text-center text-body-md text-on-surface-variant">
-            No mounted offline passages matched "{query}". (If a topic was excluded via DynDon, it is
-            no longer present in the local archive.)
+            Nothing in your books matches "{query}". A topic DynDon trimmed away is no longer in the book.
           </div>
         )}
       </div>
@@ -510,14 +507,13 @@ export const ResearchView: React.FC = () => {
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
           <span className="font-label text-label-sm text-primary uppercase">
-            Offline Cross-Archive Research
+            Across your books
           </span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-            Search Books &amp; Personal Notes
+            Ask across your books and notes
           </h1>
           <p className="text-body-md text-on-surface-variant max-w-prose">
-            Search across your downloaded offline books and your {notes.length} personal anchored
-            notes with clickable links back to every exact passage.
+            Answers come from your books and your notes, with a link back to each passage used.
           </p>
         </div>
       </section>
@@ -547,7 +543,7 @@ export const ResearchView: React.FC = () => {
             );
           })}
           <span className="font-mono text-mono-sm text-tertiary bg-tertiary-container px-gutter-sm py-1 rounded-sm">
-            + {notes.length} Personal Notes included
+            plus your {notes.length} notes
           </span>
         </div>
 
@@ -555,7 +551,7 @@ export const ResearchView: React.FC = () => {
           <input
             type="text"
             value={question}
-            placeholder="Ask or search across your offline library and notes..."
+            placeholder="Ask across your books and notes..."
             onChange={(e) => setQuestion(e.target.value)}
             className="flex-1 min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary focus:outline-none"
           />
@@ -564,7 +560,7 @@ export const ResearchView: React.FC = () => {
             disabled={loading || !question.trim()}
             className="min-h-[44px] px-gutter-xl rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg font-semibold shrink-0 disabled:opacity-40"
           >
-            {loading ? 'Searching...' : 'Search Offline'}
+            {loading ? 'Searching...' : 'Search'}
           </button>
         </form>
       </div>
@@ -574,7 +570,7 @@ export const ResearchView: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-md">
             <div className="flex items-center gap-gutter-sm">
               <span className="font-label text-label-sm text-primary uppercase">
-                {result.ok ? 'Offline Research Summary' : 'Notice'}
+                {result.ok ? 'What your books say' : 'Notice'}
               </span>
             </div>
             <span className="font-mono text-mono-sm text-outline tabular-nums">
@@ -590,7 +586,7 @@ export const ResearchView: React.FC = () => {
 
               <div className="flex flex-col gap-gutter-sm">
                 <h2 className="font-title text-title-md text-on-surface">
-                  Cited Sources ({result.stations.length}) — click to reopen source
+                  Passages used ({result.stations.length})
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
                   {result.stations.map((st, i) => {
@@ -621,7 +617,7 @@ export const ResearchView: React.FC = () => {
                                 : 'text-primary bg-success-container'
                             }`}
                           >
-                            [{i + 1}] {isNote ? 'PERSONAL NOTE' : 'ZIM PASSAGE'}
+                            [{i + 1}] {isNote ? 'YOUR NOTE' : 'FROM A BOOK'}
                           </span>
                           <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">
                             open_in_new
@@ -678,35 +674,31 @@ export const ArchiveImportView: React.FC = () => {
     <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-xl">
       <section className="flex flex-col gap-gutter-xs">
         <span className="font-label text-label-sm text-primary uppercase">
-          Open Local Books
+          Library
         </span>
         <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-          Open a downloaded book
+          Open a file
         </h1>
         <p className="text-body-md text-on-surface-variant max-w-prose">
-          Pick any offline book already saved on your computer or phone (supports multi-GB
-          Wikipedia archives with zero-copy reading). EnZIME verifies that the file is intact and
-          adds it to your offline library.
+          Pick a book file that is on this device. EnZIME checks the file is whole, then adds it to your library.
         </p>
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
         <section className="lg:col-span-5 min-w-0 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-md">
-          <h2 className="font-title text-title-md text-on-surface">Open downloaded book</h2>
+          <h2 className="font-title text-title-md text-on-surface">Choose a file</h2>
           <p className="text-body-sm text-on-surface-variant">
-            Works with Wikipedia, WikiMed, Project Gutenberg, and any standard Kiwix or EnZIME
-            offline book file. Large multi-GB files open directly without loading the whole file
-            into memory.
+            Any .zim book works: Wikipedia, WikiMed, Project Gutenberg and the rest. In a browser, a book over 256 MiB will not open; shrink it with DynDon first.
           </p>
           <label className="flex flex-col items-center justify-center gap-gutter-sm border-2 border-dashed border-outline-variant hover:border-primary rounded-md p-gutter-xl cursor-pointer bg-surface-container-lowest transition-colors text-center">
             <span className="material-symbols-outlined text-primary text-[32px]" aria-hidden="true">
               upload_file
             </span>
             <span className="font-label text-label-lg text-on-surface">
-              {importing ? 'Checking & mounting book...' : 'Choose an offline book from this device'}
+              {importing ? 'Checking the file...' : 'Choose a book file from this device'}
             </span>
             <span className="font-mono text-mono-sm text-outline">
-              Standard offline book archives (ZIM format)
+              Book files end in .zim
             </span>
             <input
               type="file"
@@ -758,7 +750,7 @@ export const ArchiveImportView: React.FC = () => {
                           : 'bg-secondary-container text-on-secondary-container border-outline-variant'
                       }`}
                     >
-                      {res?.ok ? 'Integrity OK' : 'Check Integrity'}
+                      {res?.ok ? 'File is whole' : 'Check the file'}
                     </button>
                   </div>
                   {res && (
@@ -837,8 +829,8 @@ const SplitDownloadButton: React.FC<{
           type="button"
           aria-haspopup="menu"
           aria-expanded={menuOpen}
-          aria-label="Download and DynDon options"
-          title="Tailor with DynDon or use browser fallback"
+          aria-label="Ways to get this book"
+          title="Shrink it with DynDon, or save it whole"
           onClick={() => setMenuOpen((prev) => !prev)}
           className={`inline-flex items-center justify-center w-[38px] ${minHeightClass} rounded-r bg-primary-container text-on-primary-container hover:bg-primary border-l border-on-primary-container/25 shrink-0`}
         >
@@ -871,21 +863,20 @@ const SplitDownloadButton: React.FC<{
               </span>
               <div className="min-w-0">
                 <span className="block font-label text-label-sm font-semibold text-on-surface">
-                  Tailor Depth with DynDon
+                  Shrink with DynDon
                 </span>
                 <span className="block text-[11px] leading-snug text-on-surface-variant">
-                  Fit depth &amp; size to your available storage before downloading
+                  Fits the book to your free space before it downloads
                 </span>
               </div>
             </button>
           )}
           <div className="px-2 py-1.5 rounded bg-surface-container border border-outline-variant/80">
             <span className="block font-label text-[11px] font-semibold uppercase tracking-wide text-tertiary">
-              Fallback Only · No DynDon
+              Whole book, full size
             </span>
             <span className="block text-[11px] leading-snug text-on-surface-variant mt-0.5">
-              Use the main in-app button or <strong className="text-on-surface">DynDon</strong> to
-              fit your storage. Browser downloads fetch the full unresized file without DynDon.
+              Your browser saves the whole book at full size. DynDon cannot shrink it on the way in.
             </span>
           </div>
           <a
@@ -905,10 +896,10 @@ const SplitDownloadButton: React.FC<{
             </span>
             <div className="min-w-0">
               <span className="block font-label text-label-sm font-semibold text-on-surface">
-                Fallback: Download Full File via Browser
+                Save the whole file with your browser
               </span>
               <span className="block text-[11px] leading-snug text-on-surface-variant">
-                Use only if direct download fails. Skips DynDon sizing.
+                For when the download here fails. The book arrives at full size.
               </span>
             </div>
           </a>
@@ -929,10 +920,10 @@ const SplitDownloadButton: React.FC<{
             </span>
             <div className="min-w-0">
               <span className="block font-label text-label-sm font-semibold text-on-surface">
-                Then Open Downloaded Book
+                Then open the saved file
               </span>
               <span className="block text-[11px] leading-snug text-on-surface-variant">
-                Open a book you saved manually via your browser
+                Adds the file your browser saved
               </span>
             </div>
           </button>
@@ -957,7 +948,7 @@ const SplitDownloadButton: React.FC<{
                   Preview Exact Size &amp; Checksum
                 </span>
                 <span className="block text-[11px] leading-snug text-on-surface-variant">
-                  Inspect verified byte size, mirror count, and integrity digest
+                  Shows the exact size and where it downloads from
                 </span>
               </div>
             </button>
@@ -1050,7 +1041,7 @@ export const CatalogsView: React.FC = () => {
             title: String(it.title),
             language: String(it.language ?? 'en'),
             tier: it.tier === 'pro_lite' ? 'pro_lite' : 'free',
-            publisher: String(it.publisher ?? 'EnZIME Library'),
+            publisher: String(it.publisher ?? 'EnZIME'),
             sizeBytes,
             sizeGib: Number((sizeBytes / (1024 * 1024 * 1024)).toFixed(4)),
             articleCount: Number(it.articleCount ?? 0),
@@ -1063,7 +1054,7 @@ export const CatalogsView: React.FC = () => {
         setEnzimeItems(mapped);
       })
       .catch((err) => {
-        if (!cancelled) setEnzimeError(err instanceof Error ? err.message : 'Failed to load EnZIME catalog');
+        if (!cancelled) setEnzimeError(err instanceof Error ? err.message : 'The EnZIME book list did not load');
       })
       .finally(() => {
         if (!cancelled) setEnzimeLoading(false);
@@ -1127,7 +1118,7 @@ export const CatalogsView: React.FC = () => {
       }));
       setKiwixItems(mapped);
     } catch (err) {
-      setKiwixError(err instanceof Error ? err.message : 'Unable to reach Kiwix Library right now');
+      setKiwixError(err instanceof Error ? err.message : 'The public book list could not be reached');
     } finally {
       setKiwixLoading(false);
     }
@@ -1179,16 +1170,14 @@ export const CatalogsView: React.FC = () => {
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
           <span className="font-label text-label-sm text-primary uppercase">
-            Offline Book Catalog
+            Books
           </span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-            Get Offline Books
+            Get offline books
           </h1>
           <p className="text-body-md text-on-surface-variant max-w-prose">
-            Download verified offline encyclopedias, medical references, and field manuals from the{' '}
-            <strong>Kiwix Library</strong> (including English Wikipedia) or curated{' '}
-            <strong>EnZIME Library</strong> packs — with <strong>Pre-Download DynDon</strong> to
-            tailor depth to your available space before downloading.
+            Encyclopedias, medical references and field manuals that open with no signal. DynDon can
+            shrink a big one to fit your space before it downloads.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
@@ -1197,7 +1186,7 @@ export const CatalogsView: React.FC = () => {
             onClick={() => navigate('R03')}
             className="min-h-[44px] px-gutter-lg rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary font-label text-label-lg"
           >
-            Open Downloaded Book
+            Open a file
           </button>
           <button
             type="button"
@@ -1218,11 +1207,10 @@ export const CatalogsView: React.FC = () => {
             </span>
             <div className="min-w-0">
               <span className="block font-label text-label-md font-semibold text-on-surface">
-                Pre-Download DynDon · Fit Depth to Your Space
+                DynDon · fit before you download
               </span>
               <span className="block text-[12px] text-on-surface-variant">
-                Tailor Wikipedia &amp; large books to your available storage{' '}
-                <strong className="text-on-surface">before</strong> downloading.
+                Shrinks Wikipedia and other big books to your free space before they download.
               </span>
             </div>
           </div>
@@ -1237,17 +1225,17 @@ export const CatalogsView: React.FC = () => {
                 : 'bg-surface-container text-on-surface-variant border-outline-variant'
             }`}
           >
-            {preDynDonEnabled ? 'DynDon Fit: ON' : 'DynDon Fit: OFF'}
+            {preDynDonEnabled ? 'DynDon on' : 'DynDon off'}
           </button>
         </div>
 
         {preDynDonEnabled && (
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-2 border-t border-outline-variant">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-label text-[11px] uppercase text-outline mr-1">Target Space:</span>
+              <span className="font-label text-[11px] uppercase text-outline mr-1">Room to use:</span>
               {(
                 [
-                  { label: deviceFreeBytes ? `Auto (${formatBytes(usablePreDynDonBytes)})` : 'Auto Free Space', gib: 0 },
+                  { label: deviceFreeBytes ? `Auto (${formatBytes(usablePreDynDonBytes)})` : 'All free space', gib: 0 },
                   { label: '500 MiB', gib: 0.5 },
                   { label: '2 GiB', gib: 2 },
                   { label: '8 GiB', gib: 8 },
@@ -1271,7 +1259,7 @@ export const CatalogsView: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-label text-[11px] uppercase text-outline">Mode:</span>
+              <span className="font-label text-[11px] uppercase text-outline">Shrink:</span>
               <button
                 type="button"
                 onClick={() => setPreDynDonConfig((prev) => ({ ...prev, mode: 'uniform' }))}
@@ -1281,7 +1269,7 @@ export const CatalogsView: React.FC = () => {
                     : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant'
                 }`}
               >
-                Uniform
+                Evenly
               </button>
               <button
                 type="button"
@@ -1292,7 +1280,7 @@ export const CatalogsView: React.FC = () => {
                     : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant'
                 }`}
               >
-                Weighted
+                By topic
               </button>
             </div>
           </div>
@@ -1326,15 +1314,14 @@ export const CatalogsView: React.FC = () => {
 
       {!isOnline && (
         <div className="bg-surface-container border border-tertiary rounded-md p-gutter-md text-body-sm text-on-surface">
-          You are currently offline. Previously downloaded books remain saved in your Library and
-          open in Reader without internet access.
+          No signal. The books in your library still open; this list needs a connection.
         </div>
       )}
 
       {/* Dual Source Switcher */}
       <div
         role="tablist"
-        aria-label="ZIM library source"
+        aria-label="Where to look"
         className="grid grid-cols-2 gap-gutter-xs bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xs max-w-lg"
       >
         <button
@@ -1348,7 +1335,7 @@ export const CatalogsView: React.FC = () => {
               : 'text-on-surface-variant hover:text-on-surface'
           }`}
         >
-          Kiwix Library (Wikipedia &amp; Public)
+          Kiwix: Wikipedia and more
         </button>
         <button
           type="button"
@@ -1361,7 +1348,7 @@ export const CatalogsView: React.FC = () => {
               : 'text-on-surface-variant hover:text-on-surface'
           }`}
         >
-          EnZIME Library ({enzimeItems.length})
+          EnZIME packs ({enzimeItems.length})
         </button>
       </div>
 
@@ -1379,13 +1366,13 @@ export const CatalogsView: React.FC = () => {
             >
               <label className="sm:col-span-7 flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-md text-on-surface">
-                  Search Kiwix Library (Wikipedia, Prepper, Family &amp; Kids, Entertainment, Cooking)
+                  Search Kiwix
                 </span>
                 <input
                   type="search"
                   value={kiwixQuery}
                   onChange={(e) => setKiwixQuery(e.target.value)}
-                  placeholder="Leave blank for English Wikipedia, or search recipes, chess, kids, survival..."
+                  placeholder="Blank shows English Wikipedia. Or try recipes, chess, survival..."
                   className="w-full min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary focus:outline-none"
                 />
               </label>
@@ -1406,7 +1393,7 @@ export const CatalogsView: React.FC = () => {
                 disabled={kiwixLoading}
                 className="sm:col-span-3 min-h-[44px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg font-semibold"
               >
-                {kiwixLoading ? 'Searching...' : 'Search Library'}
+                {kiwixLoading ? 'Searching...' : 'Search'}
               </button>
             </form>
 
@@ -1418,7 +1405,7 @@ export const CatalogsView: React.FC = () => {
                   [
                     ['all', 'All editions'],
                     ['text', 'Text-only'],
-                    ['images', 'With images & media'],
+                    ['images', 'With pictures'],
                   ] as const
                 ).map(([key, label]) => (
                   <button
@@ -1440,7 +1427,7 @@ export const CatalogsView: React.FC = () => {
                 <span className="font-label text-label-sm text-outline uppercase mr-1">Category:</span>
                 {(
                   [
-                    { label: 'Wikipedia (Default)', q: '', cat: 'default' as const },
+                    { label: 'Wikipedia', q: '', cat: 'default' as const },
                     { label: 'Prepper & Survival', q: '', cat: 'prepper' as const },
                     { label: 'Family & Kids', q: '', cat: 'family' as const },
                     { label: 'Entertainment & Games', q: '', cat: 'entertainment' as const },
@@ -1476,12 +1463,10 @@ export const CatalogsView: React.FC = () => {
             <div className="bg-surface-container border border-primary/50 rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
               <div className="flex flex-col gap-1 max-w-2xl">
                 <span className="font-label text-label-sm text-primary uppercase font-semibold">
-                  Pro-Prepper Curated Packs &amp; DynDon Resizing
+                  DynDon
                 </span>
                 <p className="text-body-sm text-on-surface-variant">
-                  Download public disaster, medical &amp; survival ZIMs below for free — or unlock
-                  curated EnZIME off-grid power/radio packs and DynDon storage shrinking with
-                  Pro-Prepper Pro Lite.
+                  The disaster, medical and survival books below cost nothing. Pro Lite adds DynDon, which shrinks any of them to fit your storage.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -1490,19 +1475,19 @@ export const CatalogsView: React.FC = () => {
                   onClick={() => setActiveTab('enzime')}
                   className="min-h-[38px] px-gutter-md rounded bg-secondary-container text-on-secondary-container border border-outline-variant font-label text-label-sm"
                 >
-                  View EnZIME Packs
+                  See the EnZIME packs
                 </button>
                 <button
                   type="button"
                   onClick={() =>
                     openUpgradeModal(
-                      'Unlock curated Pro-Prepper off-grid packs and DynDon resizing.',
+                      'Pro Lite adds DynDon, which shrinks any book to fit your storage.',
                       { placement: 'catalog_pro_pack' }
                     )
                   }
                   className="min-h-[38px] px-gutter-md rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-sm font-semibold"
                 >
-                  Upgrade · $4.99/mo
+                  See Pro Lite
                 </button>
               </div>
             </div>
@@ -1516,7 +1501,7 @@ export const CatalogsView: React.FC = () => {
 
           {kiwixLoading && kiwixItems.length === 0 && (
             <p className="font-mono text-mono-md text-on-surface-variant">
-              Loading English Wikipedia &amp; Kiwix Library archives...
+              Loading the book list...
             </p>
           )}
 
@@ -1594,7 +1579,7 @@ export const CatalogsView: React.FC = () => {
                         <div className="flex items-center justify-between font-mono text-[11px] text-primary tabular-nums">
                           <span>
                             {downloadProgress.pct >= 100
-                              ? 'Verifying & indexing book...'
+                              ? 'Checking and adding the book...'
                               : `Downloading ${formatBytes(downloadProgress.receivedBytes)}${
                                   downloadProgress.totalBytes > 0
                                     ? ` / ${formatBytes(downloadProgress.totalBytes)}`
@@ -1615,9 +1600,7 @@ export const CatalogsView: React.FC = () => {
                       <div className="bg-surface-container border border-tertiary/60 rounded-md p-gutter-md flex flex-col gap-gutter-sm">
                         <p className="text-body-sm text-tertiary">{err}</p>
                         <p className="text-[12px] text-on-surface-variant">
-                          Fallback option (DynDon unavailable): if direct in-app download fails on
-                          your network, save the full unresized file through your browser, then open
-                          it with <strong>Open Downloaded Book</strong>.
+                          If the download here fails, save the whole file with your browser, then add it with <strong>Open a file</strong>.
                         </p>
                         <div className="flex flex-wrap items-center gap-gutter-xs">
                           <a
@@ -1635,7 +1618,7 @@ export const CatalogsView: React.FC = () => {
                             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                               open_in_new
                             </span>
-                            <span>Fallback: Download Full File via Browser</span>
+                            <span>Save the whole file with your browser</span>
                           </a>
                           <button
                             type="button"
@@ -1645,7 +1628,7 @@ export const CatalogsView: React.FC = () => {
                             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                               upload_file
                             </span>
-                            <span>Open Downloaded Book</span>
+                            <span>Open a file</span>
                           </button>
                         </div>
                       </div>
@@ -1658,7 +1641,7 @@ export const CatalogsView: React.FC = () => {
                         onClick={() => navigate('R05', { zimId: item.filename })}
                         className="flex-1 min-h-[40px] px-gutter-md rounded bg-success-container text-primary border border-primary font-label text-label-md font-semibold"
                       >
-                        Open Offline
+                        Open
                       </button>
                     ) : (
                       <SplitDownloadButton
@@ -1671,7 +1654,7 @@ export const CatalogsView: React.FC = () => {
                             ? exceedsBudget
                               ? 'Tailor & Download (DynDon)'
                               : 'Download with DynDon'
-                            : 'Download Full Archive'
+                            : 'Download whole book'
                         }
                         busy={busy}
                         browserDownloadHref={
@@ -1702,7 +1685,7 @@ export const CatalogsView: React.FC = () => {
         <div className="flex flex-col gap-gutter-lg">
           {enzimeLoading && (
             <p className="font-mono text-mono-md text-on-surface-variant">
-              Loading EnZIME Library catalog &amp; SHA-256 digests...
+              Loading the EnZIME packs...
             </p>
           )}
           {enzimeError && (
@@ -1752,9 +1735,7 @@ export const CatalogsView: React.FC = () => {
                       <div className="bg-surface-container border border-tertiary/60 rounded-md p-gutter-md flex flex-col gap-gutter-sm">
                         <p className="text-body-sm text-tertiary">{err}</p>
                         <p className="text-[12px] text-on-surface-variant">
-                          Fallback option (DynDon unavailable): if direct in-app download fails on
-                          your network, save the full unresized file through your browser, then open
-                          it via <strong>Open Downloaded Book</strong>.
+                          If the download here fails, save the whole file with your browser, then add it with <strong>Open a file</strong>.
                         </p>
                         <div className="flex flex-wrap items-center gap-gutter-xs">
                           <a
@@ -1770,7 +1751,7 @@ export const CatalogsView: React.FC = () => {
                             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                               open_in_new
                             </span>
-                            <span>Fallback: Download Full File via Browser</span>
+                            <span>Save the whole file with your browser</span>
                           </a>
                           <button
                             type="button"
@@ -1780,7 +1761,7 @@ export const CatalogsView: React.FC = () => {
                             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                               upload_file
                             </span>
-                            <span>Open Downloaded Book</span>
+                            <span>Open a file</span>
                           </button>
                         </div>
                       </div>
@@ -1793,7 +1774,7 @@ export const CatalogsView: React.FC = () => {
                         onClick={() => navigate('R05', { zimId: item.filename })}
                         className="w-full min-h-[44px] px-gutter-lg rounded bg-success-container text-primary border border-primary font-label text-label-lg font-semibold"
                       >
-                        Verified Offline · Open in Reader
+                        Read it
                       </button>
                     ) : (
                       <SplitDownloadButton
@@ -1802,7 +1783,7 @@ export const CatalogsView: React.FC = () => {
                             ? 'Downloading & Verifying...'
                             : preDynDonEnabled
                             ? 'Download with DynDon'
-                            : 'Download & Verify Offline'
+                            : 'Download'
                         }
                         busy={busy}
                         browserDownloadHref={
@@ -1823,45 +1804,6 @@ export const CatalogsView: React.FC = () => {
               );
             })}
           </div>
-
-          {/* Creator-Authored ZIM Distribution Integrated Directly into EnZIME Library */}
-          <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg mt-2">
-            <div className="flex flex-col gap-1.5 max-w-2xl">
-              <span className="font-mono text-[11px] uppercase text-primary font-semibold">
-                EnZIME Creator Distribution · Integrated into EnZIME Library
-              </span>
-              <h2 className="font-title text-title-md text-on-surface">
-                Author, publish &amp; monetize your own offline ZIM guides here
-              </h2>
-              <p className="text-body-sm text-on-surface-variant leading-relaxed">
-                Regional rapid-response manuals (earthquake, wildfire, coastal storm), clinical
-                field handbooks, and homesteading guides built as cleanly-licensed de novo ZIMs
-                publish directly alongside EnZIME&apos;s curated books — verified with SHA-256,
-                DynDon-compatible, and monetized via RevenueCat creator revenue share.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
-              <button
-                type="button"
-                onClick={() => navigate('D08')}
-                className="min-h-[40px] px-gutter-md rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:border-primary font-label text-label-sm font-semibold whitespace-nowrap"
-              >
-                Prepare Licensed ZIM
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  openUpgradeModal(
-                    'Author de novo ZIM books with our WYSIWYG & PDF/Web ingestion studio and publish directly into the EnZIME Library catalog with creator revenue share.',
-                    { placement: 'zim_author_studio' }
-                  )
-                }
-                className="min-h-[40px] px-gutter-md rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-sm font-semibold whitespace-nowrap"
-              >
-                Author &amp; Publish · Pro
-              </button>
-            </div>
-          </section>
         </div>
       )}
 
@@ -1899,29 +1841,28 @@ export const StorageLocationsView: React.FC = () => {
   return (
     <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-xl">
       <section className="flex flex-col gap-gutter-xs">
-        <span className="font-label text-label-sm text-secondary uppercase">DynDon Storage</span>
+        <span className="font-label text-label-sm text-secondary uppercase">Storage</span>
         <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-          Storage locations
+          Where books are kept
         </h1>
         <p className="text-body-md text-on-surface-variant max-w-prose">
-          Choose where EnZIME stores your downloaded offline books and check how much space your
-          library is using on this device.
+          Where your books sit on this device, and how much room they take.
         </p>
       </section>
 
       {quotaInfo && (
         <div className="bg-surface-container-low border border-primary rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md font-mono text-mono-sm tabular-nums">
           <span>
-            Live Browser Vault Usage: <strong className="text-primary">{formatBytes(quotaInfo.usage)}</strong>{' '}
-            (ZIM binaries: {formatBytes(totalZimBytes)})
+            In use: <strong className="text-primary">{formatBytes(quotaInfo.usage)}</strong>{' '}
+            (books: {formatBytes(totalZimBytes)})
           </span>
           <span className="text-on-surface-variant">
-            Origin Quota: {formatBytes(quotaInfo.quota)}
+            Room this device allows: {formatBytes(quotaInfo.quota)}
           </span>
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
         {storageLocations.map((loc) => {
           const isBrowserSupported = loc.id === 'loc-idb';
           return (
@@ -1936,11 +1877,11 @@ export const StorageLocationsView: React.FC = () => {
                   <span className="font-mono text-mono-sm text-secondary">{loc.kind}</span>
                   {loc.isActive ? (
                     <span className="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-0.5 rounded-sm">
-                      ACTIVE
+                      IN USE
                     </span>
                   ) : (
                     <span className="font-mono text-mono-sm text-outline bg-surface-container px-gutter-sm py-0.5 rounded-sm">
-                      NATIVE APP ONLY
+                      NOT ON THIS DEVICE
                     </span>
                   )}
                 </div>
@@ -1955,11 +1896,11 @@ export const StorageLocationsView: React.FC = () => {
                   onClick={() => setActiveStorageLocation(loc.id)}
                   className="min-h-[40px] px-gutter-lg rounded font-label text-label-lg bg-secondary-container text-on-surface border border-outline-variant"
                 >
-                  Active on this device
+                  Books are kept here
                 </button>
               ) : (
                 <div className="min-h-[40px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant flex items-center justify-center font-label text-label-sm text-outline text-center">
-                  Available in native Android / Desktop build
+                  This device does not offer it
                 </div>
               )}
             </article>
@@ -1972,12 +1913,9 @@ export const StorageLocationsView: React.FC = () => {
           info
         </span>
         <p className="text-body-sm text-on-surface-variant leading-relaxed">
-          <strong className="text-on-surface">Android SD Card &amp; Scoped Storage Notice:</strong>{' '}
-          Writable removable microSD card access cannot be guaranteed across all Android versions
-          and OEM devices under Google Play Scoped Storage rules. In the native Android app,
-          choosing a shared folder or SD card uses Android&apos;s user-granted Folder Picker (SAF)
-          on a best-effort basis and automatically falls back to internal app storage whenever
-          removable media writes are restricted.
+          <strong className="text-on-surface">SD cards:</strong>{' '}
+          Some Android phones refuse to let apps write to a removable card. When that happens the
+          book goes to the phone&apos;s own storage, and this screen says so.
         </p>
       </div>
 
@@ -1985,24 +1923,23 @@ export const StorageLocationsView: React.FC = () => {
         <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="min-w-0">
             <h2 className="font-title text-title-sm text-on-surface">
-              Tight on phone or SD card space?
+              Short on room?
             </h2>
             <p className="text-body-sm text-on-surface-variant">
-              Pro-Prepper Pro Lite includes on-device DynDon storage fitting so multi-GB archives
-              automatically resize to fit whatever free space remains.
+              DynDon shrinks a big book to whatever space is left. It comes with Pro Lite.
             </p>
           </div>
           <button
             type="button"
             onClick={() =>
               openUpgradeModal(
-                'Fit large offline libraries to tight internal storage or microSD cards with DynDon.',
+                'DynDon shrinks big books to fit the space you have. It comes with Pro Lite.',
                 { placement: 'storage_sd_cross_sell' }
               )
             }
             className="min-h-[38px] px-gutter-md rounded bg-secondary-container text-primary border border-primary/40 hover:border-primary font-label text-label-sm font-semibold whitespace-nowrap shrink-0"
           >
-            Unlock DynDon Fitting
+            See Pro Lite
           </button>
         </div>
       )}
@@ -2014,7 +1951,7 @@ export const StorageLocationsView: React.FC = () => {
 export const ExcerptBuilderView: React.FC = () => {
   const { archives, articles, applyDynDonSelection, navigate, isProActive, openUpgradeModal } =
     useEnzime();
-  const [title, setTitle] = useState('Regional Earthquake & Medical Field Excerpt 2026');
+  const [title, setTitle] = useState('My field book');
   const [selectedZimIds, setSelectedZimIds] = useState<string[]>(() =>
     archives.slice(0, 1).map((a) => a.id)
   );
@@ -2107,39 +2044,37 @@ export const ExcerptBuilderView: React.FC = () => {
       <section className="flex flex-col gap-gutter-xs">
         <span className="font-label text-label-sm text-secondary uppercase">DynDon Export &amp; Licensing</span>
         <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-          Create excerpt / stitch ZIM
+          Build a book from chosen topics
         </h1>
         <p className="text-body-md text-on-surface-variant max-w-prose">
-          Package selected topics into a standalone ZIM v6 binary with automatic source license
-          remarking — or declare a redistribution license for original de novo editions destined
-          for community sharing or the EnZIME Library.
+          Pick topics from the books you have and save them as one small book. It carries the licence of the books it came from.
         </p>
       </section>
 
       {!isProActive && (
         <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md max-w-3xl">
           <p className="text-body-sm text-on-surface-variant">
-            <strong className="text-on-surface">Pro-Prepper Pro Lite</strong> unlocks writing
-            custom excerpt and stitched ZIM binaries to your offline Library.
+            Saving a book you built from chosen topics needs{' '}
+            <strong className="text-on-surface">Pro Lite</strong>.
           </p>
           <button
             type="button"
             onClick={() =>
               openUpgradeModal(
-                'Creating standalone excerpt and stitched ZIM binaries is included in Pro-Prepper Pro Lite.',
+                'Saving a book you built from chosen topics needs Pro Lite.',
                 { placement: 'excerpt_studio_upsell' }
               )
             }
             className="min-h-[38px] px-gutter-md rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-sm font-semibold whitespace-nowrap shrink-0"
           >
-            Unlock Pro Lite
+            See Pro Lite
           </button>
         </div>
       )}
 
       <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg max-w-3xl">
         <label className="flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-md text-on-surface">Output edition title</span>
+          <span className="font-label text-label-md text-on-surface">Name of the book</span>
           <input
             type="text"
             value={title}
@@ -2152,10 +2087,10 @@ export const ExcerptBuilderView: React.FC = () => {
         <div className="flex flex-col gap-gutter-sm border border-outline-variant rounded-md p-gutter-md bg-surface-container">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-label text-label-md font-semibold text-on-surface">
-              License Provenance &amp; Redistribution Rights
+              Licence of the book you build
             </span>
             <span className="font-mono text-[11px] font-semibold text-primary">
-              Writes M/License:{' '}
+              Licence:{' '}
               {workOrigin === 'de_novo' ? selectedDeNovoOption.spdx : licenseResolution.resolvedSpdx}
             </span>
           </div>
@@ -2171,10 +2106,10 @@ export const ExcerptBuilderView: React.FC = () => {
               }`}
             >
               <span className="block font-label text-label-sm font-semibold">
-                Derivative of Mounted ZIM(s)
+                Taken from books I have
               </span>
               <span className="block text-[11px] opacity-85 mt-0.5">
-                Auto-remarks source licenses &amp; writes a compatible derivative M/License
+                Carries the licence of the books it came from
               </span>
             </button>
             <button
@@ -2187,10 +2122,10 @@ export const ExcerptBuilderView: React.FC = () => {
               }`}
             >
               <span className="block font-label text-label-sm font-semibold">
-                De Novo Original Work (Redistribution)
+                Your own writing
               </span>
               <span className="block text-[11px] opacity-85 mt-0.5">
-                Clarify your desired license for sharing or monetizing inside EnZIME Library
+                You choose how others may share it
               </span>
             </button>
           </div>
@@ -2225,7 +2160,7 @@ export const ExcerptBuilderView: React.FC = () => {
             <div className="flex flex-col gap-2.5 bg-surface-container-lowest border border-outline-variant rounded p-gutter-sm">
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-sm text-on-surface">
-                  Desired redistribution license for this de novo ZIM
+                  How others may share this book
                 </span>
                 <select
                   value={deNovoLicense}
@@ -2243,19 +2178,19 @@ export const ExcerptBuilderView: React.FC = () => {
                 {selectedDeNovoOption.redistributionNote}{' '}
                 <strong className={!selectedDeNovoOption.nonCommercial ? 'text-primary' : 'text-tertiary'}>
                   {!selectedDeNovoOption.nonCommercial
-                    ? 'Eligible for paid distribution inside EnZIME Library.'
-                    : 'Free/non-commercial sharing only (not eligible for paid EnZIME packs).'}
+                    ? 'Others may sell copies.'
+                    : 'Others may share copies but not sell them.'}
                 </strong>
               </p>
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-sm text-on-surface">
-                  Author / Publisher attribution (written to M/Attribution)
+                  Who made it
                 </span>
                 <input
                   type="text"
                   value={authorAttribution}
                   onChange={(e) => setAuthorAttribution(e.target.value)}
-                  placeholder="e.g., Jane Doe · SoCal CERT Field Team (2026)"
+                  placeholder="Your name or your team"
                   className="min-h-[38px] px-gutter-sm rounded bg-surface-container border border-outline-variant text-on-surface text-body-sm placeholder:text-outline focus:border-primary focus:outline-none"
                 />
               </label>
@@ -2291,7 +2226,7 @@ export const ExcerptBuilderView: React.FC = () => {
         </div>
 
         <div className="flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-md text-on-surface">Included topics</span>
+          <span className="font-label text-label-md text-on-surface">Topics in the book</span>
           <div className="bg-surface-container-lowest border border-outline-variant rounded-md divide-y divide-outline-variant">
             {topicEntries.map((t) => {
               const checked = selectedTopicKeys.includes(t.key);
@@ -2309,7 +2244,7 @@ export const ExcerptBuilderView: React.FC = () => {
                           prev.includes(t.key) ? prev.filter((id) => id !== t.key) : [...prev, t.key]
                         )
                       }
-                      className="rounded border-outline accent-[#34E0D4] shrink-0"
+                      className="rounded border-outline accent-primary shrink-0"
                     />
                     <span className="text-body-md text-on-surface break-words">
                       {t.domain} · {t.topic}
@@ -2335,7 +2270,7 @@ export const ExcerptBuilderView: React.FC = () => {
               onClick={() => handleBuild('stitch')}
               className="min-h-[44px] px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant font-label text-label-lg disabled:opacity-40"
             >
-              Combine into Book
+              Combine into one book
             </button>
             <button
               type="button"
@@ -2343,7 +2278,7 @@ export const ExcerptBuilderView: React.FC = () => {
               onClick={() => handleBuild('excerpt')}
               className="min-h-[44px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg font-semibold disabled:opacity-40"
             >
-              {busy ? 'Saving offline book...' : 'Save Custom Excerpt'}
+              {busy ? 'Saving the book...' : 'Save the book'}
             </button>
           </div>
         </div>
@@ -2404,13 +2339,12 @@ export const ReadinessView: React.FC = () => {
     <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-xl">
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-sm text-primary uppercase">Offline Check</span>
+          <span className="font-label text-label-sm text-primary uppercase">Offline check</span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-            Offline readiness check
+            Will it work with no signal?
           </h1>
           <p className="text-body-md text-on-surface-variant max-w-prose">
-            Live verification of your local SHA-256 book archives, bundled self-hosted fonts/icons,
-            service worker control, notes storage, and Kokoro-82M voice cache.
+            Each line below is checked on this device as you look at it.
           </p>
         </div>
         <button
@@ -2426,39 +2360,39 @@ export const ReadinessView: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
         {[
           {
-            title: 'Saved Offline Books (SHA-256 Verified)',
+            title: 'Your books',
             ok: verifiedBlobCount === archives.length && archives.length > 0,
             detail:
               verifiedBlobCount === null
                 ? 'Checking...'
-                : `${verifiedBlobCount} of ${archives.length} downloaded book(s) verified intact in IndexedDB`,
+                : `${verifiedBlobCount} of ${archives.length} book files are on this device and whole`,
           },
           {
-            title: 'Offline App Shell & Self-Hosted Fonts/Icons',
+            title: 'The app itself',
             ok: swActive,
             detail: swActive
-              ? 'Service worker is actively controlling this page with locally bundled fonts and icons (zero CDN dependency)'
-              : 'Service worker is not yet controlling this session — install the PWA or reload once in production build to activate offline shell caching',
+              ? 'The app, its fonts and its icons are stored on this device'
+              : 'The app is not stored on this device. Reload once with a connection, or install it',
           },
           {
-            title: 'Kokoro-82M Neural Voice Model Cache',
+            title: 'The reading voice',
             ok: kokoroCached,
             detail: kokoroCached
-              ? 'Kokoro-82M ONNX voice weights are cached locally on this device for offline read-aloud'
-              : 'Not cached yet — open Preferences → Voice & Audio and click Preload before going offline',
+              ? 'The voice is stored on this device, so reading aloud works with no signal'
+              : 'The voice is not on this device. Open Preferences, Reading aloud, and tap Download voice while you have signal',
           },
           {
-            title: 'Your Notes & Highlights',
+            title: 'Your notes',
             ok: true,
-            detail: `${notes.length} note(s) and highlight(s) persisted locally in IndexedDB`,
+            detail: `${notes.length} notes and highlights are stored on this device`,
           },
           {
             title: 'Connection & Membership',
             ok: true,
-            detail: `${isOnline ? 'Connected' : 'Offline Mode'} · ${
+            detail: `${isOnline ? 'Connected' : 'Your plan'} · ${
               isProActive
-                ? 'Pro-Prepper Pro Lite active'
-                : 'Free Plan active (Offline Reader, Highlights & Notes)'
+                ? 'Pro Lite is on'
+                : 'Free: reading, highlights and notes'
             }`,
           },
         ].map((item) => (
@@ -2476,7 +2410,7 @@ export const ReadinessView: React.FC = () => {
               }`}
               aria-hidden="true"
             >
-              {item.ok ? 'verified' : 'warning'}
+              {item.ok ? 'check_circle' : 'warning'}
             </span>
           </div>
         ))}
@@ -2488,7 +2422,7 @@ export const ReadinessView: React.FC = () => {
           onClick={() => navigate('X01')}
           className="min-h-[40px] px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant font-label text-label-lg"
         >
-          Return Home
+          Back to Home
         </button>
       </div>
     </div>
@@ -2571,7 +2505,7 @@ export const PreferencesView: React.FC = () => {
       setVoiceTestError(
         err instanceof Error
           ? err.message
-          : 'Unable to play Kokoro-82M sample right now. Check connection on first load so the voice model can cache offline.'
+          : 'The voice did not play. It downloads the first time you use it, which needs a connection.'
       );
     } finally {
       setTestingVoice(false);
@@ -2585,7 +2519,7 @@ export const PreferencesView: React.FC = () => {
     setAccountIdError(null);
     const trimmed = accountIdDraft.trim();
     if (!isValidAppUserId(trimmed)) {
-      setAccountIdError('Use 3–128 characters (letters, numbers, email symbols, ., _, -, :).');
+      setAccountIdError('Use 3 to 128 characters: letters, numbers and . _ - : @');
       return;
     }
     const res = await linkBillingAccountId(trimmed);
@@ -2600,8 +2534,8 @@ export const PreferencesView: React.FC = () => {
     if (navigator.clipboard?.writeText) {
       navigator.clipboard
         .writeText(entitlement.appUserId)
-        .then(() => showToast('Copied Account ID to clipboard'))
-        .catch(() => showToast('Could not copy automatically — select and copy the ID.'));
+        .then(() => showToast('Copied'))
+        .catch(() => showToast('Copying failed. Select the ID and copy it by hand.'));
     }
   };
 
@@ -2647,7 +2581,7 @@ export const PreferencesView: React.FC = () => {
               }
               className="font-label text-label-sm text-outline hover:text-primary"
             >
-              Reset defaults
+              Put everything back
             </button>
           </div>
 
@@ -2656,7 +2590,7 @@ export const PreferencesView: React.FC = () => {
           <div className={`flex flex-col gap-gutter-sm ${fold('look')}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-label text-label-md text-on-surface">
-                Active theme: <strong className="text-primary">{activeTheme.name}</strong>
+                Theme: <strong className="text-primary">{activeTheme.name}</strong>
               </span>
               <button
                 type="button"
@@ -2666,7 +2600,7 @@ export const PreferencesView: React.FC = () => {
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   palette
                 </span>
-                <span>Open Theme Studio (Customize, Share &amp; Export)</span>
+                <span>See all 20 themes, or make your own</span>
               </button>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-gutter-sm">
@@ -2711,7 +2645,7 @@ export const PreferencesView: React.FC = () => {
               onClick={() => navigate('T01')}
               className="text-left font-label text-label-sm text-primary hover:underline"
             >
-              Browse all {allThemes.length} built-in &amp; custom themes (Christmas, Easter, Halloween, Glassmorphic, Acrylic, Brutalist &amp; more) →
+              See all {allThemes.length} themes
             </button>
           </div>
 
@@ -2721,7 +2655,7 @@ export const PreferencesView: React.FC = () => {
             <label className="flex flex-col gap-gutter-xs">
               <div className="flex justify-between items-center">
                 <span className="font-label text-label-md text-on-surface">
-                  Reader &amp; interface font size
+                  Size of the words
                 </span>
                 <span className="font-mono text-mono-md text-primary tabular-nums font-semibold">
                   {preferences.readerFontSizePx}px
@@ -2748,7 +2682,7 @@ export const PreferencesView: React.FC = () => {
             {/* Instant Live Reader Preview */}
             <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-1">
               <span className="font-mono text-mono-sm text-primary uppercase">
-                Live Reader Preview
+                How a page will read
               </span>
               <p
                 className="font-editorial text-on-surface"
@@ -2766,10 +2700,10 @@ export const PreferencesView: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="block font-label text-label-md text-on-surface">
-                  DynDon storage budget cap
+                  Most room books may take
                 </span>
                 <span className="text-body-sm text-on-surface-variant">
-                  Full English Wikipedia with images needs ~115 GiB; text-only needs ~55 GiB.
+                  For scale: English Wikipedia with pictures is about 115 GiB, text only about 55 GiB.
                 </span>
               </div>
               <span className="font-mono text-mono-md text-primary tabular-nums font-semibold">
@@ -2780,7 +2714,7 @@ export const PreferencesView: React.FC = () => {
             <div className="flex flex-wrap items-center gap-gutter-xs">
               {[
                 { label: '64 GiB', gib: 64, unlimited: false },
-                { label: '128 GiB (Full Wiki)', gib: 128, unlimited: false },
+                { label: '128 GiB', gib: 128, unlimited: false },
                 { label: '256 GiB', gib: 256, unlimited: false },
                 { label: '512 GiB', gib: 512, unlimited: false },
                 { label: '1 TiB', gib: 1024, unlimited: false },
@@ -2839,7 +2773,7 @@ export const PreferencesView: React.FC = () => {
                   min={16}
                   max={16384}
                   step={16}
-                  aria-label="Custom storage budget in GiB"
+                  aria-label="Room for books, in GiB"
                   value={preferences.deviceBudgetGib}
                   onChange={(e) => {
                     const v = Math.max(16, Math.min(16384, Number(e.target.value) || 128));
@@ -2865,10 +2799,10 @@ export const PreferencesView: React.FC = () => {
                 </span>
                 <div>
                   <h3 className="font-title text-title-md text-on-surface">
-                    Voice &amp; Audio (Kokoro-82M Neural TTS)
+                    Reading aloud
                   </h3>
                   <p className="text-body-sm text-on-surface-variant">
-                    On-device neural voice synthesis via WebGPU/WASM — caches offline after first load.
+                    The voice runs on this device. It downloads once, then works with no signal.
                   </p>
                 </div>
               </div>
@@ -2884,12 +2818,12 @@ export const PreferencesView: React.FC = () => {
                 }`}
               >
                 {kokoroStatus.state === 'ready'
-                  ? `READY · ${(kokoroStatus.device || 'WASM').toUpperCase()}`
+                  ? 'READY'
                   : kokoroStatus.state === 'loading'
                   ? `LOADING ${kokoroStatus.progress}%`
                   : kokoroStatus.state === 'error'
-                  ? 'LOAD ERROR'
-                  : 'CACHES ON FIRST PLAY'}
+                  ? 'DID NOT LOAD'
+                  : 'DOWNLOADS ON FIRST PLAY'}
               </span>
             </div>
 
@@ -2911,9 +2845,9 @@ export const PreferencesView: React.FC = () => {
             {/* Voice selector + Test Voice & Preload buttons */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-gutter-sm items-end">
               <label className="sm:col-span-7 flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-md text-on-surface">Kokoro-82M Voice</span>
+                <span className="font-label text-label-md text-on-surface">Voice</span>
                 <select
-                  aria-label="Kokoro neural voice"
+                  aria-label="Voice"
                   value={selectedKokoroVoice}
                   onChange={(e) =>
                     updatePreferences({ ttsKokoroVoice: e.target.value, ttsEngine: 'kokoro' })
@@ -2938,20 +2872,20 @@ export const PreferencesView: React.FC = () => {
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     {testingVoice ? 'graphic_eq' : 'play_circle'}
                   </span>
-                  <span>{testingVoice ? 'Playing…' : 'Test Voice'}</span>
+                  <span>{testingVoice ? 'Playing…' : 'Hear it'}</span>
                 </button>
                 {kokoroStatus.state !== 'ready' && (
                   <button
                     type="button"
                     disabled={kokoroStatus.state === 'loading'}
                     onClick={() => kokoroTts.preload()}
-                    title="Download and cache Kokoro-82M weights now for offline use"
+                    title="Download the voice so it works with no signal"
                     className="inline-flex items-center justify-center gap-1 min-h-[42px] px-gutter-sm rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:border-primary font-label text-label-sm disabled:opacity-60 shrink-0"
                   >
                     <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                       download
                     </span>
-                    <span>Preload</span>
+                    <span>Download voice</span>
                   </button>
                 )}
               </div>
@@ -2966,7 +2900,7 @@ export const PreferencesView: React.FC = () => {
             {/* Volume slider */}
             <label className="flex flex-col gap-gutter-xs">
               <div className="flex justify-between items-center">
-                <span className="font-label text-label-md text-on-surface">Audio Volume</span>
+                <span className="font-label text-label-md text-on-surface">Volume</span>
                 <span className="font-mono text-mono-sm text-primary tabular-nums font-semibold">
                   {Math.round(selectedTtsVolume * 100)}%
                 </span>
@@ -2992,7 +2926,7 @@ export const PreferencesView: React.FC = () => {
 
             {/* Reading speed presets */}
             <div className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md text-on-surface">Reading Speed</span>
+              <span className="font-label text-label-md text-on-surface">Speed</span>
               <div className="flex flex-wrap items-center gap-gutter-xs">
                 {[0.75, 1.0, 1.25, 1.5, 1.75, 2.0].map((spd) => {
                   const active = Math.abs(selectedTtsRate - spd) < 0.01;
@@ -3030,12 +2964,12 @@ export const PreferencesView: React.FC = () => {
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     playlist_play
                   </span>
-                  <span>Continuous Play</span>
+                  <span>Keep reading</span>
                 </span>
                 <span className="text-[12px] text-on-surface-variant">
                   {selectedTtsContinuous
-                    ? 'On — auto-advances across passages & into the next article'
-                    : 'Off — stops at the end of the current article'}
+                    ? 'On: carries on into the next page'
+                    : 'Off: stops at the end of the page'}
                 </span>
               </button>
 
@@ -3053,12 +2987,12 @@ export const PreferencesView: React.FC = () => {
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     flare
                   </span>
-                  <span>Karaoke Glow</span>
+                  <span>Light up each word</span>
                 </span>
                 <span className="text-[12px] text-on-surface-variant">
                   {preferences.ttsKaraokeGlow
-                    ? 'On — luminous beam highlights each spoken word'
-                    : 'Off — subtle active-word underline only'}
+                    ? 'On: each word glows as it is spoken'
+                    : 'Off: the spoken word is underlined'}
                 </span>
               </button>
 
@@ -3076,12 +3010,12 @@ export const PreferencesView: React.FC = () => {
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     vertical_align_center
                   </span>
-                  <span>Auto-Scroll</span>
+                  <span>Follow along</span>
                 </span>
                 <span className="text-[12px] text-on-surface-variant">
                   {preferences.ttsAutoScroll
-                    ? 'On — keeps the spoken passage centered'
-                    : 'Off — scroll manually while listening'}
+                    ? 'On: the page scrolls with the voice'
+                    : 'Off: you scroll'}
                 </span>
               </button>
             </div>
@@ -3108,43 +3042,43 @@ export const PreferencesView: React.FC = () => {
                     : 'text-secondary bg-secondary-container'
                 }`}
               >
-                {isProActive ? 'PRO LITE' : 'FREE PLAN'}
+                {isProActive ? 'PRO LITE' : 'FREE'}
               </span>
             </div>
 
             <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md font-mono text-mono-sm flex flex-col gap-1.5 tabular-nums">
               <div className="flex justify-between gap-2">
-                <span className="text-outline">Current Plan</span>
+                <span className="text-outline">Plan</span>
                 <span className="text-on-surface font-semibold">
                   {isProActive
-                    ? entitlement.productId?.includes('annual')
-                      ? 'Pro-Prepper Pro Lite (Annual)'
-                      : 'Pro-Prepper Pro Lite ($4.99/mo)'
-                    : 'Free Offline Library'}
+                    ? entitlement.productId?.includes('lifetime')
+                      ? 'Pro Lite, paid once'
+                      : entitlement.productId?.includes('annual')
+                      ? 'Pro Lite, yearly'
+                      : 'Pro Lite, monthly'
+                    : 'Free'}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-outline">Billing Provider</span>
+                <span className="text-outline">Who bills you</span>
                 <span className="text-on-surface">
                   {entitlement.provider === 'free'
-                    ? billingConfig?.webBillingEnabled
-                      ? 'RevenueCat (Free)'
-                      : 'Free Plan'
+                    ? 'Nobody, it is free'
                     : entitlement.provider === 'revenuecat_play'
-                    ? 'Google Play · RevenueCat'
-                    : 'RevenueCat Web Billing'}
+                    ? 'Google Play'
+                    : 'Card, on the web'}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-outline">Offline Library</span>
-                <span className="text-primary">Always readable offline</span>
+                <span className="text-outline">Your books</span>
+                <span className="text-primary">Open with no signal, on any plan</span>
               </div>
               {isProActive && (
                 <>
                   <div className="flex justify-between gap-2 pt-1 border-t border-outline-variant">
-                    <span className="text-outline">Offline Grace Lease</span>
+                    <span className="text-outline">Pro Lite works offline</span>
                     <span className="text-primary">
-                      Valid through{' '}
+                      Until{' '}
                       {new Date(entitlement.graceExpiresAtIso).toLocaleDateString(undefined, {
                         month: 'short',
                         day: 'numeric',
@@ -3152,25 +3086,20 @@ export const PreferencesView: React.FC = () => {
                       })}
                     </span>
                   </div>
-                  {entitlement.offlineLease?.verifiedByServer && (
-                    <div className="flex justify-between gap-2">
-                      <span className="text-outline">Lease Signature</span>
-                      <span className="text-secondary">Ed25519 Verified</span>
-                    </div>
-                  )}
+                  
                 </>
               )}
               {isGraceExpired && (
                 <div className="flex justify-between gap-2 pt-1 border-t border-outline-variant text-tertiary">
-                  <span>Offline Lease</span>
-                  <span>Reconnect to refresh</span>
+                  <span>Pro Lite offline</span>
+                  <span>Needs one connection to check your plan</span>
                 </div>
               )}
               {!isProActive && (
                 <div className="flex justify-between gap-2 pt-1 border-t border-outline-variant">
-                  <span className="text-outline">Rich Notes Trial</span>
+                  <span className="text-outline">Free voice, sketch and photo notes</span>
                   <span className="text-primary">
-                    {richTasteTestUsed}/{entitlement.richTasteTestLimit} used on added books
+                    {richTasteTestUsed} of {entitlement.richTasteTestLimit} used
                   </span>
                 </div>
               )}
@@ -3180,7 +3109,7 @@ export const PreferencesView: React.FC = () => {
             <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-label text-label-sm text-outline uppercase">
-                  Cross-Device Account ID
+                  Signed in as
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -3199,7 +3128,7 @@ export const PreferencesView: React.FC = () => {
                     }}
                     className="font-label text-[12px] text-primary hover:underline"
                   >
-                    {editingAccountId ? 'Cancel' : 'Link / Switch'}
+                    {editingAccountId ? 'Cancel' : entitlement.appUserId.startsWith('$RCAnonymousID') ? 'Sign in' : 'Use another account'}
                   </button>
                 </div>
               </div>
@@ -3209,7 +3138,9 @@ export const PreferencesView: React.FC = () => {
                   className="font-mono text-[12px] text-on-surface truncate"
                   title={entitlement.appUserId}
                 >
-                  {entitlement.appUserId}
+                  {entitlement.appUserId.startsWith('$RCAnonymousID')
+                    ? 'Not signed in. A plan bought here stays on this device.'
+                    : entitlement.appUserId}
                 </p>
               ) : (
                 <form onSubmit={handleSaveAccountId} className="flex flex-col gap-gutter-xs mt-1">
@@ -3217,7 +3148,7 @@ export const PreferencesView: React.FC = () => {
                     type="text"
                     value={accountIdDraft}
                     onChange={(e) => setAccountIdDraft(e.target.value)}
-                    placeholder="e.g. your email or Android EnZIME ID"
+                    placeholder="Your email, or the ID from your other device"
                     className="min-h-[38px] px-gutter-sm rounded bg-surface-container border border-outline-variant font-mono text-[12px] text-on-surface focus:outline-none focus:border-primary"
                   />
                   {accountIdError && (
@@ -3228,25 +3159,24 @@ export const PreferencesView: React.FC = () => {
                     disabled={billingLoading}
                     className="min-h-[36px] px-gutter-md rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-sm font-semibold disabled:opacity-60"
                   >
-                    {billingLoading ? 'Syncing Account…' : 'Link & Sync Subscription'}
+                    {billingLoading ? 'Checking…' : 'Use this account'}
                   </button>
                 </form>
               )}
               <p className="text-[12px] text-on-surface-variant">
-                Use the same Account ID across Android and Web to share one Pro-Prepper membership.
+                Sign in with the same email on each device and one Pro Lite plan covers them all.
               </p>
             </div>
 
             {!isProActive && (
               <div className="bg-surface-container border border-primary/50 rounded-md p-gutter-md flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-primary uppercase font-semibold">
-                  Why Upgrade to Pro-Prepper Pro Lite
+                  What Pro Lite adds
                 </span>
                 <ul className="text-body-sm text-on-surface-variant flex flex-col gap-1">
-                  <li>• Shrink huge books like Wikipedia to fit your phone or SD card</li>
-                  <li>• Unlimited sketches, voice memos &amp; photos on any book</li>
-                  <li>• Curated off-grid power, radio &amp; emergency reference packs</li>
-                  <li>• Portable note backups you can move between devices</li>
+                  <li>• DynDon shrinks books as big as Wikipedia to fit your phone or SD card</li>
+                  <li>• Sketches, voice memos and photos on any book, with no limit</li>
+                  <li>• One plan across your devices</li>
                 </ul>
               </div>
             )}
@@ -3261,7 +3191,7 @@ export const PreferencesView: React.FC = () => {
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     workspace_premium
                   </span>
-                  <span>Upgrade to Pro-Prepper Pro Lite</span>
+                  <span>See Pro Lite</span>
                 </button>
               ) : (
                 <>
@@ -3275,7 +3205,7 @@ export const PreferencesView: React.FC = () => {
                       <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                         open_in_new
                       </span>
-                      <span>Manage Subscription in Customer Portal</span>
+                      <span>Manage or cancel your plan</span>
                     </a>
                   ) : (
                     <button
@@ -3296,18 +3226,10 @@ export const PreferencesView: React.FC = () => {
                     onClick={() => refreshGraceLeaseOnline()}
                     className="min-h-[40px] px-gutter-lg rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary font-label text-label-md disabled:opacity-60"
                   >
-                    {billingLoading ? 'Syncing…' : 'Refresh 30-Day Offline Lease'}
+                    {billingLoading ? 'Syncing…' : 'Check my plan'}
                   </button>
 
-                  {!billingConfig?.webBillingEnabled && (
-                    <button
-                      type="button"
-                      onClick={downgradeToFree}
-                      className="min-h-[40px] px-gutter-lg rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface font-label text-label-md"
-                    >
-                      Switch back to Free plan (Preview)
-                    </button>
-                  )}
+                  
                 </>
               )}
 
@@ -3317,7 +3239,7 @@ export const PreferencesView: React.FC = () => {
                 onClick={() => restorePurchases()}
                 className="min-h-[40px] px-gutter-lg rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface font-label text-label-md disabled:opacity-60"
               >
-                {billingLoading ? 'Checking RevenueCat…' : 'Restore Purchases'}
+                {billingLoading ? 'Checking…' : 'I already paid'}
               </button>
             </div>
 
@@ -3346,9 +3268,7 @@ export const HelpView: React.FC = () => {
           Help &amp; About EnZIME
         </h1>
         <p className="text-body-md text-on-surface-variant max-w-prose">
-          EnZIME is an offline-first knowledge library and personal notebook built for reliable
-          access to Wikipedia, medical manuals, and preparedness guides even with zero internet
-          connection.
+          EnZIME keeps Wikipedia, medical manuals and preparedness guides on your device, with your own notes beside them. All of it opens with no signal.
         </p>
       </section>
 
@@ -3390,12 +3310,10 @@ export const HelpView: React.FC = () => {
             library_books
           </span>
           <h2 className="font-title text-title-md text-on-surface">
-            Open Content Attributions
+            Where the books come from
           </h2>
           <p className="text-body-sm text-on-surface-variant">
-            Public archives available through the Kiwix Library include Wikipedia (CC BY-SA 4.0),
-            WikiMed, Ready.gov, Project Gutenberg, Appropedia, and public-domain emergency
-            handbooks.
+            The public books come from the Kiwix library: Wikipedia (CC BY-SA 4.0), WikiMed, Ready.gov, Project Gutenberg, Appropedia and public-domain emergency handbooks.
           </p>
         </article>
 
@@ -3403,10 +3321,9 @@ export const HelpView: React.FC = () => {
           <span className="material-symbols-outlined text-tertiary text-[24px]" aria-hidden="true">
             shield_lock
           </span>
-          <h2 className="font-title text-title-md text-on-surface">Offline-First Privacy Policy</h2>
+          <h2 className="font-title text-title-md text-on-surface">What stays on your device</h2>
           <p className="text-body-sm text-on-surface-variant">
-            Your downloaded books, highlights, sketches, voice memos, photos, and personal notes
-            stay saved privately on your own device and work completely offline.
+            Your books, highlights, sketches, voice memos, photos and notes are stored on this device. Reading them sends nothing anywhere.
           </p>
         </article>
       </div>
@@ -3417,7 +3334,7 @@ export const HelpView: React.FC = () => {
           onClick={() => navigate('X02')}
           className="min-h-[44px] px-gutter-lg rounded bg-primary-container text-on-primary-container font-label text-label-lg font-semibold"
         >
-          Check Offline Readiness
+          Run the offline check
         </button>
       </div>
     </div>

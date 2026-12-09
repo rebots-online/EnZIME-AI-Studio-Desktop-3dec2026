@@ -72,16 +72,16 @@ export interface PreDownloadDynDonConfig {
 }
 
 const REMAP_TARGET_PRESETS: Array<{ label: string; bytes: number; note: string }> = [
-  { label: '10 MiB', bytes: 10 * 1024 * 1024, note: 'Instant in-app' },
-  { label: '25 MiB', bytes: 25 * 1024 * 1024, note: 'Instant in-app' },
-  { label: '64 MiB', bytes: 64 * 1024 * 1024, note: 'Instant in-app' },
-  { label: '120 MiB', bytes: 120 * 1024 * 1024, note: 'Instant in-app' },
-  { label: '500 MiB', bytes: 500 * 1024 * 1024, note: 'Stream to disk' },
-  { label: '2 GiB', bytes: 2 * 1024 * 1024 * 1024, note: 'Stream to disk' },
+  { label: '10 MiB', bytes: 10 * 1024 * 1024, note: 'Opens here right away' },
+  { label: '25 MiB', bytes: 25 * 1024 * 1024, note: 'Opens here right away' },
+  { label: '64 MiB', bytes: 64 * 1024 * 1024, note: 'Opens here right away' },
+  { label: '120 MiB', bytes: 120 * 1024 * 1024, note: 'Opens here right away' },
+  { label: '500 MiB', bytes: 500 * 1024 * 1024, note: 'Saves as a file' },
+  { label: '2 GiB', bytes: 2 * 1024 * 1024 * 1024, note: 'Saves as a file' },
 ];
 
 const EDITION_BUDGET_PRESETS_GIB: Array<{ label: string; gib: number }> = [
-  { label: 'Auto Free Space', gib: 0 },
+  { label: 'Free space on this device', gib: 0 },
   { label: '500 MiB', gib: 0.5 },
   { label: '2 GiB', gib: 2 },
   { label: '8 GiB', gib: 8 },
@@ -94,7 +94,7 @@ function extractMirrorHost(url: string): string {
   try {
     return new URL(url).hostname;
   } catch {
-    return 'kiwix mirror';
+    return 'Kiwix server';
   }
 }
 
@@ -173,7 +173,7 @@ export const PreDownloadDynDonModal: React.FC<{
       .then((data: LiveRemapPreviewResponse) => {
         if (cancelled) return;
         if (!data.ok || data.error) {
-          setRemapError(data.error || 'Mirror did not return a live cluster map.');
+          setRemapError(data.error || 'The server did not send the map of this book, so it cannot be cut to size from here.');
           setRemapPreview(null);
         } else {
           setRemapPreview(data);
@@ -182,7 +182,7 @@ export const PreDownloadDynDonModal: React.FC<{
       .catch((err) => {
         if (!cancelled) {
           setRemapError(
-            err instanceof Error ? err.message : 'Unable to probe Kiwix mirror for cluster remapping.'
+            err instanceof Error ? err.message : 'The Kiwix server did not answer, so this book cannot be cut to size from here.'
           );
           setRemapPreview(null);
         }
@@ -225,7 +225,7 @@ export const PreDownloadDynDonModal: React.FC<{
       })
       .catch((err) => {
         if (!cancelled) {
-          setEditionsError(err instanceof Error ? err.message : 'Unable to fetch depth options.');
+          setEditionsError(err instanceof Error ? err.message : 'The list of smaller editions did not load.');
         }
       })
       .finally(() => {
@@ -365,7 +365,7 @@ export const PreDownloadDynDonModal: React.FC<{
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Tailor download depth with DynDon"
+        aria-label="Choose how much of this book to download"
         onClick={(e) => e.stopPropagation()}
         className="bg-surface-container-low border border-primary rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg shadow-2xl"
       >
@@ -375,20 +375,20 @@ export const PreDownloadDynDonModal: React.FC<{
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 tune
               </span>
-              <span>Pre-Download DynDon</span>
+              <span>DynDon · before you download</span>
             </span>
             <h2 className="font-headline text-headline-sm text-on-surface mt-0.5 break-words">
-              Remap clusters on the fly to fit your space
+              Download only as much as fits
             </h2>
             <p className="text-body-sm text-on-surface-variant mt-0.5">
-              {item.title} · Full archive{' '}
+              {item.title} · full size{' '}
               <strong className="text-on-surface tabular-nums">{formatBytes(item.sizeBytes)}</strong>
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close DynDon planner"
+            aria-label="Close"
             className="w-[36px] h-[36px] rounded bg-surface-container text-on-surface-variant hover:text-on-surface border border-outline-variant flex items-center justify-center shrink-0"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -401,7 +401,7 @@ export const PreDownloadDynDonModal: React.FC<{
         {item.source === 'kiwix' && (
           <div
             role="tablist"
-            aria-label="DynDon sizing method"
+            aria-label="How to make it smaller"
             className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xs"
           >
             <button
@@ -416,10 +416,10 @@ export const PreDownloadDynDonModal: React.FC<{
               }`}
             >
               <span className="block font-label text-label-md">
-                On-the-Fly Cluster Remap (DynDon)
+                Cut it to a size I choose
               </span>
               <span className="block text-[11px] opacity-85">
-                Fetches only the clusters that fit — never downloads full size
+                Only the part that fits is downloaded. The full book never is.
               </span>
             </button>
             <button
@@ -433,9 +433,9 @@ export const PreDownloadDynDonModal: React.FC<{
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              <span className="block font-label text-label-md">Pre-Built Depth Editions</span>
+              <span className="block font-label text-label-md">Pick a smaller edition</span>
               <span className="block text-[11px] opacity-85">
-                Compare official Full, Text-Only, Summary &amp; Top 100k editions
+                Kiwix publishes full, text-only, summary and top-100k versions
               </span>
             </button>
           </div>
@@ -448,15 +448,14 @@ export const PreDownloadDynDonModal: React.FC<{
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="block font-label text-label-md font-semibold text-on-surface">
-                    1. Choose Your Target Book Size
+                    1. How big may this book be
                   </span>
                   <span className="block text-[12px] text-on-surface-variant">
-                    EnZIME reads the remote ZIM cluster table via HTTP Range and streams only what
-                    fits
+                    EnZIME reads the book's map from the server, then downloads only the pieces that fit
                   </span>
                 </div>
                 <span className="font-mono text-mono-sm font-semibold text-primary bg-success-container px-gutter-sm py-0.5 rounded-sm tabular-nums whitespace-nowrap">
-                  Cap: {formatBytes(remapTargetBytes)}
+                  Up to {formatBytes(remapTargetBytes)}
                 </span>
               </div>
 
@@ -486,7 +485,7 @@ export const PreDownloadDynDonModal: React.FC<{
               <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-2 border-t border-outline-variant">
                 <div className="flex flex-col gap-1">
                   <span className="font-label text-[11px] uppercase text-outline">
-                    Cluster Selection Strategy
+                    Which pieces
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -498,7 +497,7 @@ export const PreDownloadDynDonModal: React.FC<{
                           : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant'
                       }`}
                     >
-                      Uniform (Even across A–Z)
+                      Spread evenly across A to Z
                     </button>
                     <button
                       type="button"
@@ -509,13 +508,13 @@ export const PreDownloadDynDonModal: React.FC<{
                           : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant'
                       }`}
                     >
-                      Weighted (Front-Loaded Core)
+                      Core articles first
                     </button>
                   </div>
                 </div>
                 {deviceFreeBytes !== null && (
                   <span className="font-mono text-[11px] text-outline tabular-nums">
-                    Free vault space: {formatBytes(deviceFreeBytes)}
+                    Free on this device: {formatBytes(deviceFreeBytes)}
                   </span>
                 )}
               </div>
@@ -524,18 +523,18 @@ export const PreDownloadDynDonModal: React.FC<{
             <section className="bg-surface-container-lowest border border-primary/50 rounded-md p-gutter-md flex flex-col gap-gutter-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-label text-label-md font-semibold text-on-surface">
-                  2. Live Cluster Remapping Preview
+                  2. What you would get
                 </span>
                 {remapPreview && (
                   <span className="font-mono text-[11px] text-primary bg-success-container px-2 py-0.5 rounded-sm">
-                    HTTP 206 Range Verified · {extractMirrorHost(remapPreview.mirror)}
+                    From {extractMirrorHost(remapPreview.mirror)}
                   </span>
                 )}
               </div>
 
               {remapLoading && (
                 <p className="font-mono text-mono-sm text-primary py-2">
-                  Probing remote ZIM header &amp; cluster offsets via HTTP Range...
+                  Reading the book's map from the server...
                 </p>
               )}
 
@@ -547,7 +546,7 @@ export const PreDownloadDynDonModal: React.FC<{
                     onClick={() => setKiwixMethod('editions')}
                     className="underline font-semibold ml-1"
                   >
-                    Switch to Pre-Built Depth Editions
+                    Pick a smaller edition instead
                   </button>
                 </div>
               )}
@@ -557,20 +556,19 @@ export const PreDownloadDynDonModal: React.FC<{
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
                     <div className="bg-surface-container border border-outline-variant rounded p-gutter-sm">
                       <span className="block font-label text-[11px] uppercase text-outline">
-                        Remote Source Archive
+                        Full book on the server
                       </span>
                       <span className="block font-mono text-mono-md font-semibold text-on-surface tabular-nums mt-0.5">
                         {formatBytes(remapPreview.originalBytes)}
                       </span>
                       <span className="block font-mono text-[11px] text-on-surface-variant tabular-nums">
-                        {remapPreview.originalClusters.toLocaleString()} clusters ·{' '}
-                        {remapPreview.originalEntries.toLocaleString()} entries
+                        {remapPreview.originalEntries.toLocaleString()} articles and files
                       </span>
                     </div>
 
                     <div className="bg-secondary-container/70 border border-primary rounded p-gutter-sm">
                       <span className="block font-label text-[11px] uppercase text-primary font-semibold">
-                        Remapped Output Stream
+                        Your copy
                       </span>
                       <span className="block font-mono text-mono-md font-semibold text-primary tabular-nums mt-0.5">
                         {formatBytes(remapPreview.remappedBytes)}
@@ -581,8 +579,7 @@ export const PreDownloadDynDonModal: React.FC<{
                         )}
                       </span>
                       <span className="block font-mono text-[11px] text-on-surface tabular-nums">
-                        {remapPreview.remappedClusters.toLocaleString()} remapped clusters ·{' '}
-                        {remapPreview.remappedEntries.toLocaleString()} indexed entries
+                        {remapPreview.remappedEntries.toLocaleString()} articles and files
                       </span>
                     </div>
                   </div>
@@ -590,18 +587,13 @@ export const PreDownloadDynDonModal: React.FC<{
                   <p className="text-[12px] leading-relaxed text-on-surface-variant">
                     {mountsInApp ? (
                       <>
-                        <strong className="text-primary">Mounts directly in EnZIME Library:</strong>{' '}
-                        Only the {remapPreview.remappedClusters} selected clusters are fetched over
-                        the network, cluster pointers are rewritten on the fly, and the finished
-                        book saves straight to your offline Library — bypassing Chrome Downloads.
+                        <strong className="text-primary">Goes straight into your Library:</strong>{' '}
+                        Only the pieces that fit are downloaded, and the finished book goes straight into your Library.
                       </>
                     ) : (
                       <>
-                        <strong className="text-on-surface">Streams directly to your drive:</strong>{' '}
-                        Only the {remapPreview.remappedClusters} selected clusters are fetched and
-                        remapped on the fly into a {formatBytes(remapPreview.remappedBytes)} book
-                        (never downloading the full {formatBytes(remapPreview.originalBytes)}). Once
-                        saved, open it zero-copy via <strong>Open Downloaded Book</strong>.
+                        <strong className="text-on-surface">Saves as a file:</strong>{' '}
+                        Only the pieces that fit are downloaded: {formatBytes(remapPreview.remappedBytes)} of the full {formatBytes(remapPreview.originalBytes)}. It saves as a file. Open it afterwards with <strong>Open downloaded book</strong>.
                       </>
                     )}
                   </p>
@@ -618,12 +610,12 @@ export const PreDownloadDynDonModal: React.FC<{
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="block font-label text-label-md font-semibold text-on-surface">
-                    1. Target Storage Space
+                    1. Room for this book
                   </span>
                   <span className="block text-[12px] text-on-surface-variant">
                     {deviceFreeBytes !== null
-                      ? `Detected free browser vault space: ${formatBytes(deviceFreeBytes)}`
-                      : 'Choose how much storage space this edition may use'}
+                      ? `Free on this device: ${formatBytes(deviceFreeBytes)}`
+                      : 'Choose how much room this book may take'}
                   </span>
                 </div>
                 <span className="font-mono text-mono-sm font-semibold text-primary bg-success-container px-gutter-sm py-0.5 rounded-sm tabular-nums whitespace-nowrap">
@@ -654,7 +646,7 @@ export const PreDownloadDynDonModal: React.FC<{
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm pt-2 border-t border-outline-variant">
                 <div className="flex flex-col gap-1">
                   <span className="font-label text-[11px] uppercase text-outline">
-                    Safety Reserve
+                    Kept free
                   </span>
                   <div className="flex items-center gap-1">
                     {([5, 10, 20] as const).map((pct) => (
@@ -676,7 +668,7 @@ export const PreDownloadDynDonModal: React.FC<{
 
                 <div className="flex flex-col gap-1">
                   <span className="font-label text-[11px] uppercase text-outline">
-                    Depth Strategy
+                    What to favour
                   </span>
                   <div className="grid grid-cols-2 gap-1">
                     <button
@@ -688,7 +680,7 @@ export const PreDownloadDynDonModal: React.FC<{
                           : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant'
                       }`}
                     >
-                      Uniform
+                      Evenly
                     </button>
                     <button
                       type="button"
@@ -699,7 +691,7 @@ export const PreDownloadDynDonModal: React.FC<{
                           : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant'
                       }`}
                     >
-                      Weighted
+                      Core first
                     </button>
                   </div>
                 </div>
@@ -737,7 +729,7 @@ export const PreDownloadDynDonModal: React.FC<{
             <section className="flex flex-col gap-gutter-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-label text-label-md font-semibold text-on-surface">
-                  2. Official Pre-Built Depth Editions
+                  2. Editions Kiwix publishes
                 </span>
                 {plan && (
                   <span className="font-mono text-[11px] text-outline">
@@ -748,8 +740,7 @@ export const PreDownloadDynDonModal: React.FC<{
 
               {editionsLoading && (
                 <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md font-mono text-mono-sm text-primary">
-                  Checking official {item.title} depth editions against{' '}
-                  {formatBytes(usableBudgetBytes)}...
+                  Looking for editions of {item.title} that fit in{' '} {formatBytes(usableBudgetBytes)}...
                 </div>
               )}
 
@@ -784,7 +775,7 @@ export const PreDownloadDynDonModal: React.FC<{
                           <div className="flex flex-wrap items-center gap-1.5">
                             {isRecommended && (
                               <span className="font-mono text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded-sm bg-primary-container text-on-primary-container">
-                                Best Fit
+                                Best fit
                               </span>
                             )}
                             <span
@@ -840,7 +831,7 @@ export const PreDownloadDynDonModal: React.FC<{
                             onClick={() => handleDownloadCompanion(comp)}
                             className="min-h-[32px] px-2.5 rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:border-primary font-label text-label-sm font-semibold shrink-0"
                           >
-                            Download Add-On
+                            Download this too
                           </button>
                         </div>
                       ))}
@@ -856,10 +847,10 @@ export const PreDownloadDynDonModal: React.FC<{
           <section className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-label text-label-md font-semibold text-on-surface">
-                Server-Side DynDon Depth Before Download
+                How much of each article to keep
               </span>
               <span className="font-mono text-mono-sm text-primary font-semibold tabular-nums">
-                {enzimeDepthPct}% depth (~
+                {enzimeDepthPct}% kept (~
                 {formatBytes(Math.round((item.sizeBytes * enzimeDepthPct) / 100))})
               </span>
             </div>
@@ -886,7 +877,7 @@ export const PreDownloadDynDonModal: React.FC<{
                     : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant'
                 }`}
               >
-                Uniform Depth
+                Trim everything evenly
               </button>
               <button
                 type="button"
@@ -897,13 +888,12 @@ export const PreDownloadDynDonModal: React.FC<{
                     : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant'
                 }`}
               >
-                Weighted (Keep Medical &amp; Water 100%)
+                Keep medicine and water whole
               </button>
             </div>
             <p className="text-[12px] text-on-surface-variant">
-              EnZIME repacks this book to {enzimeDepthPct}% depth before sending it — preserving all
-              safety cautions and headings
-              {config.mode === 'weighted' ? ' while keeping Medical & Water topics at 100%.' : '.'}
+              The book is trimmed to {enzimeDepthPct}% before it is sent. Every safety caution and heading stays
+              {config.mode === 'weighted' ? ' Medicine and water topics stay whole.' : '.'}
             </p>
           </section>
         )}
@@ -912,15 +902,15 @@ export const PreDownloadDynDonModal: React.FC<{
         {!isProActive ? (
           <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-container border border-outline-variant rounded-md px-gutter-md py-2.5">
             <p className="text-[12px] text-on-surface-variant">
-              <strong className="text-on-surface">Need per-topic depth sliders after download?</strong>{' '}
-              Pro Lite unlocks on-device DynDon repacking, custom excerpts, and curated survival packs.
+              <strong className="text-on-surface">Want to choose topic by topic?</strong>{' '}
+              Pro Lite adds topic-by-topic shrinking on this device.
             </p>
             <button
               type="button"
               onClick={() => {
                 onClose();
                 openUpgradeModal(
-                  'Unlock on-device DynDon topic trimming, multi-book stitching, and curated Prepper libraries.',
+                  'Pro Lite adds topic-by-topic shrinking on this device, and joining books into one.',
                   { placement: 'catalog_pre_dyndon' }
                 );
               }}
@@ -932,21 +922,21 @@ export const PreDownloadDynDonModal: React.FC<{
         ) : !isLifetimeMember ? (
           <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-container border border-outline-variant rounded-md px-gutter-md py-2">
             <p className="text-[12px] text-on-surface-variant">
-              <strong className="text-on-surface">Building a long-term bunker vault?</strong>{' '}
-              Switch to the one-time Lifetime Field Pass with zero recurring renewals.
+              <strong className="text-on-surface">Keeping this for years?</strong>{' '}
+              Pay once and there is nothing to renew.
             </p>
             <button
               type="button"
               onClick={() => {
                 onClose();
-                openUpgradeModal('Lock in permanent Pro Lite access with a single Lifetime Field Pass.', {
+                openUpgradeModal('Pay once and Pro Lite stays yours, with nothing to renew.', {
                   placement: 'lifetime_cross_sell',
                   focusTab: 'cross_sell',
                 });
               }}
               className="min-h-[30px] px-2.5 rounded bg-surface-container-lowest text-primary border border-outline-variant hover:border-primary font-label text-label-sm font-semibold whitespace-nowrap shrink-0"
             >
-              Lifetime Pass
+              Pay once instead
             </button>
           </div>
         ) : null}
@@ -967,8 +957,8 @@ export const PreDownloadDynDonModal: React.FC<{
               className="min-h-[42px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-md font-semibold disabled:opacity-50"
             >
               {remapPreview
-                ? `Stream Remapped Book (${formatBytes(remapPreview.remappedBytes)})`
-                : 'Probing Clusters...'}
+                ? `Download ${formatBytes(remapPreview.remappedBytes)}`
+                : 'Reading the map...'}
             </button>
           ) : item.source === 'kiwix' ? (
             <button
@@ -978,7 +968,7 @@ export const PreDownloadDynDonModal: React.FC<{
               className="min-h-[42px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-md font-semibold disabled:opacity-50"
             >
               {selectedTier
-                ? `Download Edition (${formatBytes(selectedTier.sizeBytes)})`
+                ? `Download ${formatBytes(selectedTier.sizeBytes)}`
                 : 'Download'}
             </button>
           ) : (
@@ -987,7 +977,7 @@ export const PreDownloadDynDonModal: React.FC<{
               onClick={handleConfirmEnzime}
               className="min-h-[42px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-md font-semibold"
             >
-              Download at {enzimeDepthPct}% Depth
+              Download at {enzimeDepthPct}%
             </button>
           )}
         </footer>

@@ -68,43 +68,9 @@ export interface SyncedEntitlementResult {
   error?: string;
 }
 
-export const PREVIEW_FALLBACK_PACKAGES: BillingPackageOption[] = [
-  {
-    id: 'pro_prepper_lite_annual',
-    identifier: '$rc_annual',
-    productId: 'pro_prepper_lite_annual',
-    title: 'Annual',
-    subtitle: 'Full DynDon resizing, unlimited rich notes & curated off-grid packs',
-    formattedPrice: '$44.99',
-    periodLabel: 'per year ($3.75/mo)',
-    badge: 'SAVE 25%',
-    isAnnual: true,
-    isLiveRcPackage: false,
-  },
-  {
-    id: 'pro_prepper_lite_monthly',
-    identifier: '$rc_monthly',
-    productId: 'pro_prepper_lite_monthly',
-    title: 'Monthly',
-    subtitle: 'Cancel anytime — downloaded books & notes always stay yours offline',
-    formattedPrice: '$4.99',
-    periodLabel: 'per month',
-    isAnnual: false,
-    isLiveRcPackage: false,
-  },
-  {
-    id: 'pro_prepper_lite_lifetime',
-    identifier: '$rc_lifetime',
-    productId: 'pro_prepper_lite_lifetime',
-    title: 'Lifetime Field Pass',
-    subtitle: 'One-time purchase — permanent Pro-Prepper Pro Lite tools offline',
-    formattedPrice: '$99.99',
-    periodLabel: 'one-time',
-    badge: 'LIFETIME',
-    isAnnual: true,
-    isLiveRcPackage: false,
-  },
-];
+// Plans and prices come only from the store. With no store reachable there is nothing to show,
+// so this list is empty: the paywall says plans could not be loaded and sells nothing.
+export const PREVIEW_FALLBACK_PACKAGES: BillingPackageOption[] = [];
 
 export type PaywallPlacement =
   | 'topbar_upgrade'
@@ -117,36 +83,11 @@ export type PaywallPlacement =
   | 'excerpt_studio_upsell'
   | 'library_stitch_upsell'
   | 'storage_sd_cross_sell'
-  | 'zim_author_studio'
   | 'lifetime_cross_sell'
   | 'ai_credits_cross_sell'
   | 'settings_account';
 
-export const PREVIEW_AI_CREDIT_PACKAGES: BillingPackageOption[] = [
-  {
-    id: 'credits_5',
-    identifier: 'credits_5',
-    productId: 'enzime_ai_credits_5',
-    title: '$5 Hosted AI Credit Pack',
-    subtitle: 'Prepaid zero-subsidy balance (~40–80 cited research queries). Never expires.',
-    formattedPrice: '$5.00',
-    periodLabel: 'one-time pack',
-    isAnnual: false,
-    isLiveRcPackage: false,
-  },
-  {
-    id: 'credits_20',
-    identifier: 'credits_20',
-    productId: 'enzime_ai_credits_20',
-    title: '$20 Hosted AI Credit Pack',
-    subtitle: 'Prepaid zero-subsidy balance (~160–320 cited research queries). Never expires.',
-    formattedPrice: '$20.00',
-    periodLabel: 'one-time pack',
-    badge: 'POPULAR',
-    isAnnual: false,
-    isLiveRcPackage: false,
-  },
-];
+export const PREVIEW_AI_CREDIT_PACKAGES: BillingPackageOption[] = [];
 
 const APP_USER_ID_RE = /^[a-zA-Z0-9._:@$-]{3,128}$/;
 const GRACE_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
@@ -253,7 +194,7 @@ export async function ensureRevenueCatConfigured(
 function mapPackagePeriodLabel(pkg: Package): { periodLabel: string; isAnnual: boolean; badge?: string } {
   switch (pkg.packageType) {
     case '$rc_annual':
-      return { periodLabel: 'per year', isAnnual: true, badge: 'BEST VALUE' };
+      return { periodLabel: 'per year', isAnnual: true, };
     case '$rc_monthly':
       return { periodLabel: 'per month', isAnnual: false };
     case '$rc_six_month':
@@ -263,10 +204,10 @@ function mapPackagePeriodLabel(pkg: Package): { periodLabel: string; isAnnual: b
     case '$rc_weekly':
       return { periodLabel: 'per week', isAnnual: false };
     case '$rc_lifetime':
-      return { periodLabel: 'one-time lifetime', isAnnual: true, badge: 'LIFETIME' };
+      return { periodLabel: 'once', isAnnual: true, badge: 'PAY ONCE' };
     default: {
       const dur = pkg.product.normalPeriodDuration;
-      if (dur === 'P1Y') return { periodLabel: 'per year', isAnnual: true, badge: 'BEST VALUE' };
+      if (dur === 'P1Y') return { periodLabel: 'per year', isAnnual: true, };
       if (dur === 'P1M') return { periodLabel: 'per month', isAnnual: false };
       return { periodLabel: 'subscription', isAnnual: false };
     }
@@ -299,15 +240,15 @@ export async function loadBillingOfferings(appUserId: string): Promise<{
   const mapRcPackage = (pkg: Package): BillingPackageOption => {
     const { periodLabel, isAnnual, badge } = mapPackagePeriodLabel(pkg);
     const formattedPrice =
-      pkg.product.price?.formattedPrice || pkg.product.currentPrice?.formattedPrice || '$4.99';
+      pkg.product.price?.formattedPrice || pkg.product.currentPrice?.formattedPrice || '';
     return {
       id: pkg.identifier,
       identifier: pkg.identifier,
       productId: pkg.product.identifier,
-      title: pkg.product.title || (isAnnual ? 'Pro-Prepper Pro Lite · Annual' : 'Pro-Prepper Pro Lite'),
+      title: pkg.product.title || (isAnnual ? 'Pro Lite, yearly' : 'Pro Lite'),
       subtitle:
         pkg.product.description ||
-        'Unlimited DynDon archive resizing, rich annotations & curated Pro-Prepper packs',
+        'DynDon and notes with no limit',
       formattedPrice,
       periodLabel,
       badge,
@@ -406,7 +347,7 @@ export async function presentRevenueCatPaywall(params: {
   if (!instance) {
     return {
       ok: false,
-      error: 'RevenueCat Web Billing is not configured yet.',
+      error: 'Buying is switched off in this build, so nothing was charged and nothing changed.',
     };
   }
 
@@ -683,7 +624,7 @@ export async function identifyRevenueCatUser(
       ok: false,
       mode: 'live',
       verified: false,
-      error: 'Account ID must be 3–128 characters (letters, numbers, email symbols, _, -, :).',
+      error: 'Use 3 to 128 characters: letters, numbers, and the symbols in an email address.',
     };
   }
 

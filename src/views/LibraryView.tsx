@@ -2,6 +2,15 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useEnzime } from '../context/EnzimeContext';
 import { formatBytes } from '../lib/storageDb';
 
+// What a book's state reads as on its card. A whole, untouched book needs no badge.
+const STATUS_LABEL: Record<string, string> = {
+  'VERIFIED': '',
+  '68% SCALED': 'SHRUNK',
+  'DYNDON SCALED': 'SHRUNK',
+  'CUSTOM EXCERPT': 'BUILT HERE',
+  'STITCHED': 'JOINED',
+};
+
 export const LibraryView: React.FC = () => {
   const {
     navigate,
@@ -90,7 +99,7 @@ export const LibraryView: React.FC = () => {
     setVerifyingId(zimId);
     const res = await verifyArchiveIntegrity(zimId);
     setVerifyingId(null);
-    showToast(res.ok ? `Verified: ${res.detail}` : `Verification failed: ${res.detail}`);
+    showToast(res.ok ? `The file is intact. ${res.detail}` : `The file check failed: ${res.detail}`);
   };
 
   return (
@@ -137,7 +146,7 @@ export const LibraryView: React.FC = () => {
           {/* Filter Bar */}
           <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg grid grid-cols-1 sm:grid-cols-12 gap-gutter-md items-end">
             <label className="sm:col-span-6 flex flex-col gap-gutter-xs">
-              <span className="hidden sm:inline font-label text-label-md text-on-surface">Filter library</span>
+              <span className="hidden sm:inline font-label text-label-md text-on-surface">Find a book</span>
               <div className="relative flex items-center">
                 <span
                   className="material-symbols-outlined text-outline text-[18px] absolute left-gutter-md pointer-events-none"
@@ -175,9 +184,9 @@ export const LibraryView: React.FC = () => {
                 onChange={(e) => setSortBy(e.target.value as 'recent' | 'size' | 'alpha')}
                 className="w-full min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
               >
-                <option value="recent">Recently opened</option>
+                <option value="recent">Opened lately</option>
                 <option value="size">Size (largest)</option>
-                <option value="alpha">Alphabetical</option>
+                <option value="alpha">A to Z</option>
               </select>
             </label>
           </div>
@@ -191,7 +200,7 @@ export const LibraryView: React.FC = () => {
               <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums">
                 {librarySelectedZims.length === 0
                   ? 'Tick books to shrink, trim by topic, or join into one'
-                  : `${librarySelectedZims.length} selected (${formatBytes(selectedTotalBytes)}) · ready to fit`}
+                  : `${librarySelectedZims.length} ticked (${formatBytes(selectedTotalBytes)})`}
               </span>
             </div>
             <button
@@ -217,9 +226,9 @@ export const LibraryView: React.FC = () => {
                 folder_off
               </span>
               <div className="flex flex-col gap-gutter-xs">
-                <h2 className="font-title text-title-md text-on-surface">No matching ZIM archives</h2>
+                <h2 className="font-title text-title-md text-on-surface">No books match</h2>
                 <p className="text-body-sm text-on-surface-variant">
-                  Import a local .zim file or download a verified archive from Kiwix or EnZIME Library.
+                  Clear the search, or add a book.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -231,14 +240,14 @@ export const LibraryView: React.FC = () => {
                   }}
                   className="min-h-[40px] px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant font-label text-label-lg"
                 >
-                  Reset filters
+                  Clear the search
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('R02')}
                   className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container font-label text-label-lg font-semibold"
                 >
-                  Browse Library
+                  Get offline books
                 </button>
               </div>
             </div>
@@ -264,17 +273,19 @@ export const LibraryView: React.FC = () => {
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggleLibrarySelectZim(archive.id)}
-                        aria-label={`Select ${archive.title} for DynDon`}
-                        className="rounded border-outline text-primary-container bg-surface-container focus:ring-primary mt-1 shrink-0 cursor-pointer w-4 h-4 accent-[#34E0D4]"
+                        aria-label={`Tick ${archive.title}`}
+                        className="rounded border-outline text-primary-container bg-surface-container focus:ring-primary mt-1 shrink-0 cursor-pointer w-4 h-4 accent-primary"
                       />
                       <div className="flex flex-col gap-gutter-xs min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-gutter-sm">
                           <h2 className="font-title text-title-md text-on-surface break-words">
                             {archive.title}
                           </h2>
-                          <span className={`font-mono text-mono-sm px-gutter-sm py-0.5 rounded-sm ${badgeColors}`}>
-                            {archive.statusBadge}
-                          </span>
+                          {STATUS_LABEL[archive.statusBadge] && (
+                            <span className={`font-mono text-mono-sm px-gutter-sm py-0.5 rounded-sm ${badgeColors}`}>
+                              {STATUS_LABEL[archive.statusBadge]}
+                            </span>
+                          )}
                           {archive.sourceCatalog && (
                             <span className="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-0.5 rounded-sm uppercase">
                               {archive.sourceCatalog}
@@ -306,7 +317,7 @@ export const LibraryView: React.FC = () => {
 
                     {archive.domains && archive.domains.length > 0 && (
                       <div className="flex flex-wrap items-center gap-gutter-xs font-mono text-mono-sm text-outline">
-                        <span>Domains:</span>
+                        <span>Topics:</span>
                         {archive.domains.map((dom) => (
                           <span
                             key={dom}
@@ -321,7 +332,7 @@ export const LibraryView: React.FC = () => {
                     <footer className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
                       <span className="text-body-sm text-outline">
                         {verifyingId === archive.id
-                          ? 'Verifying SHA-256 against IndexedDB blob...'
+                          ? 'Checking the file...'
                           : archive.lastOpenedLabel}
                       </span>
                       <div className="flex items-center gap-gutter-sm w-full sm:w-auto justify-end">
@@ -356,7 +367,7 @@ export const LibraryView: React.FC = () => {
                                 <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">
                                   tune
                                 </span>
-                                <span>Resize or trim topics</span>
+                                <span>Shrink or trim topics</span>
                               </button>
                               <button
                                 type="button"
@@ -367,7 +378,7 @@ export const LibraryView: React.FC = () => {
                                 <span className="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">
                                   verified_user
                                 </span>
-                                <span>Verify SHA-256 integrity</span>
+                                <span>Check the file is whole</span>
                               </button>
                               <button
                                 type="button"
@@ -381,7 +392,7 @@ export const LibraryView: React.FC = () => {
                                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                                   delete
                                 </span>
-                                <span>Delete ZIM blob</span>
+                                <span>Delete this book</span>
                               </button>
                             </div>
                           )}
@@ -414,7 +425,7 @@ export const LibraryView: React.FC = () => {
               <div className="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-secondary-container border border-outline-variant">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
                 <span className="font-headline text-[13px] font-bold tracking-tight text-on-surface">
-                  DynDon <span className="text-primary">Planner</span>
+                  DynDon <span className="text-primary">Fit to storage</span>
                 </span>
               </div>
               <span className="font-mono text-mono-sm text-primary tabular-nums">
@@ -456,7 +467,7 @@ export const LibraryView: React.FC = () => {
                 <div className="min-w-0">
                   <h3 className="font-label text-label-lg text-on-surface">Get offline books</h3>
                   <p className="text-body-sm text-on-surface-variant">
-                    Kiwix Library (Wikipedia &amp; more) + EnZIME Library
+                    Wikipedia, public books and the EnZIME packs
                   </p>
                 </div>
                 <span className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0" aria-hidden="true">
@@ -470,9 +481,9 @@ export const LibraryView: React.FC = () => {
                 className="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change text-left"
               >
                 <div className="min-w-0">
-                  <h3 className="font-label text-label-lg text-on-surface">Open downloaded book</h3>
+                  <h3 className="font-label text-label-lg text-on-surface">Open a file</h3>
                   <p className="text-body-sm text-on-surface-variant">
-                    Load an offline book already saved on this device
+                    Add a book file from this device
                   </p>
                 </div>
                 <span className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0" aria-hidden="true">
@@ -480,28 +491,6 @@ export const LibraryView: React.FC = () => {
                 </span>
               </button>
 
-              <button
-                type="button"
-                onClick={() =>
-                  openUpgradeModal(
-                    'ZIM WYSIWYG Editor & Web/PDF-to-ZIM Studio: edit books visually or ingest websites, PDFs, and documents into new or existing ZIM archives with automatic license remarking.',
-                    { placement: 'zim_author_studio' }
-                  )
-                }
-                className="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:border-primary transition-colors duration-state-change text-left"
-              >
-                <div className="min-w-0">
-                  <h3 className="font-label text-label-lg text-on-surface">
-                    Make your own book · Pro
-                  </h3>
-                  <p className="text-body-sm text-on-surface-variant">
-                    Edit a book, or turn websites, PDFs and documents into one
-                  </p>
-                </div>
-                <span className="material-symbols-outlined text-primary text-[18px] shrink-0" aria-hidden="true">
-                  draw
-                </span>
-              </button>
             </div>
           </section>
 
@@ -509,51 +498,49 @@ export const LibraryView: React.FC = () => {
           {!isProActive ? (
             <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-sm">
               <span className="font-mono text-[11px] uppercase text-secondary font-semibold">
-                Pro-Prepper Pro Lite
+                Pro Lite
               </span>
               <h2 className="font-title text-title-md text-on-surface">
                 Join and shrink several books
               </h2>
               <p className="text-body-sm text-on-surface-variant">
-                Join several books into one emergency reference, trim topics to fit
-                your drive, and unlock curated disaster packs.
+                Join several books into one, trim topics to fit, and get the EnZIME packs.
               </p>
               <button
                 type="button"
                 onClick={() =>
                   openUpgradeModal(
-                    'Unlock multi-book stitching, on-device DynDon storage fitting, and curated Pro-Prepper packs.',
+                    'Pro Lite joins and shrinks books with DynDon and adds the EnZIME packs.',
                     { placement: 'library_stitch_upsell' }
                   )
                 }
                 className="min-h-[40px] px-gutter-md rounded bg-secondary-container text-primary border border-primary/40 hover:border-primary font-label text-label-md font-semibold"
               >
-                Compare Pro Lite Plans
+                See Pro Lite
               </button>
             </section>
           ) : !isLifetimeMember ? (
             <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-sm">
               <span className="font-mono text-[11px] uppercase text-primary font-semibold">
-                Cross-Sell · One-Time Pass
+                Pay once
               </span>
               <h2 className="font-title text-title-md text-on-surface">
-                Lock in Lifetime Field Pass
+                Pro Lite with one payment
               </h2>
               <p className="text-body-sm text-on-surface-variant">
-                Own Pro Lite permanently with a single payment — ideal for air-gapped tablets and
-                long-term emergency preparedness kits.
+                One payment and it is kept for good. Suits a kit or tablet that may never go online again.
               </p>
               <button
                 type="button"
                 onClick={() =>
                   openUpgradeModal(
-                    'Upgrade once to the Lifetime Field Pass with zero recurring subscriptions.',
+                    'Pay once and Pro Lite is kept for good.',
                     { placement: 'lifetime_cross_sell', focusTab: 'cross_sell' }
                   )
                 }
                 className="min-h-[40px] px-gutter-md rounded bg-secondary-container text-primary border border-primary/40 hover:border-primary font-label text-label-md font-semibold"
               >
-                View Lifetime Field Pass
+                See paying once
               </button>
             </section>
           ) : null}
@@ -565,11 +552,10 @@ export const LibraryView: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-gutter-lg bg-black/70 backdrop-blur-xs">
           <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl max-w-md w-full flex flex-col gap-gutter-lg">
             <div className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-tertiary uppercase">Remove local archive</span>
+              <span className="font-label text-label-sm text-tertiary uppercase">Delete this book?</span>
               <h2 className="font-headline text-headline-sm text-on-surface">Delete {confirmDeleteId}?</h2>
               <p className="text-body-sm text-on-surface-variant">
-                This deletes the binary .zim blob from IndexedDB immediately. Your anchored passage
-                notes remain preserved in your workspace.
+                The book file leaves this device straight away. Your notes on it are kept.
               </p>
             </div>
             <div className="flex items-center justify-end gap-gutter-sm">
@@ -589,7 +575,7 @@ export const LibraryView: React.FC = () => {
                 }}
                 className="min-h-[40px] px-gutter-lg rounded bg-error-container text-on-error-container font-label text-label-lg font-semibold"
               >
-                Delete ZIM
+                Delete the book
               </button>
             </div>
           </div>

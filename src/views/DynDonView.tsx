@@ -504,13 +504,13 @@ export const DynDonView: React.FC = () => {
         {/* Live Storage Telemetry Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md font-mono text-mono-sm tabular-nums">
           <div>
-            <span className="block text-outline uppercase text-[11px]">Device Free Space</span>
+            <span className="block text-outline uppercase text-[11px]">Free on this device</span>
             <span className="text-on-surface text-title-sm font-semibold">
               {deviceStorage ? formatBytes(deviceStorage.freeBytes) : formatBudgetLabel(preferences.deviceBudgetGib, preferences.budgetUnlimited)}
             </span>
           </div>
           <div>
-            <span className="block text-outline uppercase text-[11px]">Safety Reserve</span>
+            <span className="block text-outline uppercase text-[11px]">Kept free</span>
             <div className="flex items-center gap-1 mt-0.5">
               {([5, 10, 20] as const).map((pct) => (
                 <button
@@ -529,23 +529,23 @@ export const DynDonView: React.FC = () => {
             </div>
           </div>
           <div>
-            <span className="block text-outline uppercase text-[11px]">Usable Library Budget</span>
+            <span className="block text-outline uppercase text-[11px]">Room for books</span>
             <span className="text-primary text-title-sm font-semibold">
               {formatBytes(usableBudgetBytes)}
             </span>
           </div>
           <div>
-            <span className="block text-outline uppercase text-[11px]">Fit Status</span>
+            <span className="block text-outline uppercase text-[11px]">Fit</span>
             <span
               className={`text-title-sm font-semibold ${
                 collectionExceedsDeviceBudget ? 'text-tertiary' : 'text-primary'
               }`}
             >
               {collectionExceedsDeviceBudget
-                ? `Auto-scaling to ${effectiveFitPct}%`
+                ? `Shrinking to ${effectiveFitPct}%`
                 : manualFitPct !== null && manualFitPct < 100
-                ? `Target fit: ${manualFitPct}%`
-                : 'Fits at 100%'}
+                ? `Shrinking to ${manualFitPct}%`
+                : 'Everything fits'}
             </span>
           </div>
         </div>
@@ -562,9 +562,9 @@ export const DynDonView: React.FC = () => {
           </div>
           <div className="flex items-center gap-gutter-xs overflow-x-auto md:flex-wrap md:overflow-visible -mx-gutter-lg px-gutter-lg md:mx-0 md:px-0 pb-1 [scrollbar-width:none]">
             {[
-              { label: '32 GiB Phone', gib: 32, unlimited: false },
-              { label: '64 GiB SD', gib: 64, unlimited: false },
-              { label: '128 GiB (Full Wiki)', gib: 128, unlimited: false },
+              { label: '32 GiB', gib: 32, unlimited: false },
+              { label: '64 GiB', gib: 64, unlimited: false },
+              { label: '128 GiB', gib: 128, unlimited: false },
               { label: '256 GiB', gib: 256, unlimited: false },
               { label: '512 GiB', gib: 512, unlimited: false },
               { label: '1 TiB', gib: 1024, unlimited: false },
@@ -626,7 +626,7 @@ export const DynDonView: React.FC = () => {
                 min={16}
                 max={16384}
                 step={16}
-                aria-label="Custom storage budget in GiB"
+                aria-label="Room for books, in GiB"
                 value={preferences.deviceBudgetGib}
                 onChange={(e) => {
                   setKeyedToDeviceFree(false);
@@ -697,24 +697,24 @@ export const DynDonView: React.FC = () => {
         <div className={`bg-surface-container border border-secondary/60 rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md ${onStep(4)}`}>
           <div className="flex flex-col gap-1">
             <span className="font-mono text-mono-sm text-secondary uppercase">
-              Pro-Prepper Pro Lite
+              Pro Lite
             </span>
             <p className="text-body-sm text-on-surface">
               Planning here costs nothing. Saving the shrunken book to this device is part of
-              Pro-Prepper Pro Lite.
+              Pro Lite.
             </p>
           </div>
           <button
             type="button"
             onClick={() =>
               openUpgradeModal(
-                'DynDon storage-keyed repacking is included in Pro-Prepper Pro Lite.',
+                'Saving a shrunken book to this device is part of Pro Lite.',
                 { placement: 'dyndon_planner' }
               )
             }
             className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg font-semibold"
           >
-            Unlock Pro Lite
+            See Pro Lite
           </button>
         </div>
       )}
@@ -722,24 +722,24 @@ export const DynDonView: React.FC = () => {
       {/* Measured Storage Recovery Report (after a real DynDon run) */}
       {lastDynDonReport && (
         <section
-          aria-label="Last DynDon measured recovery report"
+          aria-label="What the last shrink saved"
           className={`bg-surface-container-low border border-primary rounded-lg p-gutter-xl flex flex-col gap-gutter-md ${onStep(4)}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm">
               <span className="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">
-                verified
+                check_circle
               </span>
               <h2 className="font-title text-title-md text-on-surface">
-                Resized Offline Book Ready · {lastDynDonReport.outputZimId}
+                The smaller book is saved
               </h2>
             </div>
             <div className="flex items-center gap-gutter-xs">
               {lastDynDonReport.distributionMode && (
                 <span className="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-0.5 rounded-sm uppercase">
                   {lastDynDonReport.distributionMode === 'weighted'
-                    ? 'Weighted by Topic'
-                    : 'Uniform Distribution'}
+                    ? 'Top topics kept whole'
+                    : 'Trimmed evenly'}
                 </span>
               )}
               <span className="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-0.5 rounded-sm tabular-nums">
@@ -762,14 +762,14 @@ export const DynDonView: React.FC = () => {
               </span>
             </div>
             <div>
-              <span className="block text-outline uppercase">Articles Kept</span>
+              <span className="block text-outline uppercase">Articles</span>
               <span className="text-on-surface text-title-md">
                 {lastDynDonReport.retainedArticleCount} kept · {lastDynDonReport.excludedArticleCount}{' '}
                 trimmed
               </span>
             </div>
             <div>
-              <span className="block text-outline uppercase">Your Note Links</span>
+              <span className="block text-outline uppercase">Your notes</span>
               <span className="text-secondary text-title-md">
                 {lastDynDonReport.survivingNoteAnchors} preserved
               </span>
@@ -782,27 +782,27 @@ export const DynDonView: React.FC = () => {
               onClick={() => navigate('R05', { zimId: lastDynDonReport.outputZimId })}
               className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-md font-semibold"
             >
-              Open Resized Book in Reader
+              Read the smaller book
             </button>
             <button
               type="button"
               onClick={() => navigate('R06')}
               className="min-h-[40px] px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high font-label text-label-md"
             >
-              Check Saved Notes
+              See my notes
             </button>
             {isProActive && !isLifetimeMember && (
               <button
                 type="button"
                 onClick={() =>
                   openUpgradeModal(
-                    'Keep permanent DynDon access with no renewals via the one-time Lifetime Field Pass.',
+                    'Pay once and DynDon stays yours, with nothing to renew.',
                     { placement: 'lifetime_cross_sell', focusTab: 'cross_sell' }
                   )
                 }
                 className="min-h-[40px] px-gutter-md rounded text-primary hover:underline font-label text-label-sm font-semibold ml-auto"
               >
-                Switch to Lifetime Field Pass →
+                Pay once instead
               </button>
             )}
           </div>
@@ -824,7 +824,7 @@ export const DynDonView: React.FC = () => {
               </h2>
             </div>
 
-            <div className={`grid grid-cols-1 sm:grid-cols-2 gap-gutter-md ${onStep(2)}`} role="radiogroup" aria-label="Storage distribution mode">
+            <div className={`grid grid-cols-1 sm:grid-cols-2 gap-gutter-md ${onStep(2)}`} role="radiogroup" aria-label="How the space is shared">
               <button
                 type="button"
                 role="radio"
@@ -845,7 +845,7 @@ export const DynDonView: React.FC = () => {
                   </span>
                   {distributionMode === 'uniform' && (
                     <span className="font-mono text-[11px] text-primary bg-success-container px-1.5 py-0.5 rounded-sm">
-                      ACTIVE
+                      CHOSEN
                     </span>
                   )}
                 </div>
@@ -874,7 +874,7 @@ export const DynDonView: React.FC = () => {
                   </span>
                   {distributionMode === 'weighted' && (
                     <span className="font-mono text-[11px] text-primary bg-success-container px-1.5 py-0.5 rounded-sm">
-                      ACTIVE
+                      CHOSEN
                     </span>
                   )}
                 </div>
@@ -908,7 +908,7 @@ export const DynDonView: React.FC = () => {
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleDyndonSourceZim(archive.id)}
-                          className="rounded border-outline shrink-0 accent-[#34E0D4]"
+                          className="rounded border-outline shrink-0 accent-primary"
                         />
                         <span className="text-body-sm text-on-surface truncate">
                           {archive.shortLabel}
@@ -951,7 +951,7 @@ export const DynDonView: React.FC = () => {
                         onClick={equalizeAllTopics}
                         className="min-h-[32px] px-gutter-sm rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface font-label text-label-sm"
                       >
-                        Reset equal
+                        Make all equal
                       </button>
                     </>
                   )}
@@ -978,7 +978,7 @@ export const DynDonView: React.FC = () => {
                           type="checkbox"
                           checked={domainActive}
                           onChange={() => setDomainWeight(group.domain, domainActive ? 0 : 2)}
-                          className="rounded border-outline accent-[#34E0D4] w-4 h-4"
+                          className="rounded border-outline accent-primary w-4 h-4"
                         />
                         <span
                           className={`w-2.5 h-2.5 rounded-full shrink-0 ${summary?.colorClass ?? 'bg-primary'}`}
@@ -1021,7 +1021,7 @@ export const DynDonView: React.FC = () => {
                                     type="checkbox"
                                     checked={weight > 0}
                                     onChange={() => setTopicWeight(topic.key, weight > 0 ? 0 : 2)}
-                                    className="rounded border-outline accent-[#34E0D4]"
+                                    className="rounded border-outline accent-primary"
                                   />
                                 )}
                                 <span
@@ -1139,8 +1139,8 @@ export const DynDonView: React.FC = () => {
                 </h2>
                 <p className="text-body-sm text-on-surface-variant">
                   {distributionMode === 'uniform'
-                    ? 'Every subject trimmed evenly'
-                    : 'Priority-weighted depth by topic'}
+                    ? 'Every topic trimmed by the same amount'
+                    : 'The topics you rank highest stay whole'}
                 </p>
               </div>
               <span className="font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-sm text-primary bg-success-container shrink-0 tabular-nums">
@@ -1197,7 +1197,7 @@ export const DynDonView: React.FC = () => {
                   role="img"
                   aria-label={`Retention ring: ${solveResult.overallRetentionPct}% of content retained`}
                 >
-                  <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(148,163,184,0.18)" strokeWidth="14" />
+                  <circle cx="60" cy="60" r="48" fill="none" stroke="var(--color-outline-variant)" strokeWidth="14" />
                   <circle
                     cx="60"
                     cy="60"
@@ -1219,13 +1219,13 @@ export const DynDonView: React.FC = () => {
 
               <div className="flex-1 w-full grid grid-cols-1 gap-gutter-sm">
                 <div className="flex items-center justify-between border-b border-outline-variant pb-gutter-xs">
-                  <span className="text-label-sm text-on-surface-variant uppercase">Original size</span>
+                  <span className="text-label-sm text-on-surface-variant uppercase">Size before</span>
                   <span className="font-mono text-title-md text-on-surface tabular-nums">
                     {formatBytes(totalSourceBytes)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between border-b border-outline-variant pb-gutter-xs">
-                  <span className="text-label-sm text-on-surface-variant uppercase">Resized output</span>
+                  <span className="text-label-sm text-on-surface-variant uppercase">Size after</span>
                   <span className="font-mono text-title-md text-primary tabular-nums">
                     {formatBytes(estimatedAfterBytes)}
                   </span>
@@ -1302,16 +1302,16 @@ export const DynDonView: React.FC = () => {
             <header className="flex items-start justify-between gap-gutter-md">
               <div className="flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-primary uppercase">
-                  Confirm Storage-Keyed Resize
+                  Last look
                 </span>
                 <h2 className="font-headline text-headline-sm text-on-surface">
-                  Build resized offline book
+                  Make the smaller book
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setReviewModalOpen(false)}
-                aria-label="Close review modal"
+                aria-label="Close"
                 className="w-[36px] h-[36px] rounded bg-surface-container text-on-surface-variant flex items-center justify-center border border-outline-variant"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -1322,23 +1322,23 @@ export const DynDonView: React.FC = () => {
 
             <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm font-mono text-mono-sm tabular-nums">
               <div className="flex justify-between gap-2">
-                <span className="text-on-surface-variant">Distribution mode</span>
+                <span className="text-on-surface-variant">How the space is shared</span>
                 <span className="text-primary font-semibold">
-                  {distributionMode === 'weighted' ? 'Weighted by Topic' : 'Uniform Distribution'}
+                  {distributionMode === 'weighted' ? 'Top topics kept whole' : 'Trimmed evenly'}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-on-surface-variant">Kept topics / articles</span>
+                <span className="text-on-surface-variant">Kept</span>
                 <span className="text-on-surface">
                   {keptTopicKeys.length} topics · ~{estimatedRetainedArticleCount} articles
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-on-surface-variant">Original size</span>
+                <span className="text-on-surface-variant">Size before</span>
                 <span className="text-on-surface">{formatBytes(totalSourceBytes)}</span>
               </div>
               <div className="flex justify-between gap-2 pt-gutter-xs border-t border-outline-variant">
-                <span className="text-on-surface-variant">Estimated space saved</span>
+                <span className="text-on-surface-variant">Space saved, about</span>
                 <span className="text-primary font-semibold">
                   {formatBytes(estimatedRecoveredBytes)} ({solveResult.overallRetentionPct}% kept)
                 </span>
@@ -1347,7 +1347,7 @@ export const DynDonView: React.FC = () => {
 
             <div className="flex flex-col gap-1 max-h-40 overflow-y-auto bg-surface-container border border-outline-variant rounded-md p-gutter-md">
               <span className="font-label text-label-sm text-outline uppercase">
-                Solved Per-Topic Depth
+                How much of each topic stays
               </span>
               {solveResult.allocations.map((a) => (
                 <div
@@ -1372,10 +1372,10 @@ export const DynDonView: React.FC = () => {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-label text-label-sm font-semibold text-on-surface">
-                  Derivative ZIM License Remarking
+                  Licence of the smaller book
                 </span>
                 <span className="font-mono text-[11px] font-semibold text-primary">
-                  M/License: {licenseResolution.resolvedSpdx}
+                  {licenseResolution.resolvedSpdx}
                 </span>
               </div>
               <p className="text-[12px] text-on-surface-variant leading-snug">
@@ -1402,11 +1402,10 @@ export const DynDonView: React.FC = () => {
                 type="checkbox"
                 checked={replaceSources}
                 onChange={(e) => setReplaceSources(e.target.checked)}
-                className="mt-1 rounded border-outline accent-[#34E0D4]"
+                className="mt-1 rounded border-outline accent-primary"
               />
               <span className="text-body-sm text-on-surface-variant">
-                Replace the original saved file on this device so trimmed content frees up storage
-                space right away.
+                Replace the full-size file on this device, so the space is freed straight away.
               </span>
             </label>
 
@@ -1424,7 +1423,7 @@ export const DynDonView: React.FC = () => {
                 onClick={handleConfirmApply}
                 className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg font-semibold disabled:opacity-50"
               >
-                {isApplying ? 'Resizing book...' : 'Build & save resized book'}
+                {isApplying ? 'Shrinking the book...' : 'Make and save it'}
               </button>
             </div>
           </div>

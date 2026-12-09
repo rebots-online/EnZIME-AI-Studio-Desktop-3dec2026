@@ -4,33 +4,18 @@ import {
   StorageLocation,
 } from '../types/enzime';
 
+// The web build has one place to keep books: the app's own storage on this device. Shared
+// folders and SD cards are offered by the native shell through StorageSpacePort (see
+// src/platform/ports.ts); they are listed there with real capacities, never seeded here.
 export const INITIAL_STORAGE_LOCATIONS: StorageLocation[] = [
   {
     id: 'loc-idb',
-    name: 'This Device Offline Library',
-    mountPath: 'Browser IndexedDB / Local App Storage (active on this device)',
+    name: 'This device',
+    mountPath: 'Inside the app, on this device',
     kind: 'Device Offline Library',
-    totalGib: 256.0,
-    usedGib: 0.01,
+    totalGib: 0,
+    usedGib: 0,
     isActive: true,
-  },
-  {
-    id: 'loc-mba-shared',
-    name: 'mba.robin Shared Folder (Native App)',
-    mountPath: 'Documents/mba.robin via OS Folder Picker (SAF on Android) · falls back to app-private storage if denied',
-    kind: 'mba.robin Shared Storage',
-    totalGib: 512.0,
-    usedGib: 0.0,
-    isActive: false,
-  },
-  {
-    id: 'loc-sd',
-    name: 'Removable SD Card (Best-Effort / Not Guaranteed)',
-    mountPath: 'Android Scoped Storage & OEM rules vary — requires user-granted SAF folder where supported; otherwise uses internal storage',
-    kind: 'SD Card (Folder Access)',
-    totalGib: 1024.0,
-    usedGib: 0.0,
-    isActive: false,
   },
 ];
 
@@ -93,7 +78,6 @@ export function createDefaultEntitlement(existingAppUserId?: string): Entitlemen
     provider: 'free',
     verifiedAtIso: now.toISOString(),
     graceExpiresAtIso: grace.toISOString(),
-    simulateDay31Expired: false,
     richTasteTestLimit: 5,
     productId: null,
     entitlementId: null,

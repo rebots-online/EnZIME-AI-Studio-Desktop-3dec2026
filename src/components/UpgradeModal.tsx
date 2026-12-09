@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useEnzime } from '../context/EnzimeContext';
 import { PaywallPlacement, sanitizeExternalHttpsUrl } from '../lib/revenuecat';
+import { SYNTHESIS_CHATBOT_ENABLED } from '../data/initialData';
 
 function formatShortDate(iso: string | null | undefined): string {
   if (!iso) return '—';
@@ -21,7 +22,6 @@ interface PlacementCopy {
     | 'dyndon'
     | 'rich_notes'
     | 'pro_packs'
-    | 'author_studio'
     | 'backups'
     | 'lifetime'
     | 'ai_credits';
@@ -29,101 +29,90 @@ interface PlacementCopy {
 
 const PLACEMENT_COPY: Record<PaywallPlacement, PlacementCopy> = {
   topbar_upgrade: {
-    kicker: 'EnZIME Pro-Prepper Pro Lite',
-    headline: 'Build an Offline Knowledge Vault That Fits Any Device',
+    kicker: 'Pro Lite',
+    headline: 'Fit more of the library on the device you carry',
     subheadline:
-      'Shrink 49 GiB Wikipedia to your phone, capture unlimited voice, sketch & photo field notes, and unlock curated emergency packs.',
+      'DynDon shrinks books as big as Wikipedia to your free space. Voice, sketch and photo notes have no limit.',
     highlightFeatureKey: 'dyndon',
   },
   home_vault_upsell: {
-    kicker: 'Upgrade Your Offline Workspace',
-    headline: 'Take Full Control of Your Offline Library',
+    kicker: 'Pro Lite',
+    headline: 'Fit more of the library on the device you carry',
     subheadline:
-      'Tailor multi-gigabyte books to your exact storage, stitch custom volumes, and keep every field note synced across devices.',
+      'Shrink big books to your space, build small books from chosen topics, and use one plan on every device.',
     highlightFeatureKey: 'dyndon',
   },
   catalog_pre_dyndon: {
-    kicker: 'DynDon Storage Mastery',
-    headline: 'Tailor, Stitch & Repack Any Archive to Fit Your Storage',
+    kicker: 'DynDon',
+    headline: 'Shrink a book before it downloads',
     subheadline:
-      'Combine pre-download cluster remapping with post-download topic weighting, custom excerpts, and multi-book stitching.',
+      'Say how much room you have. DynDon downloads only what fits, and you choose which topics stay whole.',
     highlightFeatureKey: 'dyndon',
   },
   catalog_pro_pack: {
-    kicker: 'Curated Pro-Prepper Packs',
-    headline: 'Unlock Off-Grid Power, Radio & Field Medical Packs',
+    kicker: 'DynDon',
+    headline: 'Shrink any book to fit your storage',
     subheadline:
-      'Power, radio and field-medical manuals that open with no connection. Each one can be resized to fit your storage.',
-    highlightFeatureKey: 'pro_packs',
+      'Manuals that open with no connection. Each one can be shrunk to fit the room you have.',
+    highlightFeatureKey: 'dyndon',
   },
   dyndon_planner: {
-    kicker: 'DynDon Binary Repacker',
-    headline: 'Write Storage-Keyed Offline Books Directly to Disk',
+    kicker: 'DynDon',
+    headline: 'Save the shrunk book to this device',
     subheadline:
-      'Keep critical medical and water domains at 100% depth while scaling general reference to fit tight phone or SD card space.',
+      'Medical and water topics can stay whole while general reference shrinks to fit a phone or SD card.',
     highlightFeatureKey: 'dyndon',
   },
   reader_rich_notes: {
-    kicker: 'Unlimited Field Annotations',
-    headline: 'Capture Unlimited Voice Memos, Sketches & Photos',
+    kicker: 'Notes',
+    headline: 'Voice memos, sketches and photos with no limit',
     subheadline:
-      'Anchor rich field captures directly to any passage in Wikipedia, WikiMed, or your own books — surviving even DynDon resizes.',
+      'Pin them to any passage in any book. They stay pinned after DynDon shrinks the book.',
     highlightFeatureKey: 'rich_notes',
   },
   notes_backup_cross_sell: {
-    kicker: 'Cross-Device Knowledge Portability',
-    headline: 'Keep Rich Field Notes & Books Moving Across Devices',
-    subheadline:
-      'Unlock unlimited rich captures on every book and share one Pro-Prepper membership across Web and Android.',
+    kicker: 'Notes',
+    headline: 'Voice memos, sketches and photos with no limit',
+    subheadline: 'On every book you add, with one plan across your devices.',
     highlightFeatureKey: 'backups',
   },
   excerpt_studio_upsell: {
-    kicker: 'DynDon Excerpt & Stitch Studio',
-    headline: 'Build Shareable Custom Offline Books in Seconds',
+    kicker: 'DynDon',
+    headline: 'Build a small book from chosen topics',
     subheadline:
-      'Select exact topics across multiple mounted archives and compile a clean standalone ZIM v6 book for your team or kit.',
+      'Pick topics across the books you have and save them as one book for your team or your kit.',
     highlightFeatureKey: 'dyndon',
   },
   library_stitch_upsell: {
-    kicker: 'Multi-Book Library Tools',
-    headline: 'Merge, Shrink & Organize Multi-GB Archives Effortlessly',
-    subheadline:
-      'Unlock DynDon binary repacking, multi-archive stitching, and curated Pro-Prepper packs across your entire library.',
+    kicker: 'DynDon',
+    headline: 'Shrink, trim and join the books you have',
+    subheadline: 'Works on every book in your library.',
     highlightFeatureKey: 'dyndon',
   },
   storage_sd_cross_sell: {
-    kicker: 'Storage & SD Card Optimization',
-    headline: 'Fit More Offline Knowledge onto Constrained Storage',
+    kicker: 'DynDon',
+    headline: 'Fit more books in the room you have',
     subheadline:
-      'Use DynDon weighted allocation to squeeze Wikipedia, medical guides, and survival manuals onto limited phone or SD card space.',
+      'DynDon shrinks Wikipedia, medical guides and survival manuals to fit a phone or SD card.',
     highlightFeatureKey: 'dyndon',
   },
-  zim_author_studio: {
-    kicker: 'Pro Authoring & Ingestion · RevenueCat Paywall',
-    headline: 'Edit ZIM Articles & Convert Websites, PDFs & Docs to ZIM',
-    subheadline:
-      'Pro membership unlocks upcoming WYSIWYG ZIM editing, web/PDF/document-to-ZIM conversion, and direct article insertion into existing archives — plus full DynDon tools today.',
-    highlightFeatureKey: 'author_studio',
-  },
   lifetime_cross_sell: {
-    kicker: 'Lifetime Field Pass · Cross-Sell',
-    headline: 'Pay Once, Own Pro-Prepper Tools Offline Forever',
-    subheadline:
-      'Eliminate subscription renewals permanently. Built for long-term off-grid kits, expedition laptops, and air-gapped devices.',
+    kicker: 'Pay once',
+    headline: 'Pro Lite for good, with one payment',
+    subheadline: 'For kits and devices that may never see a card or a connection again.',
     highlightFeatureKey: 'lifetime',
   },
   ai_credits_cross_sell: {
-    kicker: 'Prepaid Cost-Plus Credits · Cross-Sell',
-    headline: 'Add Zero-Subsidy Hosted Research Credits',
+    kicker: 'Hosted search credits',
+    headline: 'Credits for answers written from your books',
     subheadline:
-      'Prepaid credits never expire and only deduct when you explicitly run hosted cited synthesis. Core offline search always stays free.',
+      'A credit is spent only when you ask for a written answer. Searching your books costs nothing.',
     highlightFeatureKey: 'ai_credits',
   },
   settings_account: {
-    kicker: 'EnZIME Membership & Add-Ons',
-    headline: 'Manage Your Plan, Lifetime Upgrade & Add-Ons',
-    subheadline:
-      'One RevenueCat Account ID syncs your Pro-Prepper membership across Web, Desktop PWA, and Android.',
+    kicker: 'Your plan',
+    headline: 'Your plan',
+    subheadline: 'Sign in and your plan follows you to each device.',
     highlightFeatureKey: 'dyndon',
   },
 };
@@ -136,33 +125,21 @@ const COMPARISON_ROWS: Array<{
 }> = [
   {
     key: 'dyndon',
-    capability: 'DynDon Binary Repacking, Weighting & Stitching',
-    freeValue: 'Preview planner only',
-    proValue: 'Unlimited repacks, topic weights & custom excerpts',
+    capability: 'DynDon: shrink, trim and join books',
+    freeValue: 'Plan it and see the size',
+    proValue: 'Save the result, as often as you like',
   },
   {
     key: 'rich_notes',
-    capability: 'Voice Memos, Sketches & Photo Notes (Added Books)',
-    freeValue: 'Up to 5 free captures',
-    proValue: 'Unlimited across every mounted book',
-  },
-  {
-    key: 'pro_packs',
-    capability: 'Curated Pro-Prepper Off-Grid Reference Packs',
-    freeValue: 'Public Kiwix + Starter Pack',
-    proValue: 'All curated medical, power, radio & survival packs',
-  },
-  {
-    key: 'author_studio',
-    capability: 'ZIM WYSIWYG Editor & Web/PDF/Doc-to-ZIM Ingest',
-    freeValue: 'Read-only archives',
-    proValue: 'Priority Pro Authoring access (included in Pro roadmap)',
+    capability: 'Voice, sketch and photo notes on books you add',
+    freeValue: 'Five',
+    proValue: 'No limit',
   },
   {
     key: 'backups',
-    capability: 'Cross-Device Membership & 30-Day Offline Lease',
-    freeValue: 'Single device local vault',
-    proValue: 'Web + Android sync via RevenueCat Account ID',
+    capability: 'Devices on one plan',
+    freeValue: 'Each device on its own',
+    proValue: 'Every device you sign in on',
   },
 ];
 
@@ -307,7 +284,7 @@ export const UpgradeModal: React.FC = () => {
     setLocalError(null);
     const trimmed = accountDraft.trim();
     if (!trimmed) {
-      setLocalError('Enter an email address or Cross-Device Account ID to link.');
+      setLocalError('Type your email, or the ID from your other device.');
       return;
     }
     const res = await linkBillingAccountId(trimmed);
@@ -326,7 +303,7 @@ export const UpgradeModal: React.FC = () => {
     setLocalError(null);
     const trimmedEmail = customerEmail.trim();
     if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setLocalError('Please enter a valid email address for your receipt, or leave it blank.');
+      setLocalError('That email does not look right. Fix it, or leave the box empty.');
       return;
     }
     const res = await purchaseBillingPackage(pkg, trimmedEmail || undefined);
@@ -360,6 +337,8 @@ export const UpgradeModal: React.FC = () => {
     }
   };
 
+  const isAnonymousAccount = entitlement.appUserId.startsWith('$RCAnonymousID');
+
   return (
     <div
       role="dialog"
@@ -370,7 +349,7 @@ export const UpgradeModal: React.FC = () => {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl max-w-3xl w-full flex flex-col gap-gutter-lg max-h-[92vh] overflow-y-auto"
+        className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl max-w-3xl w-full flex flex-col gap-gutter-lg max-h-[92vh] overflow-y-auto [&>*]:shrink-0"
       >
         {/* Header */}
         <header className="flex items-start justify-between gap-gutter-md border-b border-outline-variant pb-gutter-md">
@@ -383,7 +362,7 @@ export const UpgradeModal: React.FC = () => {
               className="font-headline text-headline-sm text-on-surface text-balance"
             >
               {isProActive && activeTab === 'pro'
-                ? 'Your Pro-Prepper Pro Lite Membership'
+                ? 'Your Pro Lite plan'
                 : copy.headline}
             </h2>
             <p className="text-body-sm text-on-surface-variant max-w-2xl">
@@ -393,7 +372,7 @@ export const UpgradeModal: React.FC = () => {
           <button
             type="button"
             onClick={closeUpgradeModal}
-            aria-label="Close membership paywall"
+            aria-label="Close"
             className="w-[38px] h-[38px] rounded bg-surface-container text-on-surface-variant border border-outline-variant flex items-center justify-center hover:text-on-surface shrink-0"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -405,7 +384,7 @@ export const UpgradeModal: React.FC = () => {
         {/* Segmented Tab Switcher: Membership Plans vs Cross-Sells & Add-Ons */}
         <div
           role="tablist"
-          aria-label="Paywall offerings"
+          aria-label="What to look at"
           className="grid grid-cols-2 gap-1 p-1 bg-surface-container-lowest border border-outline-variant rounded-md"
         >
           <button
@@ -419,7 +398,7 @@ export const UpgradeModal: React.FC = () => {
                 : 'text-on-surface-variant hover:text-on-surface'
             }`}
           >
-            {isProActive ? 'My Pro Membership' : 'Pro-Prepper Pro Lite'}
+            {isProActive ? 'My plan' : 'Pro Lite'}
           </button>
           <button
             type="button"
@@ -432,7 +411,7 @@ export const UpgradeModal: React.FC = () => {
                 : 'text-on-surface-variant hover:text-on-surface'
             }`}
           >
-            Lifetime Pass &amp; AI Credits
+            Pay once
           </button>
         </div>
 
@@ -455,23 +434,21 @@ export const UpgradeModal: React.FC = () => {
         <section className="flex flex-col gap-2 py-2 border-y border-outline-variant/70">
           <div className="flex flex-wrap items-center justify-between gap-2 text-body-sm">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-              <span className="text-on-surface-variant">RevenueCat Account:</span>
-              <span
-                className="font-mono text-[12px] text-on-surface font-medium truncate max-w-[260px]"
-                title={entitlement.appUserId}
-              >
-                {entitlement.appUserId}
-              </span>
-              <span className="text-outline" aria-hidden="true">
-                ·
-              </span>
-              <span className="text-[12px] text-on-surface-variant">
-                {isLiveWebBilling
-                  ? isLiveKey
-                    ? 'Live RevenueCat Checkout'
-                    : 'Sandbox RevenueCat Checkout'
-                  : 'Preview Mode'}
-              </span>
+              {isAnonymousAccount ? (
+                <span className="text-on-surface-variant">
+                  Not signed in. A plan bought here stays on this device until you sign in.
+                </span>
+              ) : (
+                <>
+                  <span className="text-on-surface-variant">Signed in as</span>
+                  <span
+                    className="font-mono text-[12px] text-on-surface font-medium truncate max-w-[260px]"
+                    title={entitlement.appUserId}
+                  >
+                    {entitlement.appUserId}
+                  </span>
+                </>
+              )}
             </div>
             <button
               type="button"
@@ -481,7 +458,7 @@ export const UpgradeModal: React.FC = () => {
               }}
               className="font-label text-label-sm text-primary hover:underline whitespace-nowrap shrink-0"
             >
-              {editingAccount ? 'Cancel' : 'Sign in / Link Email'}
+              {editingAccount ? 'Cancel' : isAnonymousAccount ? 'Sign in' : 'Use another account'}
             </button>
           </div>
 
@@ -491,7 +468,7 @@ export const UpgradeModal: React.FC = () => {
                 type="text"
                 value={accountDraft}
                 onChange={(e) => setAccountDraft(e.target.value)}
-                placeholder="Enter your email or existing EnZIME Account ID"
+                placeholder="Your email, or the ID from your other device"
                 className="flex-1 min-h-[38px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-body-sm text-on-surface focus:outline-none focus:border-primary"
               />
               <button
@@ -499,7 +476,7 @@ export const UpgradeModal: React.FC = () => {
                 disabled={billingLoading}
                 className="min-h-[38px] px-gutter-md rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:border-primary font-label text-label-sm font-semibold whitespace-nowrap shrink-0 disabled:opacity-60"
               >
-                {billingLoading ? 'Syncing…' : 'Link & Sync Account'}
+                {billingLoading ? 'Syncing…' : 'Use this account'}
               </button>
             </form>
           )}
@@ -526,19 +503,19 @@ export const UpgradeModal: React.FC = () => {
                       className="material-symbols-outlined text-primary text-[22px]"
                       aria-hidden="true"
                     >
-                      verified
+                      check_circle
                     </span>
                     <span className="font-title text-title-sm text-on-surface font-semibold">
                       {isLifetimeActive
-                        ? 'Lifetime Field Pass Active'
-                        : 'Pro-Prepper Pro Lite Active'}
+                        ? 'Pro Lite, paid once'
+                        : 'Pro Lite is on'}
                     </span>
                   </div>
                   <span className="font-mono text-mono-sm text-primary">
                     {entitlement.provider === 'revenuecat_play'
-                      ? 'Google Play Billing'
-                      : 'RevenueCat Web Billing'}
-                    {entitlement.isSandbox && !isLiveKey ? ' · Sandbox' : ''}
+                      ? 'Billed by Google Play'
+                      : 'Billed by card'}
+                    
                   </span>
                 </div>
 
@@ -554,23 +531,23 @@ export const UpgradeModal: React.FC = () => {
                       {entitlement.subscriptionExpiresAtIso
                         ? entitlement.willRenew
                           ? 'Renews'
-                          : 'Access Until'
-                        : 'Access'}
+                          : 'Runs until'
+                        : 'Runs'}
                     </span>
                     <span className="text-on-surface">
                       {entitlement.subscriptionExpiresAtIso
                         ? formatShortDate(entitlement.subscriptionExpiresAtIso)
-                        : 'Lifetime'}
+                        : 'For good'}
                     </span>
                   </div>
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-outline text-[11px]">Offline Lease</span>
+                    <span className="text-outline text-[11px]">Works offline until</span>
                     <span className="text-primary">
                       {formatShortDate(entitlement.graceExpiresAtIso)}
                     </span>
                   </div>
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-outline text-[11px]">AI Credits</span>
+                    <span className="text-outline text-[11px]">Search credits</span>
                     <span className="text-on-surface">
                       ${(entitlement.hostedAiCreditsCents / 100).toFixed(2)}
                     </span>
@@ -588,7 +565,7 @@ export const UpgradeModal: React.FC = () => {
                       <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                         open_in_new
                       </span>
-                      <span>Manage in Customer Portal</span>
+                      <span>Manage or cancel</span>
                     </a>
                   )}
                   <button
@@ -600,7 +577,7 @@ export const UpgradeModal: React.FC = () => {
                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                       sync
                     </span>
-                    <span>{billingLoading ? 'Syncing…' : 'Refresh 30-Day Offline Lease'}</span>
+                    <span>{billingLoading ? 'Syncing…' : 'Check my plan'}</span>
                   </button>
                   {!isLifetimeActive && (
                     <button
@@ -608,7 +585,7 @@ export const UpgradeModal: React.FC = () => {
                       onClick={() => setActiveTab('cross_sell')}
                       className="inline-flex items-center gap-gutter-xs min-h-[40px] px-gutter-md rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:border-primary font-label text-label-md font-semibold whitespace-nowrap"
                     >
-                      <span>Upgrade to Lifetime Pass</span>
+                      <span>Switch to paying once</span>
                     </button>
                   )}
                 </div>
@@ -618,8 +595,8 @@ export const UpgradeModal: React.FC = () => {
                 {isGraceExpired && (
                   <div className="bg-surface-container border border-tertiary rounded-md p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
                     <div className="text-body-sm text-on-surface">
-                      Your 30-day offline lease expired. Reconnect once to refresh your
-                      subscription — your downloaded books and notes remain readable.
+                      Pro Lite has gone 30 days without checking your plan. Connect once and it comes back.
+                      Your books and notes open either way.
                     </div>
                     <button
                       type="button"
@@ -627,7 +604,7 @@ export const UpgradeModal: React.FC = () => {
                       onClick={() => refreshGraceLeaseOnline()}
                       className="min-h-[36px] px-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-sm font-semibold whitespace-nowrap"
                     >
-                      Refresh Lease
+                      Check my plan
                     </button>
                   </div>
                 )}
@@ -637,10 +614,10 @@ export const UpgradeModal: React.FC = () => {
                   <table className="w-full text-left border-collapse text-body-sm">
                     <thead>
                       <tr className="border-b border-outline-variant bg-surface-container-lowest text-[12px] font-label text-on-surface-variant">
-                        <th className="py-2.5 px-3 font-semibold">Capability</th>
+                        <th className="py-2.5 px-3 font-semibold">What you get</th>
                         <th className="py-2.5 px-3 font-semibold">Free</th>
                         <th className="py-2.5 px-3 font-semibold text-primary">
-                          Pro-Prepper Pro Lite
+                          Pro Lite
                         </th>
                       </tr>
                     </thead>
@@ -649,7 +626,7 @@ export const UpgradeModal: React.FC = () => {
                         const highlighted = row.key === copy.highlightFeatureKey;
                         const freeDisplay =
                           row.key === 'rich_notes'
-                            ? `${richTasteTestUsed}/${entitlement.richTasteTestLimit} free used`
+                            ? `${richTasteTestUsed} of ${entitlement.richTasteTestLimit} used`
                             : row.freeValue;
                         return (
                           <tr
@@ -676,7 +653,7 @@ export const UpgradeModal: React.FC = () => {
                 <div className="flex flex-col gap-gutter-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-label text-label-md font-semibold text-on-surface">
-                      Select a RevenueCat Plan
+                      Choose how to pay
                     </span>
                     {hasDashboardPaywall && (
                       <button
@@ -684,11 +661,18 @@ export const UpgradeModal: React.FC = () => {
                         onClick={() => handleOpenNativePaywall(false)}
                         className="font-label text-label-sm text-primary hover:underline whitespace-nowrap"
                       >
-                        Open RevenueCat Hosted Paywall
+                        Open the full-screen version
                       </button>
                     )}
                   </div>
 
+                  {billingPackages.length === 0 && (
+                    <p className="text-body-sm text-on-surface bg-surface-container border border-outline-variant rounded-md p-gutter-md">
+                      {isLiveWebBilling
+                        ? 'The plans did not load. Check your connection, then open this again.'
+                        : 'Buying is switched off in this build. Nothing here can be bought or charged.'}
+                    </p>
+                  )}
                   <div
                     className={`grid grid-cols-1 gap-gutter-sm ${
                       billingPackages.length >= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
@@ -698,10 +682,10 @@ export const UpgradeModal: React.FC = () => {
                       const isSelected = selectedPackage?.id === pkg.id;
                       const audienceLabel =
                         pkg.identifier === '$rc_annual'
-                          ? 'For frequent travelers & field kits · One payment a year'
+                          ? 'One payment a year'
                           : pkg.identifier === '$rc_lifetime'
-                          ? 'For permanent air-gapped kits · Pay once'
-                          : 'Flexible month-to-month · Cancel anytime';
+                          ? 'One payment, kept for good'
+                          : 'Month by month';
                       return (
                         <button
                           key={pkg.id}
@@ -745,7 +729,7 @@ export const UpgradeModal: React.FC = () => {
                   {isLiveWebBilling && (
                     <label className="flex flex-col gap-1 mt-1">
                       <span className="font-label text-label-sm text-on-surface-variant">
-                        Receipt Email (optional — pre-fills RevenueCat checkout)
+                        Email for your receipt (leave empty if you like)
                       </span>
                       <input
                         type="email"
@@ -771,14 +755,13 @@ export const UpgradeModal: React.FC = () => {
               <section className="bg-surface-container border border-primary/70 rounded-md p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
                 <div className="flex flex-col gap-1 min-w-0">
                   <span className="font-label text-label-sm text-primary font-semibold">
-                    One-Time Cross-Sell · Zero Subscriptions
+                    Pay once
                   </span>
                   <h3 className="font-title text-title-md text-on-surface">
-                    Lifetime Field Pass · {lifetimePackage.formattedPrice} one-time
+                    Pro Lite, paid once · {lifetimePackage.formattedPrice}
                   </h3>
                   <p className="text-body-sm text-on-surface-variant">
-                    Permanent access to DynDon binary repacking, unlimited rich field notes, curated
-                    Pro-Prepper packs, and Pro Authoring roadmap updates — no annual renewals ever.
+                    Everything in Pro Lite, kept for good. Nothing renews and nothing is charged again.
                   </p>
                 </div>
                 <button
@@ -788,18 +771,19 @@ export const UpgradeModal: React.FC = () => {
                   className="min-h-[44px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-md font-semibold whitespace-nowrap shrink-0 disabled:opacity-60"
                 >
                   {billingLoading
-                    ? 'Opening Checkout…'
-                    : `Get Lifetime · ${lifetimePackage.formattedPrice}`}
+                    ? 'Opening…'
+                    : `Pay once · ${lifetimePackage.formattedPrice}`}
                 </button>
               </section>
             )}
 
             {/* Cross-Sell 2: Prepaid Zero-Subsidy Hosted AI Credits (ai_credits RevenueCat Offering) */}
+            {SYNTHESIS_CHATBOT_ENABLED && billingCreditPackages.length > 0 && (
             <section className="flex flex-col gap-gutter-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="font-title text-title-md text-on-surface">
-                    Prepaid Hosted Research Credits
+                    Search credits
                   </h3>
                   <p className="text-body-sm text-on-surface-variant">
                     Current balance:{' '}
@@ -815,7 +799,7 @@ export const UpgradeModal: React.FC = () => {
                     onClick={() => handleOpenNativePaywall(true)}
                     className="font-label text-label-sm text-primary hover:underline whitespace-nowrap"
                   >
-                    Open Credits Paywall
+                    Open the full-screen version
                   </button>
                 )}
               </div>
@@ -867,13 +851,14 @@ export const UpgradeModal: React.FC = () => {
                   className="min-h-[42px] px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:border-primary font-label text-label-md font-semibold whitespace-nowrap disabled:opacity-60"
                 >
                   {billingLoading
-                    ? 'Opening Checkout…'
+                    ? 'Opening…'
                     : selectedCreditPackage
                     ? `Add ${selectedCreditPackage.title} (${selectedCreditPackage.formattedPrice})`
-                    : 'Add Credits'}
+                    : 'Add credits'}
                 </button>
               </div>
             </section>
+            )}
           </div>
         )}
 
@@ -883,8 +868,8 @@ export const UpgradeModal: React.FC = () => {
             If you cancel, your books and notes stay on this device
           </strong>
           <p>
-            Every book you download stays locally on your device. Even offline or if you cancel, you
-            always keep full read access, plain text notes, editing, and JSON backup export.
+            Reading, written notes, editing them and backing them up are free and stay that way.
+                Cancelling takes away only what Pro Lite added.
           </p>
         </div>
 
@@ -896,7 +881,7 @@ export const UpgradeModal: React.FC = () => {
             onClick={handleRestore}
             className="min-h-[42px] px-gutter-md rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface font-label text-label-md whitespace-nowrap disabled:opacity-60"
           >
-            {billingLoading ? 'Checking…' : 'Restore Purchases'}
+            {billingLoading ? 'Checking…' : 'I already paid'}
           </button>
 
           <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -908,10 +893,10 @@ export const UpgradeModal: React.FC = () => {
                 className="min-h-[44px] px-gutter-xl rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg font-semibold whitespace-nowrap disabled:opacity-60"
               >
                 {billingLoading
-                  ? 'Opening Checkout…'
+                  ? 'Opening…'
                   : selectedPackage
-                  ? `${isLiveWebBilling ? 'Continue to Checkout' : 'Activate Preview'} · ${selectedPackage.formattedPrice}`
-                  : 'Continue to Checkout'}
+                  ? `Continue · ${selectedPackage.formattedPrice}`
+                  : 'Continue'}
               </button>
             ) : (
               <button

@@ -233,17 +233,8 @@ interface EnzimeContextValue {
   ) => Promise<{ ok: boolean; cancelled?: boolean; error?: string }>;
   trackPaywallViewed: (placement?: PaywallPlacement) => void;
   linkBillingAccountId: (newAppUserId: string) => Promise<{ ok: boolean; error?: string }>;
-  activateProLiteSandbox: (
-    provider?: 'revenuecat_play' | 'revenuecat_web',
-    productId?: string
-  ) => void;
-  topUpHostedAiCreditsSandbox: (
-    amountCents: number,
-    provider?: 'revenuecat_play' | 'revenuecat_web'
-  ) => void;
   downgradeToFree: () => void;
   restorePurchases: () => Promise<{ ok: boolean; active: boolean; message: string }>;
-  toggleSimulateDay31Expired: () => void;
   refreshGraceLeaseOnline: () => Promise<void>;
 
   // Storage, Themes & Preferences
@@ -296,6 +287,9 @@ const EnzimeContext = createContext<EnzimeContextValue | null>(null);
 function isRichKind(kind: NoteCaptureKind): boolean {
   return kind !== 'type';
 }
+
+const BILLING_OFF_MESSAGE =
+  'Buying is switched off in this build, so nothing was charged and nothing changed.';
 
 export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [hydrated, setHydrated] = useState(false);
@@ -398,7 +392,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           imported,
         ],
       }));
-      showToast(`Imported & applied shared theme "${imported.name}"`);
+      showToast(`Wearing "${imported.name}"`);
     }
     params.delete('theme');
     const cleanUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}${window.location.hash}`;
@@ -462,40 +456,17 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       if (cancelled) return;
 
-      const woundArt =
-        parsedArticles.find((a) => a.slug === 'field-wound-irrigation') ?? parsedArticles[0];
-      const solutionBlock =
-        woundArt?.blocks.find((b) => b.content.includes('18- or 19-gauge')) ?? woundArt?.blocks[0];
-
-      const initialNotes: AnchoredNote[] =
-        woundArt && solutionBlock
-          ? [
-              {
-                id: 'note-starter-field-kit',
-                zimId: archive.id,
-                articleId: woundArt.id,
-                articleTitle: woundArt.title,
-                semanticAnchor: solutionBlock.semanticAnchor,
-                semanticLabel: solutionBlock.semanticLabel,
-                anchorFingerprint: solutionBlock.anchorFingerprint,
-                quoteText: '18- or 19-gauge catheter tip to achieve 5–8 psi',
-                highlightColor: 'yellow',
-                badges: ['Text', 'Starter'],
-                kind: 'type',
-                htmlContent:
-                  'Field kit inventory: packed two 60 mL syringes + three 18G IV catheters in dry-bag pouch #2; boiled stream water cooled to hand-warm before lavage.',
-                updatedAt: 'Starter note',
-              },
-            ]
-          : [];
+      // A first run starts with the bundled book and nothing else: no notes, bookmarks or
+      // reading history exist until the person makes them.
+      const firstArticle = parsedArticles[0];
 
       setArchives([archive]);
       setArticles(parsedArticles);
-      setNotes(initialNotes);
-      setBookmarkedArticleIds(woundArt ? [woundArt.id] : []);
-      setHistoryArticleIds(parsedArticles.slice(0, 3).map((a) => a.id));
+      setNotes([]);
+      setBookmarkedArticleIds([]);
+      setHistoryArticleIds([]);
       setActiveZimId(archive.id);
-      setActiveArticleId(woundArt?.id ?? '');
+      setActiveArticleId(firstArticle?.id ?? '');
       setDyndonSourceZims([archive.id]);
       setHydrated(true);
     }
@@ -605,7 +576,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Entitlement & Day-31 Offline Grace Logic
   const isGraceExpired = useMemo(() => {
     if (entitlement.tier === 'free') return false;
-    if (entitlement.simulateDay31Expired) return true;
     return Date.now() > Date.parse(entitlement.graceExpiresAtIso);
   }, [entitlement]);
 
@@ -670,7 +640,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
         return {
           allowed: false,
-          reason: 'On-device offline assistant is available in the desktop and mobile app.',
+          reason: 'The on-device assistant runs in the installed app, not in a browser.',
         };
       }
 
@@ -683,7 +653,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
         return {
           allowed: false,
-          reason: `You have used all ${entitlement.richTasteTestLimit} free voice, sketch, and photo notes on added books. Upgrade to Pro-Prepper Pro Lite for unlimited rich notes.`,
+          reason: `The ${entitlement.richTasteTestLimit} free voice, sketch and photo notes are used. More are part of Pro Lite.`,
         };
       }
 
@@ -694,11 +664,11 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (!isProActive) {
         const label =
           cap === 'dyndon'
-            ? 'DynDon archive resizing'
-            : 'Curated Pro-Prepper packs';
+            ? 'Shrinking books with DynDon'
+            : 'This pack';
         return {
           allowed: false,
-          reason: `${label} is included in Pro-Prepper Pro Lite.`,
+          reason: `${label} is part of Pro Lite.`,
         };
       }
 
@@ -717,7 +687,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       provider: result.provider ?? (result.tier === 'free' ? 'free' : 'revenuecat_web'),
       verifiedAtIso: nowIso,
       graceExpiresAtIso: result.graceExpiresAtIso || fallbackGrace,
-      simulateDay31Expired: false,
       productId: result.productId ?? null,
       entitlementId: result.entitlementId ?? null,
       store: result.store ?? null,
@@ -746,7 +715,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setHasDashboardPaywall(loaded.hasDashboardPaywall);
       if (loaded.error) setBillingError(loaded.error);
     } catch (err) {
-      setBillingError(err instanceof Error ? err.message : 'Unable to load membership plans.');
+      setBillingError(err instanceof Error ? err.message : 'The plans did not load. Check your connection and open this again.');
     } finally {
       setBillingLoading(false);
     }
@@ -789,39 +758,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, [hydrated, entitlement.appUserId, applySyncedEntitlement]);
 
-  const activateProLiteSandbox = useCallback(
-    (
-      provider: 'revenuecat_play' | 'revenuecat_web' = 'revenuecat_web',
-      productId = 'pro_prepper_lite_annual'
-    ) => {
-      const now = new Date();
-      const grace = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-      const isLifetime = productId.includes('lifetime');
-      setEntitlement((prev) => ({
-        ...prev,
-        tier: 'pro_lite',
-        provider,
-        verifiedAtIso: now.toISOString(),
-        graceExpiresAtIso: grace.toISOString(),
-        simulateDay31Expired: false,
-        richTasteTestLimit: 5,
-        productId,
-        entitlementId: billingConfig?.entitlementIds.proLite || 'pro_lite',
-        store: provider === 'revenuecat_play' ? 'play_store' : 'rc_billing',
-        willRenew: !isLifetime,
-        isSandbox: true,
-        subscriptionExpiresAtIso: isLifetime
-          ? null
-          : new Date(
-              now.getTime() + (productId.includes('annual') ? 365 : 30) * 24 * 60 * 60 * 1000
-            ).toISOString(),
-      }));
-      closeUpgradeModal();
-      showToast('Pro-Prepper Pro Lite activated (Preview Mode).');
-    },
-    [billingConfig?.entitlementIds.proLite, closeUpgradeModal, showToast]
-  );
-
   const purchaseBillingPackage = useCallback(
     async (
       pkg: BillingPackageOption,
@@ -832,11 +768,10 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const isCreditPack =
         pkg.productId.includes('credits') || pkg.identifier.includes('credits');
       try {
-        // When a live RevenueCat Web Billing key is configured, NEVER fall back to sandbox activation
         if (billingConfig?.webBillingEnabled) {
           if (!pkg.isLiveRcPackage || !pkg.rcPackage) {
             const errMsg =
-              'No live RevenueCat package is attached to this offering yet. Run npm run revenuecat:provision or attach products to your RevenueCat Dashboard offering.';
+              'That plan is not on sale in this build, so nothing was charged.';
             setBillingError(errMsg);
             showToast(errMsg);
             return { ok: false, error: errMsg };
@@ -849,7 +784,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           });
           if (!outcome.ok) {
             if (outcome.cancelled) {
-              showToast('Checkout cancelled.');
+              showToast('Nothing was bought.');
             } else {
               setBillingError(outcome.error);
               showToast(outcome.error);
@@ -860,34 +795,21 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           applySyncedEntitlement(outcome.result);
           closeUpgradeModal();
           showToast(
-            isCreditPack
-              ? `Added ${pkg.title} via RevenueCat!`
-              : 'Welcome to Pro-Prepper Pro Lite! Your 30-day offline lease is verified.'
+            isCreditPack ? `${pkg.title} added.` : 'Pro Lite is on. It works offline for 30 days at a stretch, then checks in when you have signal.'
           );
           return { ok: true };
         }
 
-        // Preview mode when RevenueCat Web Billing public key is not yet configured
-        if (isCreditPack) {
-          const addedCents = pkg.productId.includes('20') ? 2000 : 500;
-          setEntitlement((prev) => ({
-            ...prev,
-            provider: prev.provider === 'free' ? 'revenuecat_web' : prev.provider,
-            hostedAiCreditsCents: Number((prev.hostedAiCreditsCents + addedCents).toFixed(4)),
-          }));
-          closeUpgradeModal();
-          showToast(`Added $${(addedCents / 100).toFixed(2)} AI credit pack (Preview Mode).`);
-          return { ok: true };
-        }
-
-        activateProLiteSandbox('revenuecat_web', pkg.productId);
-        return { ok: true };
+        // No store is connected to this build, so nothing is sold and nothing is unlocked.
+        const offMsg = BILLING_OFF_MESSAGE;
+        setBillingError(offMsg);
+        showToast(offMsg);
+        return { ok: false, error: offMsg };
       } finally {
         setBillingLoading(false);
       }
     },
     [
-      activateProLiteSandbox,
       applySyncedEntitlement,
       billingConfig?.webBillingEnabled,
       closeUpgradeModal,
@@ -920,7 +842,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
         applySyncedEntitlement(outcome.result);
         closeUpgradeModal();
-        showToast('Welcome to Pro-Prepper Pro Lite! Your subscription is active.');
+        showToast('Pro Lite is on.');
         return { ok: true };
       } finally {
         setBillingLoading(false);
@@ -974,11 +896,11 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const hasPro = res.tier && res.tier !== 'free';
           showToast(
             hasPro
-              ? `Linked account "${trimmed}" — Pro-Prepper Pro Lite synced!`
-              : `Linked account "${trimmed}" (Free plan).`
+              ? `Signed in as "${trimmed}". Pro Lite is on.`
+              : `Signed in as "${trimmed}", on the free plan.`
           );
         } else {
-          showToast(`Account ID updated to "${trimmed}".`);
+          showToast(`Signed in as "${trimmed}".`);
         }
 
         return { ok: true };
@@ -989,20 +911,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [applySyncedEntitlement, showToast]
   );
 
-  const topUpHostedAiCreditsSandbox = useCallback(
-    (amountCents: number, provider: 'revenuecat_play' | 'revenuecat_web' = 'revenuecat_web') => {
-      const safeCents = Math.max(100, Math.round(amountCents));
-      setEntitlement((prev) => ({
-        ...prev,
-        provider: prev.provider === 'free' ? provider : prev.provider,
-        hostedAiCreditsCents: Number((prev.hostedAiCreditsCents + safeCents).toFixed(4)),
-      }));
-      closeUpgradeModal();
-      showToast(`Added $${(safeCents / 100).toFixed(2)} account credit.`);
-    },
-    [closeUpgradeModal, showToast]
-  );
-
   const downgradeToFree = useCallback(() => {
     setEntitlement((prev) => ({
       ...createDefaultEntitlement(prev.appUserId),
@@ -1010,7 +918,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       hostedAiTotalSpentCents: prev.hostedAiTotalSpentCents,
       hostedAiRequestsCount: prev.hostedAiRequestsCount,
     }));
-    showToast('Switched to the Free plan. Your downloaded books and notes remain available.');
+    showToast('Back on the free plan. Your books and notes stay on this device.');
   }, [showToast]);
 
   const restorePurchases = useCallback(async (): Promise<{
@@ -1038,32 +946,17 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const active = Boolean(res.tier && res.tier !== 'free');
           const msg = active
             ? 'Subscription restored and verified via RevenueCat.'
-            : 'No active Pro-Prepper subscription found for this Account ID.';
+            : 'No Pro Lite plan was found for this sign-in.';
           if (active) closeUpgradeModal();
           showToast(msg);
           return { ok: true, active, message: msg };
         }
       }
 
-      // Preview fallback when live RevenueCat keys are not yet configured
-      const now = new Date();
-      const grace = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-      setEntitlement((prev) => ({
-        ...prev,
-        tier: 'pro_lite',
-        provider: prev.provider === 'free' ? 'revenuecat_play' : prev.provider,
-        verifiedAtIso: now.toISOString(),
-        graceExpiresAtIso: grace.toISOString(),
-        simulateDay31Expired: false,
-        productId: prev.productId || 'pro_prepper_lite_annual',
-        entitlementId: 'pro_lite',
-        isSandbox: true,
-        willRenew: true,
-      }));
-      closeUpgradeModal();
-      const msg = 'Restored Pro-Prepper Pro Lite (Preview Test Mode).';
+      // Nothing could be checked, so the plan stays exactly as it was.
+      const msg = BILLING_OFF_MESSAGE;
       showToast(msg);
-      return { ok: true, active: true, message: msg };
+      return { ok: false, active: isProActive, message: msg };
     } finally {
       setBillingLoading(false);
     }
@@ -1076,13 +969,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     showToast,
   ]);
 
-  const toggleSimulateDay31Expired = useCallback(() => {
-    setEntitlement((prev) => ({
-      ...prev,
-      simulateDay31Expired: !prev.simulateDay31Expired,
-    }));
-  }, []);
-
   const refreshGraceLeaseOnline = useCallback(async () => {
     setBillingLoading(true);
     try {
@@ -1091,19 +977,11 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const res = await syncCustomerEntitlement(entitlement.appUserId);
         if (res.ok && res.verified) {
           applySyncedEntitlement(res);
-          showToast('Offline 30-day entitlement lease refreshed from RevenueCat.');
+          showToast('Plan checked. Your 30 days of offline use start again from today.');
           return;
         }
       }
-      const now = new Date();
-      const grace = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-      setEntitlement((prev) => ({
-        ...prev,
-        verifiedAtIso: now.toISOString(),
-        graceExpiresAtIso: grace.toISOString(),
-        simulateDay31Expired: false,
-      }));
-      showToast('Offline 30-day entitlement lease refreshed.');
+      showToast('Could not reach the store to check your plan. It stays as it is; try again when you have signal.');
     } finally {
       setBillingLoading(false);
     }
@@ -1245,8 +1123,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       try {
         if (file.name.endsWith('.crdownload') || file.name.endsWith('.part')) {
           const msg =
-            'This file is still downloading (.crdownload / .part). Wait for your browser download to finish before opening it.';
-          showToast(`Import paused: ${msg}`);
+            'This file is still downloading. Open it once the download finishes.';
+          showToast(msg);
           return { ok: false, error: msg };
         }
 
@@ -1301,19 +1179,19 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         );
         showToast(
           mountedZeroCopy
-            ? `Mounted ${archive.title} (${formatBytes(archive.sizeBytes)}, ${archive.articleCount.toLocaleString()} entries) via zero-copy random access`
-            : `Verified & mounted ${archive.title} (${formatBytes(archive.sizeBytes)}, ${parsedArticles.length} readable entries)`
+            ? `${archive.title} is open (${formatBytes(archive.sizeBytes)})`
+            : `${archive.title} is open (${formatBytes(archive.sizeBytes)}, ${parsedArticles.length} articles)`
         );
         return { ok: true, zimId: archive.id };
       } catch (err) {
-        const rawMsg = err instanceof Error ? err.message : 'Invalid ZIM binary file.';
+        const rawMsg = err instanceof Error ? err.message : 'That file is not an offline book (.zim).';
         const isNotReadable =
           rawMsg.toLowerCase().includes('could not be read') ||
           (err instanceof DOMException && err.name === 'NotReadableError');
         const msg = isNotReadable
           ? `Browser could not read "${file.name}" (${formatBytes(file.size)}). If your browser is still finishing the download or moved the file, wait until complete and pick it again.`
           : rawMsg;
-        showToast(`Import failed: ${msg}`);
+        showToast(`That book did not open. ${msg}`);
         return { ok: false, error: msg };
       }
     },
@@ -1357,8 +1235,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           document.body.removeChild(link);
           showToast(
             isDynDonStream
-              ? `Streaming DynDon-remapped ${item.title} (${formatBytes(item.sizeBytes)}) to your device. Once complete, open it via Open Downloaded Book.`
-              : `Started downloading ${item.title} (${formatBytes(item.sizeBytes)}) to your device. Once complete, open it via Open Downloaded Book.`
+              ? `Downloading ${item.title}, cut to ${formatBytes(item.sizeBytes)}. When it finishes, use Open downloaded book.`
+              : `Downloading ${item.title} (${formatBytes(item.sizeBytes)}). When it finishes, use Open downloaded book.`
           );
           return { ok: true, savedToDisk: true };
         }
@@ -1429,7 +1307,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (serverSha && serverSha.toLowerCase() !== actualSha.toLowerCase()) {
           return {
             ok: false,
-            error: `Integrity check mismatch — please try downloading again.`,
+            error: `The download arrived damaged. Download it again.`,
           };
         }
 
@@ -1453,12 +1331,12 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         );
         showToast(
           isDynDonStream && remappedClustersKept > 0
-            ? `DynDon remapped ${remappedClustersKept.toLocaleString()} of ${remappedClustersOrig.toLocaleString()} clusters into ${archive.title} (${formatBytes(archive.sizeBytes)})`
-            : `Downloaded & verified ${archive.title} (${formatBytes(archive.sizeBytes)})`
+            ? `${archive.title} is in your Library, cut to ${formatBytes(archive.sizeBytes)}`
+            : `${archive.title} is in your Library (${formatBytes(archive.sizeBytes)})`
         );
         return { ok: true, zimId: archive.id };
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Network error during download';
+        const msg = err instanceof Error ? err.message : 'The connection dropped during the download.';
         return { ok: false, error: msg };
       }
     },
@@ -1473,7 +1351,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (!target || !blob) {
         return {
           ok: false,
-          detail: 'Binary .zim blob missing from IndexedDB offline vault.',
+          detail: 'The book file is no longer on this device.',
         };
       }
       try {
@@ -1486,7 +1364,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           return {
             ok: false,
             sha256,
-            detail: `SHA-256 mismatch! Stored ${target.checksumSha256.slice(0, 12)} vs actual ${sha256.slice(0, 12)}.`,
+            detail: `The file has changed since it was saved (fingerprint ${sha256.slice(0, 12)}, expected ${target.checksumSha256.slice(0, 12)}).`,
           };
         }
         setArchives((prev) =>
@@ -1504,12 +1382,12 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return {
           ok: true,
           sha256,
-          detail: `ZIM v${parsed.header.majorVersion}.${parsed.header.minorVersion} · ${formatBytes(blob.length)} · ${parsed.header.entryCount} entries · SHA-256 verified`,
+          detail: `${formatBytes(blob.length)}, ${parsed.header.entryCount} entries, fingerprint matches.`,
         };
       } catch (err) {
         return {
           ok: false,
-          detail: err instanceof Error ? err.message : 'Corrupt ZIM header',
+          detail: err instanceof Error ? err.message : 'That file is damaged at the start, so it cannot be opened.',
         };
       }
     },
@@ -1542,7 +1420,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const targetArchives = archives.filter((a) => params.targetZimIds.includes(a.id));
       const sourceArticles = articles.filter((a) => params.targetZimIds.includes(a.zimId));
       if (targetArchives.length === 0 || sourceArticles.length === 0) {
-        showToast('Select at least one mounted book with readable articles.');
+        showToast('Pick at least one book that has articles in it.');
         return null;
       }
 
@@ -1608,7 +1486,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       });
 
       if (retainedArticles.length === 0) {
-        showToast('Keep at least one domain and topic so the output ZIM is not empty.');
+        showToast('Keep at least one topic, or the smaller book would be empty.');
         return null;
       }
 
@@ -1696,7 +1574,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       setLastDynDonReport(report);
       showToast(
-        `Built ${newArchive.filename} (${formatBytes(bytes.length)}) · recovered ${formatBytes(report.recoveredBytes)}`
+        `Smaller book saved (${formatBytes(bytes.length)}). ${formatBytes(report.recoveredBytes)} freed.`
       );
       return report;
     },
@@ -1713,7 +1591,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setDyndonSourceZims((prev) => prev.filter((id) => id !== zimId));
       if (target) {
         showToast(
-          `Removed ${target.filename} (freed ${formatBytes(target.sizeBytes)}). Anchored notes preserved.`
+          `${target.title} removed, ${formatBytes(target.sizeBytes)} freed. Your notes on it are kept.`
         );
       }
     },
@@ -1725,7 +1603,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setBookmarkedArticleIds((prev) => {
         const exists = prev.includes(articleId);
         const next = exists ? prev.filter((id) => id !== articleId) : [articleId, ...prev];
-        showToast(exists ? 'Removed article bookmark' : 'Saved article to Bookmarks');
+        showToast(exists ? 'Bookmark removed' : 'Bookmarked');
         return next;
       });
     },
@@ -1838,7 +1716,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const deleteNote = useCallback(
     (noteId: string) => {
       setNotes((prev) => prev.filter((n) => n.id !== noteId));
-      showToast('Removed anchored note');
+      showToast('Note deleted');
     },
     [showToast]
   );
@@ -1864,7 +1742,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast(`Exported ${notes.length} compatible annotation sidecar notes`);
+    showToast(`${notes.length} notes saved as a file`);
   }, [archives.length, notes, showToast]);
 
   // Real Synthesis Engine (Hosted Gemini via /api/synthesis OR Offline Extractive fallback)
@@ -2023,7 +1901,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             latencyMs: Date.now() - startedAt,
             answer: '',
             stations: [],
-            error: err instanceof Error ? err.message : 'Hosted synthesis request failed.',
+            error: err instanceof Error ? err.message : 'The online assistant did not answer.',
           };
         }
       }
@@ -2099,7 +1977,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     (id: string) => {
       setStorageLocations((prev) => prev.map((loc) => ({ ...loc, isActive: loc.id === id })));
       const target = storageLocations.find((l) => l.id === id);
-      if (target) showToast(`Active archive volume switched to ${target.name}`);
+      if (target) showToast(`Books are kept on ${target.name}`);
     },
     [storageLocations, showToast]
   );
@@ -2115,7 +1993,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const found = [...BUILTIN_THEMES, ...(preferences.customThemes ?? [])].find(
         (t) => t.id === themeId
       );
-      if (found) showToast(`Theme switched to ${found.name}`);
+      if (found) showToast(`Wearing ${found.name}`);
     },
     [preferences.customThemes, showToast]
   );
@@ -2124,7 +2002,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     (polarity: 'light' | 'dark') => {
       setPreviewThemeState(null);
       setPreferences((prev) => ({ ...prev, themePolarityOverride: polarity }));
-      showToast(`Switched theme appearance to ${polarity === 'light' ? 'Light' : 'Dark'} mode`);
+      showToast(polarity === 'light' ? 'Light' : 'Dark');
     },
     [showToast]
   );
@@ -2151,7 +2029,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           themePolarityOverride: activate ? 'auto' : prev.themePolarityOverride,
         };
       });
-      showToast(`Saved custom theme "${clean.name}"`);
+      showToast(`"${clean.name}" saved`);
     },
     [showToast]
   );
@@ -2167,7 +2045,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           colorTheme: prev.colorTheme === themeId ? 'daybreak' : prev.colorTheme,
         };
       });
-      showToast('Deleted custom theme');
+      showToast('Theme deleted');
     },
     [showToast]
   );
@@ -2259,11 +2137,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         launchNativePaywall,
         trackPaywallViewed,
         linkBillingAccountId,
-        activateProLiteSandbox,
-        topUpHostedAiCreditsSandbox,
         downgradeToFree,
         restorePurchases,
-        toggleSimulateDay31Expired,
         refreshGraceLeaseOnline,
         storageLocations,
         setActiveStorageLocation,

@@ -907,7 +907,7 @@ function nudgeToContrast(fgHex: string, bgHex: string, minRatio: number): string
 }
 
 /** Moves a fill colour away from the words drawn on it until they read. The words keep their colour. */
-function nudgeFillToContrast(fillHex: string, wordsHex: string, minRatio: number): string {
+export function nudgeFillToContrast(fillHex: string, wordsHex: string, minRatio: number): string {
   if (computeContrastRatio(wordsHex, fillHex) >= minRatio) return fillHex;
   const towards = relativeLuminance(wordsHex) > relativeLuminance(fillHex) ? '#000000' : '#FFFFFF';
   for (let step = 1; step <= 20; step += 1) {
@@ -1406,7 +1406,8 @@ export function applyThemeToDocument(
   const secondaryContainer = fillFor(
     isDark ? mixHex(c.secondary, c.background, 0.78) : mixHex(c.secondary, '#FFFFFF', 0.84),
     c.primary,
-    c.secondary
+    c.secondary,
+    c.textMuted
   );
   const onSecondaryContainer = nudgeToContrast(
     isDark ? mixHex(c.secondary, '#FFFFFF', 0.65) : mixHex(c.secondary, '#000000', 0.45),
@@ -1415,7 +1416,8 @@ export function applyThemeToDocument(
   );
   const tertiaryContainer = fillFor(
     isDark ? mixHex(c.tertiary, c.background, 0.76) : mixHex(c.tertiary, '#FFFFFF', 0.84),
-    c.tertiary
+    c.tertiary,
+    c.textMuted
   );
   const onTertiaryContainer = nudgeToContrast(
     isDark ? mixHex(c.tertiary, '#FFFFFF', 0.6) : mixHex(c.tertiary, '#000000', 0.45),

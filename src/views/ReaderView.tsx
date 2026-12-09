@@ -11,6 +11,12 @@ import {
   NoteCaptureKind,
 } from '../types/enzime';
 
+/** Reads a theme colour so the sketch pad matches whatever theme is worn. */
+function themeColor(variable: string, fallback: string): string {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
+  return value || fallback;
+}
+
 const HIGHLIGHT_COLORS: Array<{ id: HighlightColorId; label: string; swatch: string }> = [
   { id: 'yellow', label: 'Yellow marker', swatch: '#FACC15' },
   { id: 'teal', label: 'Cyan marker', swatch: '#34E0D4' },
@@ -30,14 +36,14 @@ const MiniSketchPad: React.FC<{
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.fillStyle = '#090B13';
+    ctx.fillStyle = themeColor('--color-surface-container-lowest', '#090B13');
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (initialDataUrl) {
       const img = new Image();
       img.onload = () => ctx.drawImage(img, 0, 0);
       img.src = initialDataUrl;
     } else {
-      ctx.strokeStyle = '#1E2438';
+      ctx.strokeStyle = themeColor('--color-outline-variant', '#1E2438');
       ctx.lineWidth = 1;
       for (let x = 24; x < canvas.width; x += 24) {
         ctx.beginPath();
@@ -73,7 +79,7 @@ const MiniSketchPad: React.FC<{
           const ctx = e.currentTarget.getContext('2d');
           if (!ctx) return;
           const { x, y } = getPos(e);
-          ctx.strokeStyle = '#5EFDF0';
+          ctx.strokeStyle = themeColor('--color-primary', '#5EFDF0');
           ctx.lineWidth = 2;
           ctx.lineCap = 'round';
           ctx.beginPath();
@@ -97,7 +103,7 @@ const MiniSketchPad: React.FC<{
         className="w-full h-[110px] rounded border border-outline-variant touch-none cursor-crosshair"
       />
       <div className="flex items-center justify-between text-mono-sm font-mono text-outline">
-        <span>Saved automatically offline</span>
+        <span>Saved on this device as you draw</span>
         <button
           type="button"
           onClick={() => {
@@ -105,7 +111,7 @@ const MiniSketchPad: React.FC<{
             if (!c) return;
             const ctx = c.getContext('2d');
             if (!ctx) return;
-            ctx.fillStyle = '#090B13';
+            ctx.fillStyle = themeColor('--color-surface-container-lowest', '#090B13');
             ctx.fillRect(0, 0, c.width, c.height);
             onSave('');
           }}
@@ -137,7 +143,7 @@ const VoiceRecorderWidget: React.FC<{
     }
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError('Microphone recording is not available in this browser.');
+        setError('This device does not let the app record sound.');
         return;
       }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -164,7 +170,7 @@ const VoiceRecorderWidget: React.FC<{
       recorder.start();
       setRecording(true);
     } catch {
-      setError('Microphone access was denied or unavailable.');
+      setError('The microphone is off for this app. Turn it on in your device settings to record.');
     }
   };
 
@@ -184,7 +190,7 @@ const VoiceRecorderWidget: React.FC<{
             {recording ? 'stop_circle' : 'mic'}
           </span>
           <span>
-            {recording ? 'Stop & Save Recording' : voiceDataUrl ? 'Re-record Memo' : 'Record Voice Memo'}
+            {recording ? 'Stop and save' : voiceDataUrl ? 'Record again' : 'Record'}
           </span>
         </button>
         {recording && <span className="font-mono text-mono-sm text-tertiary">Recording...</span>}
@@ -222,7 +228,7 @@ function renderKaraokeContent(
           e.stopPropagation();
           onJumpToWord(tok.wordIdx);
         }}
-        title="Click to read from this word"
+        title="Read from this word"
         className={`karaoke-word cursor-pointer ${
           isCurrent
             ? glowEnabled
@@ -294,7 +300,7 @@ function renderHighlightedContent(
           e.stopPropagation();
           onSelectNote(m.note.id);
         }}
-        title="Click to jump to this note"
+        title="Go to this note"
         className={`marker-highlight marker-highlight-${color} ${
           isActive ? 'marker-highlight-active' : ''
         }`}
@@ -389,12 +395,12 @@ export const ReaderView: React.FC = () => {
 
   const handleContinuousArticleFinished = useCallback(() => {
     if (!article || articles.length <= 1) {
-      showToast('Finished reading article.');
+      showToast('End of the article.');
       return;
     }
     const nextIdx = currentArticleIndex + 1;
     if (nextIdx >= articles.length) {
-      showToast('Finished reading all articles in your library.');
+      showToast('End of your library.');
       return;
     }
     const nextArt = articles[nextIdx];
@@ -403,7 +409,7 @@ export const ReaderView: React.FC = () => {
     setActiveZimId(nextArt.zimId);
     setActiveArticleId(nextArt.id);
     setPendingSelection(null);
-    showToast(`Continuous Read-Aloud: advancing to ${nextArt.title}`);
+    showToast(`Reading on: ${nextArt.title}`);
   }, [article, articles, currentArticleIndex, setActiveArticleId, setActiveZimId, showToast]);
 
   const tts = useReadAloudKaraoke({
@@ -607,16 +613,16 @@ export const ReaderView: React.FC = () => {
   if (!article) {
     return (
       <div className="px-gutter-lg py-section max-w-[1200px] mx-auto text-center flex flex-col items-center gap-gutter-md">
-        <h1 className="font-headline text-headline-md text-on-surface">No offline books open yet</h1>
+        <h1 className="font-headline text-headline-md text-on-surface">No book open</h1>
         <p className="text-body-md text-on-surface-variant">
-          Download a book from the catalog or open a .zim file from your device to start reading.
+          Get an offline book, or open one you have downloaded, and it opens here.
         </p>
         <button
           type="button"
           onClick={() => navigate('R02')}
           className="min-h-[44px] px-gutter-xl rounded bg-primary-container text-on-primary-container font-label text-label-lg font-semibold"
         >
-          Get ZIM Content
+          Get offline books
         </button>
       </div>
     );
@@ -706,12 +712,12 @@ export const ReaderView: React.FC = () => {
       } else {
         showToast(
           highlightOnly
-            ? 'Passage highlighted with marker pen'
+            ? 'Highlighted'
             : kind === 'voice'
-            ? 'Voice memo anchored — tap Record in the margin'
+            ? 'Voice note added. Tap Record beside it.'
             : kind === 'draw'
-            ? 'Sketch pad anchored to highlighted passage'
-            : 'Photo slot anchored to highlighted passage'
+            ? 'Sketch added to this passage'
+            : 'Photo spot added to this passage'
         );
       }
     }
@@ -722,7 +728,7 @@ export const ReaderView: React.FC = () => {
     reader.onloadend = () => {
       if (typeof reader.result === 'string') {
         updateNoteContent(noteId, { photoDataUrl: reader.result });
-        showToast('Attached photo to your note');
+        showToast('Photo added to your note');
       }
     };
     reader.readAsDataURL(file);
@@ -959,7 +965,7 @@ export const ReaderView: React.FC = () => {
         >
           <div className="px-2.5 py-1.5 border-b border-outline-variant flex items-center justify-between gap-2">
             <span className="font-label text-label-sm text-primary uppercase font-semibold">
-              Anchor to selection
+              Add to selected text
             </span>
             <div className="flex items-center gap-1">
               {HIGHLIGHT_COLORS.map((c) => (
@@ -984,7 +990,7 @@ export const ReaderView: React.FC = () => {
             [
               {
                 icon: 'ink_highlighter',
-                label: 'Highlight with marker pen',
+                label: 'Highlight',
                 action: () =>
                   createAnchoredItem(
                     pendingSelection.block,
@@ -996,7 +1002,7 @@ export const ReaderView: React.FC = () => {
               },
               {
                 icon: 'edit_note',
-                label: 'Add note to selection',
+                label: 'Add a note',
                 action: () =>
                   createAnchoredItem(
                     pendingSelection.block,
@@ -1007,7 +1013,7 @@ export const ReaderView: React.FC = () => {
               },
               {
                 icon: 'mic',
-                label: 'Record voice memo here',
+                label: 'Record a voice note',
                 action: () =>
                   createAnchoredItem(
                     pendingSelection.block,
@@ -1018,7 +1024,7 @@ export const ReaderView: React.FC = () => {
               },
               {
                 icon: 'draw',
-                label: 'Attach hand sketch',
+                label: 'Add a sketch',
                 action: () =>
                   createAnchoredItem(
                     pendingSelection.block,
@@ -1029,7 +1035,7 @@ export const ReaderView: React.FC = () => {
               },
               {
                 icon: 'photo_camera',
-                label: 'Attach photo',
+                label: 'Add a photo',
                 action: () =>
                   createAnchoredItem(
                     pendingSelection.block,
@@ -1065,7 +1071,7 @@ export const ReaderView: React.FC = () => {
               e.preventDefault();
               navigator.clipboard?.writeText(pendingSelection.text).catch(() => {});
               setPendingSelection(null);
-              showToast('Copied selected text');
+              showToast('Copied');
             }}
             className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left text-body-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
           >
@@ -1083,7 +1089,7 @@ export const ReaderView: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm md:gap-gutter-md pb-gutter-md border-b border-outline-variant">
           <div className="flex flex-col md:flex-row md:items-center gap-gutter-xs md:gap-gutter-sm w-full md:w-auto min-w-0">
             <span className="font-label text-label-sm text-primary uppercase tracking-wide truncate">
-              {currentArchive?.title ?? 'Offline Book'}
+              {currentArchive?.title ?? 'Book'}
             </span>
             <select
               aria-label="Choose article"
@@ -1132,7 +1138,7 @@ export const ReaderView: React.FC = () => {
               <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                 {tts.isPlaying ? 'graphic_eq' : 'volume_up'}
               </span>
-              <span>{tts.isPlaying ? 'Pause Audio' : 'Read Aloud'}</span>
+              <span>{tts.isPlaying ? 'Pause' : 'Read aloud'}</span>
             </button>
             <button
               type="button"
@@ -1179,22 +1185,6 @@ export const ReaderView: React.FC = () => {
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={() =>
-                openUpgradeModal(
-                  'Edit ZIM articles visually in WYSIWYG mode or insert PDFs & web pages into this book — with automatic derivative license remarking.',
-                  { placement: 'zim_author_studio' }
-                )
-              }
-              title="Edit article in ZIM WYSIWYG Studio (Pro)"
-              className="inline-flex items-center gap-1 min-h-[38px] px-gutter-sm rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:border-primary hover:text-primary font-label text-label-sm transition-colors whitespace-nowrap"
-            >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                draw
-              </span>
-              <span className="hidden sm:inline">Edit book</span>
-            </button>
           </div>
         </div>
 
@@ -1256,7 +1246,7 @@ export const ReaderView: React.FC = () => {
                     tts.stop();
                     setReadAloudOpen(false);
                   }}
-                  aria-label="Stop and close Read Aloud"
+                  aria-label="Stop reading aloud"
                   title="Stop"
                   className="inline-flex items-center justify-center w-[34px] h-[34px] rounded bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-tertiary"
                 >
@@ -1269,7 +1259,7 @@ export const ReaderView: React.FC = () => {
               <div className="flex flex-wrap items-center gap-gutter-xs">
                 {/* Kokoro-82M Neural Voice Picker */}
                 <select
-                  aria-label="Choose Kokoro neural voice"
+                  aria-label="Choose a voice"
                   value={ttsKokoroVoice}
                   onChange={(e) => {
                     updatePreferences({ ttsKokoroVoice: e.target.value, ttsEngine: 'kokoro' });
@@ -1284,7 +1274,7 @@ export const ReaderView: React.FC = () => {
                 >
                   {KOKORO_VOICES.map((v) => (
                     <option key={v.id} value={v.id}>
-                      Kokoro · {v.label} ({v.accent} {v.gender})
+                      {v.label} ({v.accent} {v.gender})
                     </option>
                   ))}
                 </select>
@@ -1339,7 +1329,7 @@ export const ReaderView: React.FC = () => {
                   type="button"
                   onClick={() => updatePreferences({ ttsContinuous: !ttsContinuous })}
                   aria-pressed={ttsContinuous}
-                  title="Automatically read continuously across paragraphs and advance into the next article"
+                  title="Keep reading into the next article"
                   className={`inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded border font-label text-label-sm whitespace-nowrap ${
                     ttsContinuous
                       ? 'bg-secondary-container text-primary border-primary'
@@ -1349,14 +1339,14 @@ export const ReaderView: React.FC = () => {
                   <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                     playlist_play
                   </span>
-                  <span>Continuous</span>
+                  <span>Keep going</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => updatePreferences({ ttsKaraokeGlow: !ttsKaraokeGlow })}
                   aria-pressed={ttsKaraokeGlow}
-                  title="Toggle glowing karaoke word marker"
+                  title="Light up each word as it is read"
                   className={`inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded border font-label text-label-sm whitespace-nowrap ${
                     ttsKaraokeGlow
                       ? 'bg-secondary-container text-primary border-primary'
@@ -1366,7 +1356,7 @@ export const ReaderView: React.FC = () => {
                   <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                     flare
                   </span>
-                  <span>Karaoke</span>
+                  <span>Word light</span>
                 </button>
 
                 <button
@@ -1389,9 +1379,9 @@ export const ReaderView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate('S01')}
-                  title="Open full Voice & Audio settings in Preferences"
+                  title="Open reading-aloud settings"
                   className="inline-flex items-center justify-center w-[34px] h-[34px] rounded bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary"
-                  aria-label="Open Voice & Audio settings"
+                  aria-label="Reading-aloud settings"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     tune
@@ -1424,16 +1414,15 @@ export const ReaderView: React.FC = () => {
                   onClick={() => tts.startFromBlock(Math.max(0, tts.activeBlockIndex), 0)}
                   className="font-label text-label-sm text-primary hover:underline shrink-0"
                 >
-                  Retry
+                  Try again
                 </button>
               </div>
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-on-surface-variant">
               <span>
-                Kokoro-82M Neural Voice
-                {tts.kokoroStatus.device ? ` (${tts.kokoroStatus.device.toUpperCase()})` : ''} ·{' '}
-                {ttsContinuous ? 'Continuous across articles' : 'Single article'} · Click any word to jump
+                Voice made on this device ·{' '}
+                {ttsContinuous ? 'Reads on into the next article' : 'Stops at the end of this article'} · Tap any word to start there
               </span>
               <span className="font-mono tabular-nums text-primary">
                 {tts.activeBlockIndex >= 0
@@ -1459,8 +1448,7 @@ export const ReaderView: React.FC = () => {
             </span>
             <span className="hidden md:inline">
               <strong className="text-on-surface">Select any text</strong> or{' '}
-              <strong className="text-on-surface">right-click</strong> to highlight and attach a
-              note, voice memo, or sketch.
+              <strong className="text-on-surface">right-click</strong> to highlight it and add a note, voice note or sketch.
             </span>
           </div>
           <div className="flex items-center gap-1.5">
@@ -1648,13 +1636,13 @@ export const ReaderView: React.FC = () => {
       {/* Secondary Column: Anchored Margin Notes & Highlights (5 cols) */}
       <div className="lg:col-span-5 flex flex-col gap-gutter-lg">
         <section
-          aria-label="Anchored notes and highlights for this article"
+          aria-label="Notes and highlights on this article"
           className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md"
         >
           <header className="flex items-start justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-md">
             <div className="flex flex-col gap-0.5">
               <span className="font-label text-label-sm text-primary uppercase">
-                Attached to This Article
+                On this article
               </span>
               <h2 className="font-title text-title-md text-on-surface">
                 Highlights, Notes &amp; Recordings ({articleNotes.length})
@@ -1665,13 +1653,13 @@ export const ReaderView: React.FC = () => {
                 type="button"
                 onClick={() =>
                   openUpgradeModal(
-                    'Upgrade to Pro-Prepper Pro Lite for unlimited voice memos, sketches, photos, and videos on every offline book.',
+                    'Voice notes, sketches and photos on every book are part of Pro Lite.',
                     { placement: 'reader_rich_notes' }
                   )
                 }
                 className="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-0.5 rounded-sm hover:opacity-90 shrink-0 tabular-nums"
               >
-                {richTasteTestUsed}/{entitlement.richTasteTestLimit} rich notes · Upgrade
+                {richTasteTestUsed} of {entitlement.richTasteTestLimit} free used · See Pro Lite
               </button>
             )}
           </header>
@@ -1680,8 +1668,8 @@ export const ReaderView: React.FC = () => {
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
-                ['type', 'edit_note', 'Add Note'],
-                ['voice', 'mic', 'Voice Memo'],
+                ['type', 'edit_note', 'Add a note'],
+                ['voice', 'mic', 'Voice note'],
                 ['draw', 'draw', 'Sketch'],
                 ['snap', 'photo_camera', 'Photo'],
               ] as Array<[NoteCaptureKind, string, string]>
@@ -1710,11 +1698,10 @@ export const ReaderView: React.FC = () => {
                 ink_highlighter
               </span>
               <p className="text-body-sm text-on-surface font-medium">
-                No highlights or notes on this article yet
+                Nothing marked on this article
               </p>
               <p className="text-body-sm text-on-surface-variant">
-                Drag across any sentence on the left — or right-click a paragraph — to highlight it
-                with a marker pen and attach a note or voice recording.
+                Select any sentence to highlight it and add a note or a voice note.
               </p>
             </div>
           ) : (
@@ -1832,7 +1819,7 @@ export const ReaderView: React.FC = () => {
                           <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                             photo_camera
                           </span>
-                          <span>{note.photoDataUrl ? 'Replace Photo' : 'Attach Photo'}</span>
+                          <span>{note.photoDataUrl ? 'Change the photo' : 'Add a photo'}</span>
                           <input
                             type="file"
                             accept="image/*"
@@ -1880,7 +1867,7 @@ export const ReaderView: React.FC = () => {
                 type="text"
                 value={queryInput}
                 onChange={(e) => setQueryInput(e.target.value)}
-                placeholder="Ask a question using this article and your notes..."
+                placeholder="Ask about this article and your notes..."
                 className="flex-1 min-h-[42px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary focus:outline-none"
               />
               <button

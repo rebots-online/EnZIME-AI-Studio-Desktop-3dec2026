@@ -55,7 +55,7 @@ export const HomeView: React.FC = () => {
               <span>{notes.length} {notes.length === 1 ? 'note' : 'notes'}</span>
               <span aria-hidden="true">·</span>
               <span className={isOnline ? 'text-primary' : 'text-tertiary'}>
-                {isOnline ? 'Ready offline' : 'Offline mode'}
+                {isOnline ? 'Ready offline' : 'No signal'}
               </span>
             </div>
           </div>
@@ -83,7 +83,7 @@ export const HomeView: React.FC = () => {
               search
             </span>
             <span className="text-body-md">
-              Search {articles.length} offline articles and {notes.length} personal notes...
+              Search your books and notes
             </span>
           </span>
           <span className="hidden sm:inline font-mono text-mono-sm text-outline">Search</span>
@@ -100,13 +100,13 @@ export const HomeView: React.FC = () => {
           </div>
           <div className="flex flex-col gap-1 min-w-0">
             <span className="font-label text-label-sm text-primary font-semibold">
-              Continue Reading
+              Carry on reading
             </span>
             <h2 className="font-headline text-headline-sm lg:text-headline-md text-on-surface truncate">
               {currentArticle?.title ?? 'Open a book to start reading'}
             </h2>
             <div className="flex flex-wrap items-center gap-2 text-body-sm text-on-surface-variant">
-              <span>{currentArchive?.title ?? 'Offline Library'}</span>
+              <span>{currentArchive?.title ?? 'Your books'}</span>
               {currentArticle?.topic && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -150,7 +150,7 @@ export const HomeView: React.FC = () => {
             {
               route: 'R02' as const,
               icon: 'public',
-              title: 'Browse Catalogs',
+              title: 'Get offline books',
               meta: 'Wikipedia, Medical, Family & More',
               tone: 'text-secondary',
             },
@@ -206,11 +206,10 @@ export const HomeView: React.FC = () => {
             </span>
             <div className="min-w-0">
               <h2 className="font-title text-title-sm text-on-surface">
-                Build a field-ready offline vault with Pro-Prepper Pro Lite
+                Fit more of the library on this device
               </h2>
               <p className="text-body-sm text-on-surface-variant mt-0.5">
-                Resize any book to fit your storage, keep unlimited voice, sketch and photo notes,
-                and get the disaster and medical packs. No account needed.
+                Pro Lite shrinks any book to fit your storage and lifts the limit on voice, sketch and photo notes.
               </p>
             </div>
           </div>
@@ -219,13 +218,13 @@ export const HomeView: React.FC = () => {
               type="button"
               onClick={() =>
                 openUpgradeModal(
-                  'Resize any book to fit your storage, keep unlimited field notes, and get the disaster and medical packs.',
+                  'Pro Lite shrinks any book to fit your storage and lifts the limit on voice, sketch and photo notes.',
                   { placement: 'home_vault_upsell' }
                 )
               }
               className="min-h-[38px] px-gutter-md rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-md font-semibold whitespace-nowrap"
             >
-              See plans and prices
+              See Pro Lite
             </button>
           </div>
         </section>
@@ -236,22 +235,21 @@ export const HomeView: React.FC = () => {
               verified_user
             </span>
             <p className="text-body-sm text-on-surface-variant">
-              <strong className="text-on-surface">Pro Lite Active</strong> · Upgrade once to the{' '}
-              <strong className="text-on-surface">Lifetime Field Pass</strong> for zero renewal
-              worry during extended off-grid deployments.
+              <strong className="text-on-surface">Pro Lite is on.</strong> Paying once ends the
+              renewals for good.
             </p>
           </div>
           <button
             type="button"
             onClick={() =>
               openUpgradeModal(
-                'Switch from recurring billing to a one-time Lifetime Field Pass.',
+                'Pay once and Pro Lite stops renewing.',
                 { placement: 'lifetime_cross_sell', focusTab: 'cross_sell' }
               )
             }
             className="min-h-[36px] px-gutter-md rounded bg-secondary-container text-primary border border-primary/40 hover:border-primary font-label text-label-sm font-semibold whitespace-nowrap shrink-0"
           >
-            Explore Lifetime Pass
+            Pay once instead
           </button>
         </section>
       ) : null}
@@ -269,7 +267,7 @@ export const HomeView: React.FC = () => {
               More tools
             </span>
             <span className="text-body-sm text-outline">
-              Themes ({activeTheme.name}), Local Files, Authoring, Storage &amp; Settings
+              Themes, open a file, build a book, preferences
             </span>
           </div>
           <span className="material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">
@@ -281,12 +279,12 @@ export const HomeView: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
             {(
               [
-                { route: 'T01' as const, icon: 'palette', title: 'Theme Studio', desc: '14+ themes, customize, share & export' },
-                { route: 'R03' as const, icon: 'upload_file', title: 'Open Downloaded Book', desc: 'Load an offline book already on your device' },
-                { route: 'R08' as const, icon: 'bookmarks', title: 'Bookmarks & History', desc: 'Jump back to saved reading spots' },
-                { route: 'D07' as const, icon: 'hard_drive', title: 'Storage Locations', desc: 'Device, mba.robin shared & SD card' },
-                { route: 'D08' as const, icon: 'content_cut', title: 'Custom Excerpt & License', desc: 'Create shareable books with license provenance' },
-                { route: 'S01' as const, icon: 'settings', title: 'Account & Preferences', desc: 'Typography, storage cap & plan' },
+                { route: 'T01' as const, icon: 'palette', title: 'Themes', desc: '14+ themes, customize, share & export' },
+                { route: 'R03' as const, icon: 'upload_file', title: 'Open a file', desc: 'Add a book file from this device' },
+                { route: 'R08' as const, icon: 'bookmarks', title: 'Bookmarks & History', desc: 'Pages you marked' },
+                { route: 'D07' as const, icon: 'hard_drive', title: 'Where books are kept', desc: 'And how much room they take' },
+                { route: 'D08' as const, icon: 'content_cut', title: 'Build a book', desc: 'Build a small book from chosen topics' },
+                { route: 'S01' as const, icon: 'settings', title: 'Account & Preferences', desc: 'Text size, room for books, your plan' },
               ] as const
             ).map((item) => (
               <button
@@ -309,54 +307,6 @@ export const HomeView: React.FC = () => {
               </button>
             ))}
 
-            {/* Pro Authoring & Universal Ingestion Paywall Entry */}
-            <button
-              type="button"
-              onClick={() =>
-                openUpgradeModal(
-                  'ZIM WYSIWYG Editor & Web/PDF-to-ZIM Ingestion Studio: author, edit, or ingest websites, PDFs, and documents into standalone or existing ZIM books with automatic license compliance.',
-                  { placement: 'zim_author_studio' }
-                )
-              }
-              className="flex items-center gap-gutter-md px-gutter-md py-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:border-primary text-left transition-colors"
-            >
-              <span className="material-symbols-outlined text-secondary text-[20px] shrink-0" aria-hidden="true">
-                draw
-              </span>
-              <div className="min-w-0">
-                <span className="block font-label text-label-md text-on-surface font-medium truncate">
-                  ZIM Editor &amp; Web/PDF Studio · Pro
-                </span>
-                <span className="block text-[12px] text-on-surface-variant truncate">
-                  WYSIWYG editing &amp; ingest web/PDF/docs into ZIM
-                </span>
-              </div>
-            </button>
-
-            {/* Creator Distribution & Monetization integrated into EnZIME Library */}
-            <button
-              type="button"
-              onClick={() =>
-                openUpgradeModal(
-                  'Publish cleanly-licensed de novo ZIM field guides directly into EnZIME Library and earn creator revenue share via RevenueCat.',
-                  { placement: 'zim_author_studio' }
-                )
-              }
-              className="flex items-center gap-gutter-md px-gutter-md py-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:border-primary text-left transition-colors"
-            >
-              <span className="material-symbols-outlined text-tertiary text-[20px] shrink-0" aria-hidden="true">
-                storefront
-              </span>
-              <div className="min-w-0">
-                <span className="block font-label text-label-md text-on-surface font-medium truncate">
-                  Publish &amp; Monetize in EnZIME Library
-                </span>
-                <span className="block text-[12px] text-on-surface-variant truncate">
-                  Distribute de novo guides directly inside EnZIME content
-                </span>
-              </div>
-            </button>
-
             {/* Hidden Self-Hosted User / Prepper Community Portal Link (visible only when VITE_ENABLE_COMMUNITY_PORTAL=true) */}
             {communityPortalEnabled && (
               <a
@@ -373,7 +323,7 @@ export const HomeView: React.FC = () => {
                     User &amp; Prepper Community
                   </span>
                   <span className="block text-[12px] text-on-surface-variant truncate">
-                    Self-hosted preparedness forum &amp; field packs
+                    The EnZIME forum
                   </span>
                 </div>
               </a>

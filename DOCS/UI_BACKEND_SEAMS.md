@@ -2,7 +2,7 @@
 
 Every place the EnZIME interface reaches outside itself, and the one standard connector each shell (Android, desktop, web, installed PWA) has to supply for it.
 
-Checked against the code on `master`, 2026-12-09. The connector contract in TypeScript is `src/platform/ports.ts`.
+Checked against the code on `master`, 2026-12-09 (second pass the same day, after the stand-in sweep). The connector contract in TypeScript is `src/platform/ports.ts`.
 
 ## The shape
 
@@ -75,8 +75,8 @@ The table says which.
 ### S3. Storage space
 
 - **Contract:** `StorageSpacePort.freeBytes`, `listLocations`, `setActiveLocation`.
-- **Web today:** `navigator.storage.estimate()`, which reports the browser's quota, not the device's free space.
-- **Direct calls:** `hooks/useDeviceFreeBytes.ts` (Home), `DynDonView.tsx` line 83, `WorkspaceViews.tsx` lines 1016 and 1889.
+- **Web today:** `navigator.storage.estimate()`, which reports the browser's quota, not the device's free space. The web build lists one place to keep books, "This device"; it invents no SD card or shared folder. Any further places come only from `listLocations()`.
+- **Direct calls:** `hooks/useDeviceFreeBytes.ts` (Home), `DynDonView.tsx` and two places in `WorkspaceViews.tsx` (search for `navigator.storage`).
 - **Native:** real free and total bytes per volume, and the list of volumes (internal, SD card, USB). `StorageLocation` in `src/types/enzime.ts` already has the kinds.
 - **Watch for:** DynDon keys its whole plan to this number. A wrong number produces a book that does not fit.
 
@@ -94,20 +94,20 @@ The table says which.
 | `GET /api/catalog/kiwix/dyndon-stream` | `url`, `targetBytes`, `mode`, `preview=1` | shrunken book stream |
 | `GET /api/catalog/download` | `source`, `id` or `url`, `depthPct`, `priorityDomains` | book bytes |
 
-- **Callers:** `EnzimeContext.downloadCatalogZim`; **direct calls** in `WorkspaceViews.tsx` (lines 1040, 1088, 1145) and `PreDownloadDynDonModal.tsx` (lines 171, 214).
+- **Callers:** `EnzimeContext.downloadCatalogZim`; **direct calls** in `WorkspaceViews.tsx` and `PreDownloadDynDonModal.tsx` (search for `/api/catalog`).
 - **Native:** these need a connection by nature, so a hosted server at an absolute address is acceptable. The download itself should be a native streamed write into S2 with progress events, so it survives the screen turning off.
 - **Watch for:** the server exists partly to get around browser cross-origin limits. A native HTTP client has no such limit and can talk to Kiwix directly.
 
 ### S5. File import
 
 - **Contract:** `FileImportPort.pickBookFile`, `pickImage`, `pickThemeFile`.
-- **Web today:** `<input type="file">`. **Direct calls:** `WorkspaceViews.tsx` line 712 (open a book), `ReaderView.tsx` line 1837 (photo for a note), `ThemeStudioView.tsx` line 1071 (theme file). Books go on to `importLocalZimFile(file)` in the context.
+- **Web today:** `<input type="file">`. **Direct calls:** `WorkspaceViews.tsx` (open a book), `ReaderView.tsx` (photo for a note), `ThemeStudioView.tsx` (theme file); search for `type="file"`. Books go on to `importLocalZimFile(file)` in the context.
 - **Native:** the system picker. On Android return a handle that can be read in ranges (S2), not a copy in memory.
 
 ### S6. File export
 
 - **Contract:** `FileExportPort.saveText`, `share`, `copyText`.
-- **Web today:** a temporary link with `URL.createObjectURL` for the notes backup (`exportWorkspaceNotesJson`, file name `mba-robin-annotations-<date>.annotations.json`) and theme export (`themes.ts` line 1529); `navigator.share` in Theme Studio; `navigator.clipboard` in Reader, Theme Studio and Preferences.
+- **Web today:** a temporary link with `URL.createObjectURL` for the notes backup (`exportWorkspaceNotesJson`, file name `mba-robin-annotations-<date>.annotations.json`) and theme export (`downloadThemeJsonFile` in `themes.ts`); `navigator.share` in Theme Studio; `navigator.clipboard` in Reader, Theme Studio and Preferences.
 - **Native:** save dialog and share sheet. A link-click download does nothing inside an Android WebView, so this seam is not optional.
 
 ### S7. Billing
@@ -123,26 +123,27 @@ The table says which.
 | `POST /api/billing/verify-lease` | check a lease signature |
 
 - **Context surface the screens use:** `entitlement`, `isProActive`, `canUseCapability`, `billingPackages`, `purchaseBillingPackage`, `restorePurchases`, `openUpgradeModal`, `launchNativePaywall`, `linkBillingAccountId`.
-- **Native (Android is the one that must work):** the RevenueCat Android SDK over Google Play Billing, using the same `appUserId` the workspace stores. Entitlement ids are `pro_lite` and `pro_plus_local_ai`; offering `default`; packages `$rc_annual`, `$rc_monthly`, `$rc_lifetime`. The paywall the person sees stays the app's own themed `UpgradeModal`; only `purchase` and `restore` cross the seam. `ShellPort.presentNativePaywall` exists for a store-hosted paywall if one is ever wanted.
+- **Native (Android is the one that must work):** the RevenueCat Android SDK over Google Play Billing, using the same `appUserId` the workspace stores. Entitlement ids are `pro_lite` and `pro_plus_local_ai`; offering `default`; packages `$rc_annual`, `$rc_monthly`, `$rc_lifetime`. On Android the person sees RevenueCat's hosted paywall through `ShellPort.presentNativePaywall`; the app's own themed `UpgradeModal` is what web and desktop show and what Android falls back to. The full regime, ids and remaining steps are in [`ENTITLEMENTS.md`](ENTITLEMENTS.md).
 - **Works with no signal:** a held lease must keep Pro features open offline. The lease is verified on the device against `leasePublicKeySpkiB64`.
-- **Remove before a real sale:** `activateProLiteSandbox`, `topUpHostedAiCreditsSandbox`, `toggleSimulateDay31Expired` and `PREVIEW_FALLBACK_PACKAGES` are stand-ins that grant access without payment.
+- **When buying is not set up:** `config()` reports no public key, `offerings()` returns no packages, and `purchase` and `restore` return `ok: false` with a plain sentence. Nothing grants access without a real entitlement; the practice-mode functions that used to do so are gone from the code.
 
 ### S8. Speech
 
 - **Contract:** `SpeechPort.voices`, `speak` (with a per-word callback), `pause`, `resume`, `stop`.
 - **Web today:** `src/lib/kokoroClient.ts` runs the Kokoro voice model in `src/workers/kokoroTts.worker.ts`; `hooks/useReadAloudKaraoke.ts` drives the moving word highlight in the Reader.
 - **Native:** the same worker runs in a WebView if the model files ship with the app. Android's own text-to-speech is the lighter choice; it must report word boundaries or the highlight cannot follow.
+- **Needs signal once, today:** the web build fetches the voice model from huggingface.co the first time Read aloud is used. A phone that has never been online cannot read aloud until the model is bundled with the app or supplied by the shell.
 
 ### S9. Capture
 
 - **Contract:** `CapturePort.startVoiceRecording`, `takePhoto`.
-- **Web today, direct call:** `ReaderView.tsx` lines 127 to 144, `getUserMedia({ audio: true })` and `MediaRecorder`. Photos come through S5.
+- **Web today, direct call:** `ReaderView.tsx` (search for `getUserMedia`), `getUserMedia({ audio: true })` and `MediaRecorder`. Photos come through S5.
 - **Native:** microphone and camera permissions declared in the manifest and requested at the moment of use.
 
 ### S10. Connectivity
 
 - **Contract:** `ConnectivityPort.isOnline`, `onChange`, `offlineReady`, `promptInstall`.
-- **Web today:** `hooks/usePWAInstall.ts` (`navigator.onLine`, `beforeinstallprompt`, standalone display mode); service worker checks in `AppShell.tsx` and `WorkspaceViews.tsx` line 2367 (which also reads the `caches` API to show what is stored).
+- **Web today:** `hooks/usePWAInstall.ts` (`navigator.onLine`, `beforeinstallprompt`, standalone display mode); service worker checks in `AppShell.tsx` and the Offline check screen in `WorkspaceViews.tsx` (which also reads the `caches` API to show what is stored).
 - **Native:** network state from the system. `offlineReady` is simply true: the app's files are in the package. `promptInstall` is null.
 - **Drives:** the offline line under the top bar and the "Ready offline" mark on Home.
 
@@ -177,3 +178,18 @@ Server-side variables are listed in `.env.example`.
 | S1 to S12 | Yes, `src/platform/ports.ts` | No: web code is still inline at the places listed | Not in this repository |
 
 The order that unblocks a phone release soonest: S12 (back, insets), S2 with range reads, S3, S5, S6, S7. The rest already work inside a WebView as they are.
+
+## Removed from the interface
+
+These were on screen with nothing real behind them, and are gone. No seam is owed for them until they are built.
+
+| Was | Why it went |
+| --- | --- |
+| Author and publish a book, creator revenue share | no publishing service exists |
+| Pro Lite granted by a practice button when billing was off | access without a purchase |
+| "Simulate day 31" switch, "Switch back to Free (Preview)" | test controls |
+| Hard-coded prices and "best value" labels | prices come from the store only |
+| 512 GiB shared folder and 1 TiB SD card in Where books are kept | made-up volumes |
+| A ready-made note, bookmark and reading history on first run | the person had not made them |
+| "Verified" badges and seals | the app states what it does and leaves it there |
+| Hosted-assistant credit packs | the assistant is switched off (`VITE_ENABLE_SYNTHESIS_CHATBOT`) |

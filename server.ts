@@ -121,7 +121,7 @@ const ENZIME_LIBRARY_PACKS: EnzimeCatalogPack[] = [
     title: 'EnZIME Pro-Prepper · Off-Grid Power, Solar & Radio',
     shortLabel: 'Power & Radio',
     language: 'en',
-    tier: 'pro_lite',
+    tier: 'free',
     publisher: 'EnZIME Curated Pack',
     description:
       'Field troubleshooting for LiFePO4 battery banks, MPPT solar charge controllers, and VHF/HF emergency radio antennas.',

@@ -47,7 +47,6 @@ export interface EntitlementState {
   provider: 'revenuecat_play' | 'revenuecat_web' | 'free';
   verifiedAtIso: string;
   graceExpiresAtIso: string;
-  simulateDay31Expired: boolean;
   richTasteTestLimit: number;
   productId?: string | null;
   entitlementId?: string | null;
