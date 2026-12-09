@@ -396,7 +396,7 @@ export const DynDonView: React.FC = () => {
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
           <span className="font-label text-label-sm text-secondary uppercase">
-            DynDon · Storage-Keyed Dynamic Downscaling
+            Storage
           </span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
             Fit your library to your storage
@@ -440,7 +440,7 @@ export const DynDonView: React.FC = () => {
                 : 'Custom target storage budget'}
             </h2>
             <p className="text-body-sm text-on-surface-variant max-w-2xl">
-              Full English Wikipedia with images needs ~115 GiB; text-only needs ~55 GiB. DynDon
+              Full English Wikipedia with images needs ~115 GiB; text-only needs ~55 GiB. This
               leaves a safety reserve free so your phone, tablet, or SD card never runs out of room.
             </p>
           </div>
@@ -782,7 +782,7 @@ export const DynDonView: React.FC = () => {
                 2. Distribution Mode
               </span>
               <h2 className="font-title text-title-md text-on-surface">
-                How should DynDon distribute your available storage?
+                How should the space be shared between your books?
               </h2>
             </div>
 

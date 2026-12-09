@@ -28,7 +28,7 @@ const BREADCRUMBS: Record<RouteId, BreadcrumbItem[]> = {
     { label: 'Notes' },
   ],
   K01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Get Books' }],
-  D01: [{ label: 'EnZIME', route: 'X01' }, { label: 'DynDon Planner' }],
+  D01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Fit to storage' }],
   O01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Research' }],
   T01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Theme Studio' }],
   S01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Account & Preferences' }],
@@ -47,12 +47,12 @@ const BREADCRUMBS: Record<RouteId, BreadcrumbItem[]> = {
   R02: [{ label: 'EnZIME', route: 'X01' }, { label: 'Get Books' }],
   D07: [
     { label: 'EnZIME', route: 'X01' },
-    { label: 'DynDon Planner', route: 'D01' },
+    { label: 'Fit to storage', route: 'D01' },
     { label: 'Storage Locations' },
   ],
   D08: [
     { label: 'EnZIME', route: 'X01' },
-    { label: 'DynDon Planner', route: 'D01' },
+    { label: 'Fit to storage', route: 'D01' },
     { label: 'Create Custom Excerpt' },
   ],
   X02: [{ label: 'EnZIME', route: 'X01' }, { label: 'Offline Check' }],
@@ -144,12 +144,19 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   ];
 
   const toolsNav: Array<{ id: RouteId; label: string; icon: string; active: boolean }> = [
-    { id: 'R02', label: 'Get Books', icon: 'cloud_download', active: isBrowseActive },
-    { id: 'D01', label: 'DynDon', icon: 'tune', active: isDynDonActive },
+    { id: 'R02', label: 'Get offline books', icon: 'cloud_download', active: isBrowseActive },
+    { id: 'D01', label: 'Fit to storage', icon: 'sd_storage', active: isDynDonActive },
     { id: 'T01', label: 'Themes', icon: 'palette', active: route === 'T01' },
     ...(chatbotEnabled
       ? [{ id: 'O01' as RouteId, label: 'Research', icon: 'travel_explore', active: route === 'O01' }]
       : []),
+  ];
+
+  const mobileTabs: Array<{ route: RouteId; label: string; icon: string; active: boolean }> = [
+    { route: 'X01', label: 'Home', icon: 'home', active: route === 'X01' || route === 'X02' },
+    { route: 'R01', label: 'Library', icon: 'local_library', active: isLibraryActive || isBrowseActive },
+    { route: 'R05', label: 'Read', icon: 'menu_book', active: route === 'R05' },
+    { route: 'D01', label: 'Storage', icon: 'sd_storage', active: isDynDonActive },
   ];
 
   const systemNav: Array<{ id: RouteId; label: string; icon: string; active: boolean }> = [
@@ -475,14 +482,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 onClick={() => toggleBookmark(activeArticleId)}
                 aria-label="Bookmark article"
                 aria-pressed={isBookmarked}
-                className={`inline-flex items-center justify-center w-[40px] h-[40px] rounded border transition-colors ${
+                className={`inline-flex items-center justify-center w-[44px] h-[44px] rounded border transition-colors ${
                   isBookmarked
                     ? 'bg-secondary-container text-primary border-primary'
                     : 'bg-surface-container text-on-surface-variant border-outline-variant'
                 }`}
               >
                 <span
-                  className={`material-symbols-outlined text-[18px] ${
+                  className={`material-symbols-outlined text-[20px] ${
                     isBookmarked ? 'material-symbols-filled' : ''
                   }`}
                   aria-hidden="true"
@@ -495,9 +502,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 type="button"
                 onClick={() => navigate('R04')}
                 aria-label="Search library"
-                className="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-container text-on-surface-variant border border-outline-variant"
+                className="inline-flex items-center justify-center w-[44px] h-[44px] rounded bg-surface-container text-on-surface-variant border border-outline-variant"
               >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                   search
                 </span>
               </button>
@@ -507,98 +514,64 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-surface-container text-on-surface-variant border border-outline-variant"
+              className="inline-flex items-center justify-center w-[44px] h-[44px] rounded bg-surface-container text-on-surface-variant border border-outline-variant"
             >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 menu
               </span>
             </button>
           </div>
         </header>
 
+        {/* Shown only when the device has no connection. Everything in the app keeps working. */}
+        {!isOnline && (
+          <div
+            role="status"
+            className="bg-surface-container-high border-b border-outline-variant px-gutter-md py-2 text-on-surface"
+          >
+            <p className="font-label text-label-md font-semibold">
+              No Signal. No wazzzzaaaaaaaaaa. No slackware. No basic camp.
+            </p>
+            <p className="font-body text-body-sm text-on-surface-variant">Everything here still works.</p>
+          </div>
+        )}
+
         {/* Scrollable Content */}
-        <main className="flex-1 w-full pb-[88px] lg:pb-section">{children}</main>
+        <main className="flex-1 w-full pb-[96px] lg:pb-section">{children}</main>
 
         {/* Mobile Bottom App Tabs */}
         <nav
-          aria-label="Mobile tabs"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-20 h-[64px] bg-surface-container-low border-t border-outline-variant grid grid-cols-4"
+          aria-label="Main sections"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-surface-container-low border-t border-outline-variant grid grid-cols-4 px-1 pt-1.5"
+          style={{ paddingBottom: 'max(6px, env(safe-area-inset-bottom))' }}
         >
-          <button
-            type="button"
-            onClick={() => navigate('X01')}
-            className={`flex flex-col items-center justify-center gap-gutter-xs ${
-              route === 'X01' ? 'text-primary' : 'text-on-surface-variant'
-            }`}
-            aria-current={route === 'X01' ? 'page' : undefined}
-          >
-            <span
-              className={`material-symbols-outlined text-[20px] ${
-                route === 'X01' ? 'material-symbols-filled' : ''
+          {mobileTabs.map((tab) => (
+            <button
+              key={tab.label}
+              type="button"
+              onClick={() => navigate(tab.route)}
+              aria-current={tab.active ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center gap-0.5 min-h-[56px] ${
+                tab.active ? 'text-on-surface font-semibold' : 'text-on-surface-variant'
               }`}
-              aria-hidden="true"
             >
-              home
-            </span>
-            <span className="font-label text-label-sm">Home</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('R01')}
-            className={`flex flex-col items-center justify-center gap-gutter-xs ${
-              isLibraryActive || isBrowseActive ? 'text-primary' : 'text-on-surface-variant'
-            }`}
-            aria-current={isLibraryActive ? 'page' : undefined}
-          >
-            <span
-              className={`material-symbols-outlined text-[20px] ${
-                isLibraryActive || isBrowseActive ? 'material-symbols-filled' : ''
-              }`}
-              aria-hidden="true"
-            >
-              local_library
-            </span>
-            <span className="font-label text-label-sm">Library</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('R05')}
-            className={`flex flex-col items-center justify-center gap-gutter-xs ${
-              route === 'R05' ? 'text-primary' : 'text-on-surface-variant'
-            }`}
-            aria-current={route === 'R05' ? 'page' : undefined}
-          >
-            <span
-              className={`material-symbols-outlined text-[20px] ${
-                route === 'R05' ? 'material-symbols-filled' : ''
-              }`}
-              aria-hidden="true"
-            >
-              menu_book
-            </span>
-            <span className="font-label text-label-sm">Reader</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('D01')}
-            className={`flex flex-col items-center justify-center gap-gutter-xs ${
-              isDynDonActive ? 'text-primary' : 'text-on-surface-variant'
-            }`}
-            aria-current={isDynDonActive ? 'page' : undefined}
-          >
-            <span
-              className={`material-symbols-outlined text-[20px] ${
-                isDynDonActive ? 'material-symbols-filled' : ''
-              }`}
-              aria-hidden="true"
-            >
-              tune
-            </span>
-            <span className="font-label text-label-sm">DynDon</span>
-          </button>
+              <span
+                className={`inline-flex items-center justify-center w-[56px] h-[30px] rounded-full transition-colors ${
+                  tab.active ? 'bg-primary text-on-primary' : ''
+                }`}
+              >
+                <span
+                  className={`material-symbols-outlined text-[22px] ${
+                    tab.active ? 'material-symbols-filled' : ''
+                  }`}
+                  aria-hidden="true"
+                >
+                  {tab.icon}
+                </span>
+              </span>
+              <span className="font-label text-[12px] leading-4">{tab.label}</span>
+            </button>
+          ))}
         </nav>
       </div>
 
@@ -639,7 +612,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     ['R02', 'Get Books', 'cloud_download'],
                     ['R05', 'Reader', 'menu_book'],
                     ['R06', 'Notes & Highlights', 'edit_note'],
-                    ['D01', 'DynDon Storage Planner', 'tune'],
+                    ['D01', 'Fit to storage', 'tune'],
                     ['T01', 'Theme Studio', 'palette'],
                     ['R04', 'Search All Books', 'search'],
                     ['R08', 'Bookmarks & History', 'bookmarks'],
@@ -724,7 +697,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-[76px] lg:bottom-gutter-xl right-gutter-lg z-40 max-w-sm bg-surface-container-high border border-primary rounded-md px-gutter-lg py-gutter-md shadow-lg flex items-center gap-gutter-sm"
+          className="fixed bottom-[92px] lg:bottom-gutter-xl left-gutter-md right-gutter-md lg:left-auto lg:right-gutter-lg z-40 lg:max-w-sm bg-surface-container-high border border-primary rounded-md px-gutter-lg py-gutter-md shadow-lg flex items-center gap-gutter-sm"
         >
           <span className="material-symbols-outlined text-primary text-[18px] shrink-0" aria-hidden="true">
             check_circle

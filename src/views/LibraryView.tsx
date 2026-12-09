@@ -193,7 +193,7 @@ export const LibraryView: React.FC = () => {
               <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums">
                 {librarySelectedZims.length === 0
                   ? 'Select 1+ ZIMs to resize, filter by domain/topic, or stitch'
-                  : `${librarySelectedZims.length} selected (${formatBytes(selectedTotalBytes)}) · ready for DynDon`}
+                  : `${librarySelectedZims.length} selected (${formatBytes(selectedTotalBytes)}) · ready to fit`}
               </span>
             </div>
             <button
@@ -208,7 +208,7 @@ export const LibraryView: React.FC = () => {
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 tune
               </span>
-              <span className="font-label text-label-md whitespace-nowrap">Open in DynDon</span>
+              <span className="font-label text-label-md whitespace-nowrap">Fit to storage</span>
             </button>
           </div>
 
@@ -358,7 +358,7 @@ export const LibraryView: React.FC = () => {
                                 <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">
                                   tune
                                 </span>
-                                <span>Resize / prune topics (DynDon)</span>
+                                <span>Resize or trim topics</span>
                               </button>
                               <button
                                 type="button"
@@ -444,7 +444,7 @@ export const LibraryView: React.FC = () => {
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 tune
               </span>
-              <span className="font-label text-label-lg font-semibold">Open DynDon Planner</span>
+              <span className="font-label text-label-lg font-semibold">Fit to storage</span>
             </button>
           </section>
 
