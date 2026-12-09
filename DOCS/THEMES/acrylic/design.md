@@ -44,7 +44,7 @@ Clear layered glass with a fine grain, in the Fluent manner.
 | Label on primary | `#0B101B` | 10.6:1 on primary |
 | Secondary accent | `#A5B4FC` | 8.8:1 on page |
 | Tertiary accent (cautions) | `#FBBF24` | 10.6:1 on page |
-| Outline | `#8498B8` |  |
+| Outline | `#90a2bf` |  |
 | Outline, quiet | `#334869` |  |
 
 ## Colour, light
@@ -58,11 +58,11 @@ Clear layered glass with a fine grain, in the Fluent manner.
 | Surface, high | `#D8E5F5` |  |
 | Text | `#0F1B2D` | 13.7:1 on page |
 | Secondary text | `#3B4E6B` | 6.7:1 on page, 6.6:1 on high surface |
-| Primary (actions) | `#0067C0` | 4.5:1 as text on page |
-| Label on primary | `#FFFFFF` | 5.7:1 on primary |
+| Primary (actions) | `#0062b6` | 4.9:1 as text on page |
+| Label on primary | `#FFFFFF` | 6.1:1 on primary |
 | Secondary accent | `#485aca` | 4.6:1 on page |
 | Tertiary accent (cautions) | `#a24b08` | 4.7:1 on page |
-| Outline | `#607494` |  |
+| Outline | `#52637e` |  |
 | Outline, quiet | `#B7C8DF` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.

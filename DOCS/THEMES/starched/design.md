@@ -45,8 +45,8 @@ A pressed shirt. Navy and ivory, a formal serif, wide margins. For people who wa
 | Primary (actions) | `#C9B37E` | 8.5:1 as text on page |
 | Label on primary | `#1A1405` | 8.9:1 on primary |
 | Secondary accent | `#F3EEE3` | 15.1:1 on page |
-| Tertiary accent (cautions) | `#E08A98` | 6.9:1 on page |
-| Outline | `#8591A6` |  |
+| Tertiary accent (cautions) | `#e2909d` | 7.3:1 on page |
+| Outline | `#9ca7b7` |  |
 | Outline, quiet | `#3A4A62` |  |
 
 ## Colour, light
@@ -63,8 +63,8 @@ A pressed shirt. Navy and ivory, a formal serif, wide margins. For people who wa
 | Primary (actions) | `#14213A` | 15.1:1 as text on page |
 | Label on primary | `#FFFFFF` | 16.1:1 on primary |
 | Secondary accent | `#7A1F2B` | 9.6:1 on page |
-| Tertiary accent (cautions) | `#7c621c` | 5.5:1 on page |
-| Outline | `#6B7388` |  |
+| Tertiary accent (cautions) | `#705919` | 6.3:1 on page |
+| Outline | `#575e6f` |  |
 | Outline, quiet | `#C9C2B2` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.

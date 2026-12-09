@@ -40,11 +40,11 @@ Winter by the hearth. Evergreen, berry and warm light.
 | Surface, high | `#1F4234` |  |
 | Text | `#F7F4EA` | 16.1:1 on page |
 | Secondary text | `#C5D4CA` | 11.5:1 on page, 7.2:1 on high surface |
-| Primary (actions) | `#ed717a` | 6.1:1 as text on page |
-| Label on primary | `#000000` | 7.2:1 on primary |
+| Primary (actions) | `#f18c94` | 7.5:1 as text on page |
+| Label on primary | `#000000` | 8.9:1 on primary |
 | Secondary accent | `#F2C14E` | 10.6:1 on page |
 | Tertiary accent (cautions) | `#F7B267` | 9.7:1 on page |
-| Outline | `#8EA89A` |  |
+| Outline | `#94ac9f` |  |
 | Outline, quiet | `#2A4E3F` |  |
 
 ## Colour, light
@@ -61,8 +61,8 @@ Winter by the hearth. Evergreen, berry and warm light.
 | Primary (actions) | `#B91C1C` | 5.9:1 as text on page |
 | Label on primary | `#FFFFFF` | 6.5:1 on primary |
 | Secondary accent | `#14532D` | 8.3:1 on page |
-| Tertiary accent (cautions) | `#925e00` | 5.0:1 on page |
-| Outline | `#5C7466` |  |
+| Tertiary accent (cautions) | `#835500` | 5.8:1 on page |
+| Outline | `#4e6357` |  |
 | Outline, quiet | `#BFD0C4` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.

@@ -44,7 +44,7 @@ Soft and pillowy. Controls extruded from the surface they sit on.
 | Label on primary | `#0B101B` | 7.5:1 on primary |
 | Secondary accent | `#A5B4FC` | 7.5:1 on page |
 | Tertiary accent (cautions) | `#FDBA74` | 8.9:1 on page |
-| Outline | `#8895AE` |  |
+| Outline | `#8e9ab2` |  |
 | Outline, quiet | `#333B4D` |  |
 
 ## Colour, light
@@ -58,11 +58,11 @@ Soft and pillowy. Controls extruded from the surface they sit on.
 | Surface, high | `#ECF0F6` |  |
 | Text | `#1E293B` | 11.9:1 on page |
 | Secondary text | `#475569` | 6.2:1 on page, 6.6:1 on high surface |
-| Primary (actions) | `#235edf` | 4.6:1 as text on page |
-| Label on primary | `#FFFFFF` | 5.6:1 on primary |
+| Primary (actions) | `#2159d4` | 5.0:1 as text on page |
+| Label on primary | `#FFFFFF` | 6.1:1 on primary |
 | Secondary accent | `#4F46E5` | 5.1:1 on page |
-| Tertiary accent (cautions) | `#b83e0b` | 4.6:1 on page |
-| Outline | `#64748B` |  |
+| Tertiary accent (cautions) | `#af3b0a` | 4.9:1 on page |
+| Outline | `#566377` |  |
 | Outline, quiet | `#CBD5E1` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.

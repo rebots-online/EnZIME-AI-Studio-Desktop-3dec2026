@@ -44,7 +44,7 @@ Harvest embers. Rust, amber and bark.
 | Label on primary | `#241200` | 8.4:1 on primary |
 | Secondary accent | `#FB923C` | 8.1:1 on page |
 | Tertiary accent (cautions) | `#F87171` | 6.6:1 on page |
-| Outline | `#A58B76` |  |
+| Outline | `#ae9784` |  |
 | Outline, quiet | `#4E382B` |  |
 
 ## Colour, light
@@ -58,11 +58,11 @@ Harvest embers. Rust, amber and bark.
 | Surface, high | `#DFC7AC` |  |
 | Text | `#26170E` | 15.6:1 on page |
 | Secondary text | `#5C4030` | 8.5:1 on page, 5.8:1 on high surface |
-| Primary (actions) | `#994708` | 5.8:1 as text on page |
-| Label on primary | `#FFFFFF` | 6.4:1 on primary |
-| Secondary accent | `#9A3412` | 6.6:1 on page |
+| Primary (actions) | `#8b4007` | 6.7:1 as text on page |
+| Label on primary | `#FFFFFF` | 7.4:1 on primary |
+| Secondary accent | `#923111` | 7.1:1 on page |
 | Tertiary accent (cautions) | `#991B1B` | 7.5:1 on page |
-| Outline | `#856754` |  |
+| Outline | `#664f41` |  |
 | Outline, quiet | `#D4BFA8` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.

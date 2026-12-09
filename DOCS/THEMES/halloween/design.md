@@ -58,11 +58,11 @@ October lantern light. Pumpkin on deep violet-black.
 | Surface, high | `#E0D2DC` |  |
 | Text | `#1F1129` | 16.6:1 on page |
 | Secondary text | `#4D385C` | 9.5:1 on page, 7.1:1 on high surface |
-| Primary (actions) | `#af3b0b` | 5.6:1 as text on page |
-| Label on primary | `#FFFFFF` | 6.1:1 on primary |
+| Primary (actions) | `#a6380a` | 6.1:1 as text on page |
+| Label on primary | `#FFFFFF` | 6.6:1 on primary |
 | Secondary accent | `#6B21A8` | 8.1:1 on page |
 | Tertiary accent (cautions) | `#3F6212` | 6.5:1 on page |
-| Outline | `#735E82` |  |
+| Outline | `#685576` |  |
 | Outline, quiet | `#CFC0D9` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.

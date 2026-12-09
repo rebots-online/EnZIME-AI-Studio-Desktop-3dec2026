@@ -45,8 +45,8 @@ A drafting table. Blueprint grid behind everything, ruled outlines, measured spa
 | Primary (actions) | `#FFC857` | 9.2:1 as text on page |
 | Label on primary | `#2A1A00` | 11.0:1 on primary |
 | Secondary accent | `#EAF2FF` | 12.6:1 on page |
-| Tertiary accent (cautions) | `#FF8A70` | 6.1:1 on page |
-| Outline | `#7FA6DC` |  |
+| Tertiary accent (cautions) | `#ffa18d` | 7.2:1 on page |
+| Outline | `#9dbbe5` |  |
 | Outline, quiet | `#2C548A` |  |
 
 ## Colour, light
@@ -62,7 +62,7 @@ A drafting table. Blueprint grid behind everything, ruled outlines, measured spa
 | Secondary text | `#4B5A78` | 6.6:1 on page, 5.1:1 on high surface |
 | Primary (actions) | `#14213D` | 15.3:1 as text on page |
 | Label on primary | `#FFFFFF` | 16.0:1 on primary |
-| Secondary accent | `#b83e0b` | 5.4:1 on page |
+| Secondary accent | `#a6380a` | 6.3:1 on page |
 | Tertiary accent (cautions) | `#1D4ED8` | 6.4:1 on page |
 | Outline | `#4B5A78` |  |
 | Outline, quiet | `#C9CCD6` |  |

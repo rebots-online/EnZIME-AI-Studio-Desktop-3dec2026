@@ -44,7 +44,7 @@ Buttons you can feel. Bevels, stitched edges, inset wells. A piece of kit with r
 | Label on primary | `#0B101B` | 9.3:1 on primary |
 | Secondary accent | `#D4A879` | 7.9:1 on page |
 | Tertiary accent (cautions) | `#F09A63` | 7.8:1 on page |
-| Outline | `#9A8F82` |  |
+| Outline | `#a9a094` |  |
 | Outline, quiet | `#4A4239` |  |
 
 ## Colour, light
@@ -58,11 +58,11 @@ Buttons you can feel. Bevels, stitched edges, inset wells. A piece of kit with r
 | Surface, high | `#CFC6B6` |  |
 | Text | `#231F1A` | 11.2:1 on page |
 | Secondary text | `#534A3F` | 6.0:1 on page, 5.1:1 on high surface |
-| Primary (actions) | `#1E5B70` | 5.2:1 as text on page |
-| Label on primary | `#FFFFFF` | 7.5:1 on primary |
+| Primary (actions) | `#1d566a` | 5.6:1 as text on page |
+| Label on primary | `#FFFFFF` | 8.1:1 on primary |
 | Secondary accent | `#6D4C2F` | 5.3:1 on page |
-| Tertiary accent (cautions) | `#8e4416` | 4.8:1 on page |
-| Outline | `#73685B` |  |
+| Tertiary accent (cautions) | `#803d14` | 5.5:1 on page |
+| Outline | `#584f45` |  |
 | Outline, quiet | `#B7AC9A` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.

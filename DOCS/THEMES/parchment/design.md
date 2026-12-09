@@ -46,7 +46,7 @@ Old paper. Warm grain, ink-coloured rules, an editorial serif. For hours of read
 | Label on primary | `#0B101B` | 7.1:1 on primary |
 | Secondary accent | `#7FB3C4` | 7.8:1 on page |
 | Tertiary accent (cautions) | `#E6B85C` | 9.7:1 on page |
-| Outline | `#9C8A72` |  |
+| Outline | `#a69680` |  |
 | Outline, quiet | `#4A3C2E` |  |
 
 ## Colour, light
@@ -63,8 +63,8 @@ Old paper. Warm grain, ink-coloured rules, an editorial serif. For hours of read
 | Primary (actions) | `#8C2D19` | 6.9:1 as text on page |
 | Label on primary | `#FFF8EC` | 7.9:1 on primary |
 | Secondary accent | `#2B4C59` | 7.6:1 on page |
-| Tertiary accent (cautions) | `#7c5000` | 5.8:1 on page |
-| Outline | `#7A6751` |  |
+| Tertiary accent (cautions) | `#714800` | 6.6:1 on page |
+| Outline | `#5f4f3e` |  |
 | Outline, quiet | `#C7B28E` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.

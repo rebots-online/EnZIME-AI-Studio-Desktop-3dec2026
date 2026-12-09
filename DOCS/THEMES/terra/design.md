@@ -45,8 +45,8 @@ A field guide that has been outdoors. Clay, moss and sand, warm paper surfaces, 
 | Primary (actions) | `#E8894A` | 6.9:1 as text on page |
 | Label on primary | `#2A1203` | 6.8:1 on primary |
 | Secondary accent | `#A8C66C` | 9.3:1 on page |
-| Tertiary accent (cautions) | `#e27162` | 5.8:1 on page |
-| Outline | `#9A866F` |  |
+| Tertiary accent (cautions) | `#e6867a` | 6.9:1 on page |
+| Outline | `#ad9d8a` |  |
 | Outline, quiet | `#4A3B2E` |  |
 
 ## Colour, light
@@ -60,11 +60,11 @@ A field guide that has been outdoors. Clay, moss and sand, warm paper surfaces, 
 | Surface, high | `#DACBB5` |  |
 | Text | `#2B1D12` | 14.3:1 on page |
 | Secondary text | `#655243` | 6.5:1 on page, 4.6:1 on high surface |
-| Primary (actions) | `#9A3F10` | 5.9:1 as text on page |
-| Label on primary | `#FFFFFF` | 6.8:1 on primary |
-| Secondary accent | `#50681a` | 5.5:1 on page |
+| Primary (actions) | `#923c0f` | 6.4:1 as text on page |
+| Label on primary | `#FFFFFF` | 7.3:1 on primary |
+| Secondary accent | `#495e18` | 6.3:1 on page |
 | Tertiary accent (cautions) | `#A3200F` | 6.6:1 on page |
-| Outline | `#7D6A58` |  |
+| Outline | `#605144` |  |
 | Outline, quiet | `#D9C7B0` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.

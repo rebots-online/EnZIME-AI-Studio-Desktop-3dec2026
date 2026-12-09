@@ -45,7 +45,7 @@ Magazine type in motion. Big display headings, spring hovers, accent sweeps.
 | Label on primary | `#000000` | 6.3:1 on primary |
 | Secondary accent | `#38BDF8` | 9.3:1 on page |
 | Tertiary accent (cautions) | `#FACC15` | 13.0:1 on page |
-| Outline | `#848499` |  |
+| Outline | `#8a8a9e` |  |
 | Outline, quiet | `#2B2B3A` |  |
 
 ## Colour, light
@@ -59,10 +59,10 @@ Magazine type in motion. Big display headings, spring hovers, accent sweeps.
 | Surface, high | `#DADAD2` |  |
 | Text | `#09090B` | 18.5:1 on page |
 | Secondary text | `#3F3F46` | 9.7:1 on page, 7.4:1 on high surface |
-| Primary (actions) | `#b93200` | 5.6:1 as text on page |
-| Label on primary | `#FFFFFF` | 6.0:1 on primary |
-| Secondary accent | `#0369A1` | 5.5:1 on page |
-| Tertiary accent (cautions) | `#915806` | 5.4:1 on page |
+| Primary (actions) | `#b13000` | 5.9:1 as text on page |
+| Label on primary | `#FFFFFF` | 6.4:1 on primary |
+| Secondary accent | `#036499` | 6.0:1 on page |
+| Tertiary accent (cautions) | `#834f06` | 6.3:1 on page |
 | Outline | `#52525B` |  |
 | Outline, quiet | `#D4D4D8` |  |
 

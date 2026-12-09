@@ -41,8 +41,8 @@ Hard edges. Zero radius, thick ink borders, offset block shadows. Loud and hones
 | Surface, high | `#2E2E2E` |  |
 | Text | `#F5F2EB` | 16.9:1 on page |
 | Secondary text | `#D1CEC7` | 12.0:1 on page, 8.6:1 on high surface |
-| Primary (actions) | `#FF5722` | 6.0:1 as text on page |
-| Label on primary | `#0B101B` | 6.0:1 on primary |
+| Primary (actions) | `#ff6838` | 6.6:1 as text on page |
+| Label on primary | `#0B101B` | 6.6:1 on primary |
 | Secondary accent | `#60A5FA` | 7.4:1 on page |
 | Tertiary accent (cautions) | `#FFDE59` | 14.2:1 on page |
 | Outline | `#BDB9B0` |  |
@@ -59,10 +59,10 @@ Hard edges. Zero radius, thick ink borders, offset block shadows. Loud and hones
 | Surface, high | `#FFDE59` |  |
 | Text | `#0A0A0A` | 17.6:1 on page |
 | Secondary text | `#2B2B2B` | 12.6:1 on page, 10.7:1 on high surface |
-| Primary (actions) | `#c53000` | 4.9:1 as text on page |
-| Label on primary | `#FFFFFF` | 5.5:1 on primary |
+| Primary (actions) | `#bb2e00` | 5.3:1 as text on page |
+| Label on primary | `#FFFFFF` | 6.0:1 on primary |
 | Secondary accent | `#0047FF` | 5.6:1 on page |
-| Tertiary accent (cautions) | `#ab4f09` | 4.8:1 on page |
+| Tertiary accent (cautions) | `#9a4708` | 5.7:1 on page |
 | Outline | `#171717` |  |
 | Outline, quiet | `#0A0A0A` |  |
 

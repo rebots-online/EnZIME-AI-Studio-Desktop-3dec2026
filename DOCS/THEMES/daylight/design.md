@@ -44,7 +44,7 @@ Bright and plain, for a sunlit table or a cheap panel outdoors.
 | Label on primary | `#0B101B` | 15.2:1 on primary |
 | Secondary accent | `#BCC3FF` | 11.0:1 on page |
 | Tertiary accent (cautions) | `#FFC47C` | 11.9:1 on page |
-| Outline | `#858CA8` |  |
+| Outline | `#8b92ac` |  |
 | Outline, quiet | `#28304D` |  |
 
 ## Colour, light
@@ -58,11 +58,11 @@ Bright and plain, for a sunlit table or a cheap panel outdoors.
 | Surface, high | `#DCE4EE` |  |
 | Text | `#0F172A` | 17.1:1 on page |
 | Secondary text | `#334155` | 9.9:1 on page, 8.1:1 on high surface |
-| Primary (actions) | `#0F766E` | 5.2:1 as text on page |
-| Label on primary | `#FFFFFF` | 5.5:1 on primary |
+| Primary (actions) | `#0e7069` | 5.7:1 as text on page |
+| Label on primary | `#FFFFFF` | 5.9:1 on primary |
 | Secondary accent | `#3730A3` | 9.5:1 on page |
-| Tertiary accent (cautions) | `#ab4f09` | 5.2:1 on page |
-| Outline | `#64748B` |  |
+| Tertiary accent (cautions) | `#a24b09` | 5.7:1 on page |
+| Outline | `#566477` |  |
 | Outline, quiet | `#CBD5E1` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.

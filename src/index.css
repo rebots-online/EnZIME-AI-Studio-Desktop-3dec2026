@@ -733,3 +733,12 @@ input[type="range"]::-moz-range-thumb {
     min-height: 22px;
   }
 }
+
+/* The phone tab bar stays readable in see-through materials: frosted, but dense enough that
+   page text passing underneath never collides with the tab labels. */
+html .enz-tabbar.enz-tabbar {
+  background-color: color-mix(in srgb, var(--color-background) 90%, transparent);
+  background-image: none;
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+}

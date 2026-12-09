@@ -44,7 +44,7 @@ Spring meadow. Fresh greens and soft pastels.
 | Label on primary | `#0B101B` | 10.3:1 on primary |
 | Secondary accent | `#86EFAC` | 12.9:1 on page |
 | Tertiary accent (cautions) | `#F9A8D4` | 10.0:1 on page |
-| Outline | `#9C8EB3` |  |
+| Outline | `#a194b7` |  |
 | Outline, quiet | `#44385C` |  |
 
 ## Colour, light
@@ -60,9 +60,9 @@ Spring meadow. Fresh greens and soft pastels.
 | Secondary text | `#4B5563` | 7.1:1 on page, 6.8:1 on high surface |
 | Primary (actions) | `#7C3AED` | 5.3:1 as text on page |
 | Label on primary | `#FFFFFF` | 5.7:1 on primary |
-| Secondary accent | `#15803D` | 4.7:1 on page |
+| Secondary accent | `#147a3a` | 5.1:1 on page |
 | Tertiary accent (cautions) | `#BE185D` | 5.6:1 on page |
-| Outline | `#6B7280` |  |
+| Outline | `#666c7a` |  |
 | Outline, quiet | `#D9D2E9` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.

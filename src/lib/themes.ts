@@ -906,31 +906,41 @@ function nudgeToContrast(fgHex: string, bgHex: string, minRatio: number): string
   return towards;
 }
 
+/** Moves a fill colour away from the words drawn on it until they read. The words keep their colour. */
+function nudgeFillToContrast(fillHex: string, wordsHex: string, minRatio: number): string {
+  if (computeContrastRatio(wordsHex, fillHex) >= minRatio) return fillHex;
+  const towards = relativeLuminance(wordsHex) > relativeLuminance(fillHex) ? '#000000' : '#FFFFFF';
+  for (let step = 1; step <= 20; step += 1) {
+    const candidate = mixHex(fillHex, towards, step * 0.05);
+    if (computeContrastRatio(wordsHex, candidate) >= minRatio) return candidate;
+  }
+  return towards;
+}
+
 /**
  * Returns the same palette with any text colour that falls below the floor moved just far enough
  * to be readable. Palettes that already pass come back unchanged, so a theme keeps its character.
  */
 export function ensureReadableColors(colors: ThemeColors): ThemeColors {
   const text = nudgeToContrast(colors.text, colors.background, BODY_TEXT_MIN_CONTRAST);
-  const mutedOnPage = nudgeToContrast(colors.textMuted, colors.background, LABEL_MIN_CONTRAST);
-  const textMuted = nudgeToContrast(
-    nudgeToContrast(mutedOnPage, colors.surface, LABEL_MIN_CONTRAST),
-    colors.surfaceHigh,
-    LABEL_MIN_CONTRAST
-  );
-  // Accent colours double as link and icon colours, so they must be readable on the page as well.
-  const accent = (hex: string) =>
-    nudgeToContrast(nudgeToContrast(hex, colors.background, LABEL_MIN_CONTRAST), colors.surface, LABEL_MIN_CONTRAST);
-  const primary = accent(colors.primary);
-  const secondary = accent(colors.secondary);
-  const tertiary = accent(colors.tertiary);
+  // Every layer a label can sit on. A colour used for words has to read on all of them.
+  const layers = [colors.background, colors.surfaceLowest, colors.surfaceLow, colors.surface, colors.surfaceHigh];
+  const readableOnLayers = (hex: string) =>
+    layers.reduce((current, layer) => nudgeToContrast(current, layer, LABEL_MIN_CONTRAST), hex);
+  const textMuted = readableOnLayers(colors.textMuted);
+  // The outline colour is also used for small captions and units, so it gets the same floor.
+  const outline = readableOnLayers(colors.outline);
+  // Accent colours double as link and icon colours.
+  const primary = readableOnLayers(colors.primary);
+  const secondary = readableOnLayers(colors.secondary);
+  const tertiary = readableOnLayers(colors.tertiary);
   const onPrimary =
     computeContrastRatio(colors.onPrimary, primary) >= LABEL_MIN_CONTRAST
       ? colors.onPrimary
       : computeContrastRatio('#FFFFFF', primary) >= computeContrastRatio('#000000', primary)
       ? '#FFFFFF'
       : '#000000';
-  const next: ThemeColors = { ...colors, text, textMuted, primary, secondary, tertiary, onPrimary };
+  const next: ThemeColors = { ...colors, text, textMuted, outline, primary, secondary, tertiary, onPrimary };
   const unchanged = (Object.keys(next) as Array<keyof ThemeColors>).every((key) => next[key] === colors[key]);
   return unchanged ? colors : next;
 }
@@ -1386,24 +1396,41 @@ export function applyThemeToDocument(
   }
 
   // Primary & derived containers
-  const primaryContainer = isDark ? mixHex(c.primary, c.background, 0.14) : c.primary;
-  const onPrimaryContainer = pickReadableOnColor(primaryContainer);
-  const secondaryContainer = isDark
-    ? mixHex(c.secondary, c.background, 0.78)
-    : mixHex(c.secondary, '#FFFFFF', 0.84);
-  const onSecondaryContainer = isDark
-    ? mixHex(c.secondary, '#FFFFFF', 0.65)
-    : mixHex(c.secondary, '#000000', 0.45);
-  const tertiaryContainer = isDark
-    ? mixHex(c.tertiary, c.background, 0.76)
-    : mixHex(c.tertiary, '#FFFFFF', 0.84);
-  const onTertiaryContainer = isDark
-    ? mixHex(c.tertiary, '#FFFFFF', 0.6)
-    : mixHex(c.tertiary, '#000000', 0.45);
-  const successContainer = isDark
-    ? mixHex(c.primary, c.background, 0.82)
-    : mixHex(c.primary, '#FFFFFF', 0.86);
-  const onSuccessContainer = isDark ? c.text : mixHex(c.primary, '#000000', 0.45);
+  const primaryContainerBase = isDark ? mixHex(c.primary, c.background, 0.14) : c.primary;
+  const onPrimaryContainer = pickReadableOnColor(primaryContainerBase);
+  // A mid-tone fill can leave both black and white labels just short, so the fill gives way.
+  const primaryContainer = nudgeFillToContrast(primaryContainerBase, onPrimaryContainer, LABEL_MIN_CONTRAST);
+  // Tinted fills carry accent-coloured labels, so each fill is moved until those labels read on it.
+  const fillFor = (fill: string, ...words: string[]) =>
+    words.reduce((current, word) => nudgeFillToContrast(current, word, LABEL_MIN_CONTRAST), fill);
+  const secondaryContainer = fillFor(
+    isDark ? mixHex(c.secondary, c.background, 0.78) : mixHex(c.secondary, '#FFFFFF', 0.84),
+    c.primary,
+    c.secondary
+  );
+  const onSecondaryContainer = nudgeToContrast(
+    isDark ? mixHex(c.secondary, '#FFFFFF', 0.65) : mixHex(c.secondary, '#000000', 0.45),
+    secondaryContainer,
+    LABEL_MIN_CONTRAST
+  );
+  const tertiaryContainer = fillFor(
+    isDark ? mixHex(c.tertiary, c.background, 0.76) : mixHex(c.tertiary, '#FFFFFF', 0.84),
+    c.tertiary
+  );
+  const onTertiaryContainer = nudgeToContrast(
+    isDark ? mixHex(c.tertiary, '#FFFFFF', 0.6) : mixHex(c.tertiary, '#000000', 0.45),
+    tertiaryContainer,
+    LABEL_MIN_CONTRAST
+  );
+  const successContainer = fillFor(
+    isDark ? mixHex(c.primary, c.background, 0.82) : mixHex(c.primary, '#FFFFFF', 0.86),
+    c.primary
+  );
+  const onSuccessContainer = nudgeToContrast(
+    isDark ? c.text : mixHex(c.primary, '#000000', 0.45),
+    successContainer,
+    LABEL_MIN_CONTRAST
+  );
 
   const isTranslucent = theme.material === 'glassmorphic' || theme.material === 'acrylic';
   const surfaceLowVal = isTranslucent

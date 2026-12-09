@@ -45,9 +45,9 @@ The playful one, on purpose. Glossy jewel colours, glass panels, glowing backdro
 | Secondary text | `#E2D9FF` | 13.1:1 on page, 8.1:1 on high surface |
 | Primary (actions) | `#FFC933` | 11.4:1 as text on page |
 | Label on primary | `#3A1D00` | 10.1:1 on primary |
-| Secondary accent | `#FF5FA2` | 6.2:1 on page |
+| Secondary accent | `#ff7fb5` | 7.5:1 on page |
 | Tertiary accent (cautions) | `#2EE6A8` | 10.9:1 on page |
-| Outline | `#A79AE0` |  |
+| Outline | `#ab9fe2` |  |
 | Outline, quiet | `#4A3A9A` |  |
 
 ## Colour, light
@@ -63,9 +63,9 @@ The playful one, on purpose. Glossy jewel colours, glass panels, glowing backdro
 | Secondary text | `#4A3A7A` | 8.4:1 on page, 6.2:1 on high surface |
 | Primary (actions) | `#6A1FC4` | 7.0:1 as text on page |
 | Label on primary | `#FFFFFF` | 8.1:1 on primary |
-| Secondary accent | `#af206e` | 5.6:1 on page |
-| Tertiary accent (cautions) | `#0b694e` | 5.8:1 on page |
-| Outline | `#7A68A8` |  |
+| Secondary accent | `#a61e69` | 6.1:1 on page |
+| Tertiary accent (cautions) | `#0a654a` | 6.2:1 on page |
+| Outline | `#5f5082` |  |
 | Outline, quiet | `#D4C2F2` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.

@@ -545,7 +545,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         {/* Mobile Bottom App Tabs */}
         <nav
           aria-label="Main sections"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-surface-container-low border-t border-outline-variant grid grid-cols-4 px-1 pt-1.5"
+          className="enz-tabbar lg:hidden fixed bottom-0 inset-x-0 z-20 bg-surface-container-low border-t border-outline-variant grid grid-cols-4 px-1 pt-1.5"
           style={{ paddingBottom: 'max(6px, env(safe-area-inset-bottom))' }}
         >
           {mobileTabs.map((tab) => (

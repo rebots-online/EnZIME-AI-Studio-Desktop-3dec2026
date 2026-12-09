@@ -59,11 +59,11 @@ Frosted glass panels over a deep aurora.
 | Surface, high | `#D9E7F8` |  |
 | Text | `#0F1B33` | 14.4:1 on page |
 | Secondary text | `#364A6E` | 7.5:1 on page, 7.1:1 on high surface |
-| Primary (actions) | `#0270a9` | 4.5:1 as text on page |
-| Label on primary | `#FFFFFF` | 5.4:1 on primary |
+| Primary (actions) | `#026aa1` | 4.9:1 as text on page |
+| Label on primary | `#FFFFFF` | 5.9:1 on primary |
 | Secondary accent | `#6D28D9` | 6.0:1 on page |
-| Tertiary accent (cautions) | `#b83e0b` | 4.7:1 on page |
-| Outline | `#5E7499` |  |
+| Tertiary accent (cautions) | `#af3b0a` | 5.1:1 on page |
+| Outline | `#516383` |  |
 | Outline, quiet | `#B8CBE4` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.

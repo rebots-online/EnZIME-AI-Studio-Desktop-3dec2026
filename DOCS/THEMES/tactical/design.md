@@ -47,7 +47,7 @@ A night-vision field display: phosphor green on near-black, amber for anything t
 | Label on primary | `#021205` | 14.4:1 on primary |
 | Secondary accent | `#FFB000` | 10.9:1 on page |
 | Tertiary accent (cautions) | `#FF4D3D` | 6.1:1 on page |
-| Outline | `#4F9A5E` |  |
+| Outline | `#589f66` |  |
 | Outline, quiet | `#1F4A2A` |  |
 
 ## Colour, light
@@ -61,11 +61,11 @@ A night-vision field display: phosphor green on near-black, amber for anything t
 | Surface, high | `#C9C6AF` |  |
 | Text | `#1B2416` | 12.8:1 on page |
 | Secondary text | `#3F4B36` | 7.4:1 on page, 5.4:1 on high surface |
-| Primary (actions) | `#2F5D22` | 6.2:1 as text on page |
-| Label on primary | `#FFFFFF` | 7.7:1 on primary |
+| Primary (actions) | `#2d5820` | 6.6:1 as text on page |
+| Label on primary | `#FFFFFF` | 8.3:1 on primary |
 | Secondary accent | `#8F3200` | 6.4:1 on page |
-| Tertiary accent (cautions) | `#A3200F` | 6.0:1 on page |
-| Outline | `#5C6A50` |  |
+| Tertiary accent (cautions) | `#9b1e0e` | 6.5:1 on page |
+| Outline | `#4a5641` |  |
 | Outline, quiet | `#B9B79F` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.

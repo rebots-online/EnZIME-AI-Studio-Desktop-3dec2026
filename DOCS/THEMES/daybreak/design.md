@@ -46,7 +46,7 @@ The one a stranger meets first. Slate surfaces, a single teal for anything you c
 | Label on primary | `#04241C` | 10.8:1 on primary |
 | Secondary accent | `#7AA8FF` | 7.8:1 on page |
 | Tertiary accent (cautions) | `#FFC47C` | 11.9:1 on page |
-| Outline | `#7D8E98` |  |
+| Outline | `#96a3ab` |  |
 | Outline, quiet | `#33424D` |  |
 
 ## Colour, light
@@ -60,11 +60,11 @@ The one a stranger meets first. Slate surfaces, a single teal for anything you c
 | Surface, high | `#D8E1E6` |  |
 | Text | `#12202A` | 15.5:1 on page |
 | Secondary text | `#4D616D` | 6.1:1 on page, 4.9:1 on high surface |
-| Primary (actions) | `#0d7666` | 5.2:1 as text on page |
-| Label on primary | `#FFFFFF` | 5.5:1 on primary |
-| Secondary accent | `#3564ca` | 5.1:1 on page |
-| Tertiary accent (cautions) | `#ab4f09` | 5.1:1 on page |
-| Outline | `#5F7380` |  |
+| Primary (actions) | `#0c7061` | 5.6:1 as text on page |
+| Label on primary | `#FFFFFF` | 6.0:1 on primary |
+| Secondary accent | `#305ab6` | 6.0:1 on page |
+| Tertiary accent (cautions) | `#9a4708` | 6.0:1 on page |
+| Outline | `#52636e` |  |
 | Outline, quiet | `#D5DEE3` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.

@@ -45,7 +45,7 @@ Red on black to keep your eyes adapted to the dark. Built for a tent, a cockpit,
 | Label on primary | `#2A0505` | 6.7:1 on primary |
 | Secondary accent | `#FFB3B8` | 11.9:1 on page |
 | Tertiary accent (cautions) | `#FF9E64` | 9.9:1 on page |
-| Outline | `#9E686F` |  |
+| Outline | `#a8777d` |  |
 | Outline, quiet | `#3D1D23` |  |
 
 ## Colour, light
@@ -59,11 +59,11 @@ Red on black to keep your eyes adapted to the dark. Built for a tent, a cockpit,
 | Surface, high | `#F5C0C0` |  |
 | Text | `#2B090C` | 17.1:1 on page |
 | Secondary text | `#69252B` | 10.3:1 on page, 6.9:1 on high surface |
-| Primary (actions) | `#B91C1C` | 6.0:1 as text on page |
-| Label on primary | `#FFFFFF` | 6.5:1 on primary |
+| Primary (actions) | `#a71919` | 7.0:1 as text on page |
+| Label on primary | `#FFFFFF` | 7.5:1 on primary |
 | Secondary accent | `#9F1239` | 7.5:1 on page |
-| Tertiary accent (cautions) | `#af3b0b` | 5.7:1 on page |
-| Outline | `#8F484F` |  |
+| Tertiary accent (cautions) | `#953209` | 7.2:1 on page |
+| Outline | `#814147` |  |
 | Outline, quiet | `#E5B2B6` |  |
 
 Text is at least 7:1 on the page; secondary text, accents used as text and button labels are at least 4.5:1. The values above are what the app actually paints after that floor is applied.
