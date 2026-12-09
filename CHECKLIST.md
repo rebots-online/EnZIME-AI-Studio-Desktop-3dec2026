@@ -102,3 +102,11 @@ Assignment Rule:  Every item below is independently assignable and specifies wha
   - **What the coder changes:** Wire `origin/master` build lanes for Android (Play `.aab` + signed `.apk`), Linux cross-compiled Windows (`.exe` + NSIS), Windows native (`.msi`/`.msix` for MS Store), Linux (`.AppImage`, `.deb`, `.rpm`), and PWA; add real attribution notices (Wikipedia CC BY-SA, FAA, iFixit, Appropedia), medical/aviation disclaimers, and offline-first privacy policy to Help & About (`S03`).
   - **Existing v4 component reused:** `scripts/build-lane.sh`, `scripts/build_set.py`, `scripts/verify-build-set.py`, `DOCS/BUILD-RECIPES.md`.
   - **Operator verification in built app:** Inspect Help & About (`S03`) for attributions, disclaimers, and privacy statement; verify CI artifact SHA-256 manifest across Android, Windows, Linux, and PWA outputs.
+
+## BUILD-01 · Manual production build entry point
+
+Revision: 2026-12-09. Owner: build engineer. Depends on: DOCS/ARCHITECTURE.md, Manual build entry point. Target: Linux host, source ref 3883fd53 or descendant.
+
+- Implement executable `build-all.sh` using the tracked source snapshot and frozen Bun lock. Build the production PWA and validate the archive includes its entry page, manifest and service worker.
+- Pin the initial project stamp in version.json and its version.txt mirror; verify the five-digit BUILD against the stamp time and embed the stamp in the PWA. Emit an immutable version directory with a stamped archive and correlated release manifest. Preserve prior versions, refuse collisions and ensure a failed build cannot publish partial output. Keep versioned dist outputs trackable while isolating ordinary Vite builds from them.
+- Distinguish a failed build from a successful PWA with missing native lanes. Verify syntax, staging and retry/collision behavior. Record actual production-build and device verification separately.
