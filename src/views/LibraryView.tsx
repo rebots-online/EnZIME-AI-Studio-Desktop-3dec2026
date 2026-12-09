@@ -101,34 +101,32 @@ export const LibraryView: React.FC = () => {
       {/* Screen Heading */}
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-sm text-primary uppercase">Workspace</span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">Library</h1>
           <p className="text-body-md text-on-surface-variant max-w-prose text-pretty">
-            Read your saved offline books, open books already downloaded to your device, or browse
-            Kiwix and EnZIME catalogs.
+            Every book here opens with no signal.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
+        <div className="grid grid-cols-2 md:flex md:flex-wrap items-center gap-gutter-sm shrink-0">
           <button
             type="button"
             onClick={() => navigate('R03')}
-            className="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change shrink-0"
+            className="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-md md:px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               upload_file
             </span>
-            <span className="font-label text-label-lg whitespace-nowrap">Open Downloaded Book</span>
+            <span className="font-label text-label-lg ">Open a file</span>
           </button>
           <button
             type="button"
             onClick={() => navigate('R02')}
-            className="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-xl rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors duration-state-change shrink-0"
+            className="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-md md:px-gutter-xl rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors duration-state-change"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               cloud_download
             </span>
-            <span className="font-label text-label-lg font-semibold whitespace-nowrap">Browse Library</span>
+            <span className="font-label text-label-lg font-semibold">Get books</span>
           </button>
         </div>
       </section>
@@ -151,7 +149,7 @@ export const LibraryView: React.FC = () => {
                   type="search"
                   value={filterText}
                   onChange={(e) => setFilterText(e.target.value)}
-                  placeholder={`Filter ${archives.length} mounted ZIM archive(s)...`}
+                  placeholder={archives.length === 1 ? 'Search your book' : `Search your ${archives.length} books`}
                   className="w-full min-h-[44px] pl-[40px] pr-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
                 />
               </div>
@@ -192,7 +190,7 @@ export const LibraryView: React.FC = () => {
               </span>
               <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums">
                 {librarySelectedZims.length === 0
-                  ? 'Select 1+ ZIMs to resize, filter by domain/topic, or stitch'
+                  ? 'Tick books to shrink, trim by topic, or join into one'
                   : `${librarySelectedZims.length} selected (${formatBytes(selectedTotalBytes)}) · ready to fit`}
               </span>
             </div>
@@ -338,7 +336,7 @@ export const LibraryView: React.FC = () => {
                             aria-haspopup="menu"
                             className="inline-flex items-center justify-center gap-gutter-xs min-h-[40px] px-gutter-md rounded bg-surface-container text-on-surface-variant hover:text-on-surface border border-outline-variant transition-colors duration-state-change"
                           >
-                            <span className="font-label text-label-lg whitespace-nowrap">Manage ZIM</span>
+                            <span className="font-label text-label-lg whitespace-nowrap">Manage</span>
                             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                               expand_more
                             </span>
@@ -424,10 +422,9 @@ export const LibraryView: React.FC = () => {
               </span>
             </div>
             <div className="flex flex-col gap-gutter-xs">
-              <h2 className="font-title text-title-md text-on-surface">Resize or scope domains</h2>
+              <h2 className="font-title text-title-md text-on-surface">Make books fit this device</h2>
               <p className="text-body-sm text-on-surface-variant text-pretty">
-                Keep one domain or a subset of topics, repack a real .zim binary, and inspect exact
-                recovered bytes.
+                Keep the topics you need, drop the rest, and see exactly how much space comes back.
               </p>
             </div>
             <div className="w-full h-2 rounded-full bg-surface-container-lowest border border-outline-variant overflow-hidden">
@@ -449,7 +446,7 @@ export const LibraryView: React.FC = () => {
           </section>
 
           <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md">
-            <h2 className="font-title text-title-md text-on-surface">Add &amp; verify</h2>
+            <h2 className="font-title text-title-md text-on-surface">Add books</h2>
             <div className="flex flex-col gap-gutter-sm">
               <button
                 type="button"
@@ -457,7 +454,7 @@ export const LibraryView: React.FC = () => {
                 className="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change text-left"
               >
                 <div className="min-w-0">
-                  <h3 className="font-label text-label-lg text-on-surface">Get Offline Books</h3>
+                  <h3 className="font-label text-label-lg text-on-surface">Get offline books</h3>
                   <p className="text-body-sm text-on-surface-variant">
                     Kiwix Library (Wikipedia &amp; more) + EnZIME Library
                   </p>
@@ -495,10 +492,10 @@ export const LibraryView: React.FC = () => {
               >
                 <div className="min-w-0">
                   <h3 className="font-label text-label-lg text-on-surface">
-                    Edit or Ingest Web / PDF to ZIM · Pro
+                    Make your own book · Pro
                   </h3>
                   <p className="text-body-sm text-on-surface-variant">
-                    WYSIWYG rich editor &amp; convert websites, PDFs, or docs into ZIM
+                    Edit a book, or turn websites, PDFs and documents into one
                   </p>
                 </div>
                 <span className="material-symbols-outlined text-primary text-[18px] shrink-0" aria-hidden="true">
@@ -515,7 +512,7 @@ export const LibraryView: React.FC = () => {
                 Pro-Prepper Pro Lite
               </span>
               <h2 className="font-title text-title-md text-on-surface">
-                Stitch &amp; shrink multi-book vaults
+                Join and shrink several books
               </h2>
               <p className="text-body-sm text-on-surface-variant">
                 Combine multiple ZIM books into a single emergency reference, trim topics to fit

@@ -40,25 +40,24 @@ export const NotesView: React.FC = () => {
     <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-xl">
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-sm text-primary uppercase">Knowledge Workspace</span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
             Notes &amp; highlights
           </h1>
           <p className="text-body-md text-on-surface-variant max-w-prose">
-            Passage-anchored notes persist in IndexedDB across offline restarts and track whether
-            each anchor survived a DynDon resize. Exporting JSON always remains unlocked.
+            Each note stays pinned to the passage you marked, even after DynDon shrinks the book.
+            Backing them up to a file is free.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
+        <div className="grid grid-cols-2 md:flex md:flex-wrap items-center gap-gutter-sm shrink-0">
           <button
             type="button"
             onClick={exportWorkspaceNotesJson}
-            className="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high font-label text-label-lg"
+            className="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-md md:px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high font-label text-label-lg"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               download
             </span>
-            <span>Export JSON Backup</span>
+            <span>Back up</span>
           </button>
           <button
             type="button"
@@ -68,7 +67,7 @@ export const NotesView: React.FC = () => {
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               menu_book
             </span>
-            <span>Open Reader</span>
+            <span>Read</span>
           </button>
         </div>
       </section>
@@ -85,7 +84,7 @@ export const NotesView: React.FC = () => {
             type="search"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Filter anchored notes by passage, article, or text..."
+            placeholder="Search your notes"
             className="w-full min-h-[44px] pl-[40px] pr-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md placeholder:text-outline focus:border-primary focus:outline-none"
           />
         </div>
@@ -94,9 +93,8 @@ export const NotesView: React.FC = () => {
       {!isProActive && (
         <div className="bg-surface-container-low border border-outline-variant rounded-lg px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
           <p className="text-body-sm text-on-surface-variant">
-            <strong className="text-on-surface">Unlimited field recordings &amp; sketches:</strong>{' '}
-            Pro-Prepper Pro Lite removes the rich-note limit on downloaded Wikipedia &amp; medical
-            ZIMs while keeping plain notes and JSON exports free forever.
+            <strong className="text-on-surface">Voice memos, sketches and photos without a limit:</strong>{' '}
+            that is Pro-Prepper Pro Lite. Written notes and backups cost nothing.
           </p>
           <button
             type="button"
@@ -156,10 +154,10 @@ export const NotesView: React.FC = () => {
                       }`}
                     >
                       {resolution.status === 'resolved'
-                        ? 'ANCHOR RESOLVED'
+                        ? 'PINNED TO PASSAGE'
                         : resolution.status === 'relocated'
-                        ? 'SURVIVED DYNDON'
-                        : 'PASSAGE EXCLUDED'}
+                        ? 'MOVED WITH THE BOOK'
+                        : 'PASSAGE REMOVED'}
                     </span>
                   </div>
 
