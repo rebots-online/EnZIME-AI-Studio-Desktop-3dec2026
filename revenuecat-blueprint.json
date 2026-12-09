@@ -84,7 +84,7 @@
       "packages": [
         {
           "lookup_key": "$rc_annual",
-          "display_name": "Annual — Save 25%",
+          "display_name": "Annual",
           "position": 1,
           "product_store_identifiers": ["pro_prepper_lite_annual"]
         },

@@ -396,15 +396,14 @@ export const DynDonView: React.FC = () => {
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
           <span className="font-label text-label-sm text-secondary uppercase">
-            DynDon · Storage-Keyed Dynamic Downscaling
+            DynDon · dynamic download
           </span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
             Fit your library to your storage
           </h1>
           <p className="text-body-md text-on-surface-variant max-w-prose text-pretty">
-            Key your offline library directly to available device storage — then choose whether to
-            distribute space evenly across every subject or prioritize essential topics like
-            Medicine and Water at 100% depth.
+            Tell DynDon how much room you have. It shrinks your books to fit, and you choose what
+            stays whole.
           </p>
         </div>
 
@@ -432,16 +431,16 @@ export const DynDonView: React.FC = () => {
         <div className="flex flex-wrap items-start justify-between gap-gutter-md">
           <div className="flex flex-col gap-1">
             <span className="font-label text-label-sm text-primary uppercase font-semibold">
-              1. Keyed to Available Device Storage
+              1. How much room
             </span>
             <h2 className="font-title text-title-md text-on-surface">
               {keyedToDeviceFree
-                ? 'Automatically coupled to this device’s free space'
-                : 'Custom target storage budget'}
+                ? 'Using the free space on this device'
+                : 'Using the limit you set'}
             </h2>
             <p className="text-body-sm text-on-surface-variant max-w-2xl">
-              Full English Wikipedia with images needs ~115 GiB; text-only needs ~55 GiB. DynDon
-              leaves a safety reserve free so your phone, tablet, or SD card never runs out of room.
+              For scale: all of English Wikipedia with pictures is about 115 GiB, text only about
+              55 GiB. A slice is kept free so the device never fills up.
             </p>
           </div>
 
@@ -458,7 +457,7 @@ export const DynDonView: React.FC = () => {
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 auto_fix_high
               </span>
-              <span>Auto-Fit to Available Storage</span>
+              <span>Fit to free space</span>
             </button>
           </div>
         </div>
@@ -516,13 +515,13 @@ export const DynDonView: React.FC = () => {
         <div className="flex flex-col gap-gutter-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-label text-label-sm text-on-surface-variant">
-              Max storage cap for offline books (phone, tablet, or SD card):
+              Most space books may use
             </span>
             <span className="font-mono text-mono-sm text-primary font-semibold tabular-nums">
               {formatBudgetLabel(preferences.deviceBudgetGib, preferences.budgetUnlimited)}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-gutter-xs">
+          <div className="flex items-center gap-gutter-xs overflow-x-auto md:flex-wrap md:overflow-visible -mx-gutter-lg px-gutter-lg md:mx-0 md:px-0 pb-1 [scrollbar-width:none]">
             {[
               { label: '32 GiB Phone', gib: 32, unlimited: false },
               { label: '64 GiB SD', gib: 64, unlimited: false },
@@ -547,7 +546,7 @@ export const DynDonView: React.FC = () => {
                       budgetUnlimited: preset.unlimited,
                     });
                   }}
-                  className={`min-h-[34px] px-gutter-sm rounded border font-mono text-mono-sm transition-colors ${
+                  className={`min-h-[44px] md:min-h-[34px] px-gutter-md md:px-gutter-sm shrink-0 whitespace-nowrap rounded border font-mono text-mono-sm transition-colors ${
                     active
                       ? 'bg-secondary-container text-primary border-primary font-semibold'
                       : 'bg-surface-container text-on-surface-variant border-outline-variant hover:text-on-surface'
@@ -607,12 +606,12 @@ export const DynDonView: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="block font-label text-label-md text-on-surface font-semibold">
-                Target collection fit ({effectiveFitPct}% of original size)
+                Keep {effectiveFitPct}% of the original
               </span>
               <span className="text-body-sm text-on-surface-variant">
                 {collectionExceedsDeviceBudget
-                  ? 'Automatically scaled to fit inside your available storage budget — drag to adjust further.'
-                  : 'Your current books fit inside your device budget. Drag left to shrink them smaller and see Uniform vs. Weighted-by-Topic allocation live.'}
+                  ? 'Shrunk to fit the room you have. Drag to change it.'
+                  : 'Your books fit as they are. Drag left to make them smaller.'}
               </span>
             </div>
             <span className="font-mono text-mono-md text-primary tabular-nums font-semibold">
@@ -635,10 +634,10 @@ export const DynDonView: React.FC = () => {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-gutter-xs font-mono text-mono-sm text-outline">
             <button type="button" onClick={() => setManualFitPct(35)} className="hover:text-primary">
-              Ultra-Compact (35%)
+              Smallest (35%)
             </button>
             <button type="button" onClick={() => setManualFitPct(55)} className="hover:text-primary">
-              Travel Fit (55%)
+              Travel (55%)
             </button>
             <button type="button" onClick={() => setManualFitPct(75)} className="hover:text-primary">
               Balanced (75%)
@@ -648,7 +647,7 @@ export const DynDonView: React.FC = () => {
               onClick={() => setManualFitPct(null)}
               className="text-primary hover:underline"
             >
-              Auto-Key ({collectionExceedsDeviceBudget ? 'Fit Free Space' : '100% Full'})
+              Auto ({collectionExceedsDeviceBudget ? 'fit free space' : 'keep everything'})
             </button>
           </div>
         </div>
@@ -659,11 +658,11 @@ export const DynDonView: React.FC = () => {
         <div className="bg-surface-container border border-secondary/60 rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex flex-col gap-1">
             <span className="font-mono text-mono-sm text-secondary uppercase">
-              Pro-Prepper Pro Lite Feature
+              Pro-Prepper Pro Lite
             </span>
             <p className="text-body-sm text-on-surface">
-              Plan Uniform and Weighted-by-Topic storage allocations freely here. Writing a resized
-              offline book to disk is included with Pro-Prepper Pro Lite.
+              Planning here costs nothing. Saving the shrunken book to this device is part of
+              Pro-Prepper Pro Lite.
             </p>
           </div>
           <button
@@ -779,10 +778,10 @@ export const DynDonView: React.FC = () => {
           <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg">
             <div className="flex flex-col gap-gutter-xs">
               <span className="font-label text-label-sm text-primary uppercase font-semibold">
-                2. Distribution Mode
+                2. What stays whole
               </span>
               <h2 className="font-title text-title-md text-on-surface">
-                How should DynDon distribute your available storage?
+                How should DynDon share the space between your books?
               </h2>
             </div>
 
@@ -803,7 +802,7 @@ export const DynDonView: React.FC = () => {
                     <span className="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">
                       balance
                     </span>
-                    <span>Uniform Distribution</span>
+                    <span>Trim everything evenly</span>
                   </span>
                   {distributionMode === 'uniform' && (
                     <span className="font-mono text-[11px] text-primary bg-success-container px-1.5 py-0.5 rounded-sm">
@@ -812,8 +811,7 @@ export const DynDonView: React.FC = () => {
                   )}
                 </div>
                 <p className="text-body-sm text-on-surface-variant">
-                  Share space evenly across every included topic so every subject stays at the same
-                  detail level while fitting your device storage.
+                  Every topic loses the same share, so nothing is cut deeper than anything else.
                 </p>
               </button>
 
@@ -833,7 +831,7 @@ export const DynDonView: React.FC = () => {
                     <span className="material-symbols-outlined text-secondary text-[20px]" aria-hidden="true">
                       tune
                     </span>
-                    <span>Weighted by Topic</span>
+                    <span>Protect what matters most</span>
                   </span>
                   {distributionMode === 'weighted' && (
                     <span className="font-mono text-[11px] text-primary bg-success-container px-1.5 py-0.5 rounded-sm">
@@ -842,8 +840,8 @@ export const DynDonView: React.FC = () => {
                   )}
                 </div>
                 <p className="text-body-sm text-on-surface-variant">
-                  Protect essential subjects (like Medicine &amp; Water) at 100% depth first, and
-                  scale lower-priority topics down to fit the remaining space.
+                  Medicine, water and whatever you rank first stay whole. The rest shrinks to fit
+                  what is left.
                 </p>
               </button>
             </div>
@@ -891,12 +889,12 @@ export const DynDonView: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                 <div>
                   <span className="block font-label text-label-sm text-primary uppercase font-semibold">
-                    3. Topic Space Allocation
+                    3. Topic by topic
                   </span>
                   <h3 className="font-title text-title-md text-on-surface">
                     {distributionMode === 'uniform'
-                      ? 'Uniform depth across all included topics'
-                      : 'Priority weights by domain & topic'}
+                      ? 'Every topic trimmed by the same amount'
+                      : 'The topics you rank highest stay whole'}
                   </h3>
                 </div>
                 <div className="flex flex-wrap items-center gap-gutter-xs">
@@ -959,7 +957,7 @@ export const DynDonView: React.FC = () => {
                         onClick={() => keepOnlyDomain(group.domain)}
                         className="min-h-[30px] px-gutter-sm rounded bg-secondary-container text-primary border border-outline-variant hover:border-primary font-mono text-mono-sm"
                       >
-                        Keep only this domain
+                        Keep only this subject
                       </button>
                     </div>
 
@@ -1070,7 +1068,7 @@ export const DynDonView: React.FC = () => {
 
             {/* Media Detail Policy */}
             <label className="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-outline-variant">
-              <span className="font-label text-label-md text-on-surface">Images &amp; diagrams policy</span>
+              <span className="font-label text-label-md text-on-surface">Pictures</span>
               <select
                 value={preferences.mediaDetailPolicy}
                 onChange={(e) =>
@@ -1084,19 +1082,11 @@ export const DynDonView: React.FC = () => {
                 className="w-full min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary focus:outline-none"
               >
                 <option value="diagrams-compress-photos">Keep diagrams sharp, compress photos</option>
-                <option value="full">Keep full-resolution images &amp; diagrams</option>
-                <option value="diagrams-only">Text &amp; diagrams only (smallest file size)</option>
+                <option value="full">Keep every picture at full size</option>
+                <option value="diagrams-only">Text and diagrams only (smallest)</option>
               </select>
             </label>
 
-            <button
-              type="button"
-              onClick={() => setReviewModalOpen(true)}
-              disabled={keptTopicKeys.length === 0}
-              className="lg:hidden w-full inline-flex items-center justify-center min-h-[44px] px-gutter-lg rounded bg-primary-container text-on-primary-container font-label text-label-lg font-semibold disabled:opacity-40"
-            >
-              Review &amp; repack offline book
-            </button>
           </section>
         </div>
 
@@ -1106,11 +1096,11 @@ export const DynDonView: React.FC = () => {
             <header className="flex items-start justify-between gap-gutter-md">
               <div>
                 <h2 className="font-title text-title-md text-on-surface">
-                  Storage allocation forecast
+                  What you end up with
                 </h2>
                 <p className="text-body-sm text-on-surface-variant">
                   {distributionMode === 'uniform'
-                    ? 'Uniform depth across all included subjects'
+                    ? 'Every subject trimmed evenly'
                     : 'Priority-weighted depth by topic'}
                 </p>
               </div>
@@ -1122,7 +1112,7 @@ export const DynDonView: React.FC = () => {
             {/* Stacked Domain Share Bar */}
             <div className="flex flex-col gap-gutter-xs">
               <div className="flex items-center justify-between text-[12px] font-label text-on-surface-variant">
-                <span>Space distribution by domain</span>
+                <span>Space by subject</span>
                 <span className="font-mono text-mono-sm tabular-nums">
                   {formatBytes(estimatedAfterBytes)} planned
                 </span>
@@ -1211,8 +1201,7 @@ export const DynDonView: React.FC = () => {
             </div>
 
             <p className="text-body-sm text-on-surface-variant">
-              Safety cautions and your personal highlights &amp; anchored notes are always preserved
-              even when topics are scaled down to Core Summaries or Quick-Ref depth.
+              Safety cautions and your own highlights and notes are kept at every size.
             </p>
 
             <footer className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
@@ -1222,14 +1211,14 @@ export const DynDonView: React.FC = () => {
                 onClick={() => setReviewModalOpen(true)}
                 className="w-full inline-flex items-center justify-center min-h-[44px] px-gutter-xl rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors font-label text-label-lg font-semibold disabled:opacity-40"
               >
-                Review &amp; repack offline book
+                Review and save the smaller book
               </button>
               <button
                 type="button"
                 onClick={() => navigate('D08')}
                 className="w-full inline-flex items-center justify-center min-h-[44px] px-gutter-xl rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors font-label text-label-lg"
               >
-                Create standalone excerpt / stitch
+                Make an excerpt or join books
               </button>
             </footer>
           </article>

@@ -1,14 +1,17 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useEnzime } from '../context/EnzimeContext';
-import { adaptThemePolarity } from '../lib/themes';
-import { EnzimeThemeDefinition, ThemeCategoryId } from '../types/enzime';
+import { THEME_TAGLINES, adaptThemePolarity, groupThemesByUse } from '../lib/themes';
 
-const CATEGORY_ORDER: Array<{ id: ThemeCategoryId; label: string }> = [
-  { id: 'reading', label: 'Reading & Core' },
-  { id: 'design', label: 'Design & Material Styles' },
-  { id: 'seasonal', label: 'Seasonal & Holiday' },
-  { id: 'custom', label: 'My Custom & Imported' },
+const POLARITY_PILLS: Array<{
+  id: 'light' | 'dark';
+  label: string;
+  icon: string;
+  background: string;
+  ink: string;
+}> = [
+  { id: 'light', label: 'Light', icon: 'light_mode', background: '#FFFFFF', ink: '#111111' },
+  { id: 'dark', label: 'Dark', icon: 'dark_mode', background: '#0B0D12', ink: '#FFFFFF' },
 ];
 
 export const ThemeQuickPicker: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
@@ -81,12 +84,7 @@ export const ThemeQuickPicker: React.FC<{ compact?: boolean }> = ({ compact = fa
     };
   }, [open]);
 
-  const grouped: Array<{ label: string; items: EnzimeThemeDefinition[] }> = CATEGORY_ORDER.map(
-    (cat) => ({
-      label: cat.label,
-      items: allThemes.filter((t) => t.category === cat.id),
-    })
-  ).filter((g) => g.items.length > 0);
+  const grouped = groupThemesByUse(allThemes);
 
   return (
     <div ref={wrapRef} className="relative shrink-0">
@@ -136,10 +134,10 @@ export const ThemeQuickPicker: React.FC<{ compact?: boolean }> = ({ compact = fa
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <span className="block font-label text-label-md font-semibold text-on-surface">
-                    Instant Themes
+                    Look
                   </span>
                   <span className="block text-[12px] text-on-surface-variant">
-                    Applies across all screens immediately
+                    Changes every screen as you tap
                   </span>
                 </div>
                 <button
@@ -157,49 +155,44 @@ export const ThemeQuickPicker: React.FC<{ compact?: boolean }> = ({ compact = fa
                 </button>
               </div>
 
-              {/* Instant Light / Dark Mode Toggle */}
-              <div
-                role="group"
-                aria-label="Light or dark appearance"
-                className="grid grid-cols-2 gap-1 p-1 rounded bg-surface-container-lowest border border-outline-variant"
-              >
-                <button
-                  type="button"
-                  onClick={() => setThemePolarity('light')}
-                  aria-pressed={activeTheme.polarity === 'light'}
-                  className={`inline-flex items-center justify-center gap-1.5 min-h-[34px] rounded font-label text-label-sm transition-colors whitespace-nowrap ${
-                    activeTheme.polarity === 'light'
-                      ? 'bg-primary-container text-on-primary-container font-semibold'
-                      : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                    light_mode
-                  </span>
-                  <span>Light</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setThemePolarity('dark')}
-                  aria-pressed={activeTheme.polarity === 'dark'}
-                  className={`inline-flex items-center justify-center gap-1.5 min-h-[34px] rounded font-label text-label-sm transition-colors whitespace-nowrap ${
-                    activeTheme.polarity === 'dark'
-                      ? 'bg-primary-container text-on-primary-container font-semibold'
-                      : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                    dark_mode
-                  </span>
-                  <span>Dark</span>
-                </button>
+              {/* Light and Dark look like what they do, and unlike the theme rows below them */}
+              <div role="group" aria-label="Light or dark appearance" className="grid grid-cols-2 gap-2">
+                {POLARITY_PILLS.map((pill) => {
+                  const isOn = activeTheme.polarity === pill.id;
+                  return (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setThemePolarity(pill.id)}
+                      aria-pressed={isOn}
+                      style={{
+                        backgroundColor: pill.background,
+                        color: pill.ink,
+                        boxShadow: isOn
+                          ? `inset 0 0 0 2px ${pill.ink}, 0 0 0 3px var(--color-primary)`
+                          : 'inset 0 0 0 1px #808080',
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-full font-label text-label-md font-semibold whitespace-nowrap"
+                    >
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        {pill.icon}
+                      </span>
+                      <span>{pill.label}</span>
+                      {isOn && (
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                          check
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div className="flex flex-col gap-gutter-md">
               {grouped.map((group) => (
                 <div key={group.label} className="flex flex-col gap-1.5">
-                  <span className="font-label text-[11px] font-semibold text-outline px-1">
+                  <span className="font-label text-[12px] font-semibold text-on-surface-variant px-1">
                     {group.label}
                   </span>
                   <div className="grid grid-cols-1 gap-1">
@@ -219,7 +212,7 @@ export const ThemeQuickPicker: React.FC<{ compact?: boolean }> = ({ compact = fa
                             selectTheme(theme.id);
                             setOpen(false);
                           }}
-                          className={`w-full flex items-center justify-between gap-gutter-sm px-gutter-sm py-2 rounded border text-left transition-colors ${
+                          className={`w-full flex items-center justify-between gap-gutter-sm px-gutter-sm py-2 min-h-[48px] rounded border text-left transition-colors ${
                             isActive
                               ? 'bg-secondary-container border-primary text-on-surface font-semibold'
                               : 'bg-surface-container border-transparent hover:border-outline-variant text-on-surface-variant hover:text-on-surface'
@@ -240,8 +233,8 @@ export const ThemeQuickPicker: React.FC<{ compact?: boolean }> = ({ compact = fa
                               <span className="block font-label text-label-md text-on-surface truncate">
                                 {theme.name}
                               </span>
-                              <span className="block text-[11px] text-outline truncate">
-                                {theme.material} · {displayTheme.polarity}
+                              <span className="block text-[12px] text-on-surface-variant truncate">
+                                {THEME_TAGLINES[theme.id] ?? theme.description}
                               </span>
                             </div>
                           </div>
@@ -279,12 +272,12 @@ export const ThemeQuickPicker: React.FC<{ compact?: boolean }> = ({ compact = fa
                 setOpen(false);
                 navigate('T01');
               }}
-              className="w-full min-h-[38px] px-gutter-md rounded bg-surface-container border border-outline-variant hover:border-primary text-on-surface font-label text-label-md flex items-center justify-center gap-gutter-xs shrink-0"
+              className="w-full min-h-[44px] px-gutter-md rounded bg-surface-container border border-outline-variant hover:border-primary text-on-surface font-label text-label-md flex items-center justify-center gap-gutter-xs shrink-0"
             >
               <span className="material-symbols-outlined text-[17px] text-primary" aria-hidden="true">
                 tune
               </span>
-              <span>Open Theme Studio (Create, Share &amp; Export)</span>
+              <span>Make or share your own theme</span>
             </button>
           </div>,
           document.body

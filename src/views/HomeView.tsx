@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useEnzime } from '../context/EnzimeContext';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
+import { useDeviceFreeBytes } from '../hooks/useDeviceFreeBytes';
 import { formatBytes } from '../lib/storageDb';
 
 export const HomeView: React.FC = () => {
@@ -22,6 +23,7 @@ export const HomeView: React.FC = () => {
   } = useEnzime();
 
   const isOnline = useOnlineStatus();
+  const deviceFreeBytes = useDeviceFreeBytes(archives.length);
   const [moreToolsOpen, setMoreToolsOpen] = useState(false);
 
   const isLifetimeMember =
@@ -31,11 +33,10 @@ export const HomeView: React.FC = () => {
   const currentArticle = articles.find((a) => a.id === activeArticleId) ?? articles[0];
   const currentArchive = archives.find((z) => z.id === currentArticle?.zimId) ?? archives[0];
 
-  const budgetLabel = preferences.budgetUnlimited
-    ? 'Unlimited'
-    : preferences.deviceBudgetGib >= 1024
-    ? `${(preferences.deviceBudgetGib / 1024).toFixed(1).replace(/\.0$/, '')} TiB`
-    : `${preferences.deviceBudgetGib} GiB`;
+  const storageMeta =
+    deviceFreeBytes !== null
+      ? `${formatBytes(deviceFreeBytes)} free on this device`
+      : 'Make books fit the space you have';
 
   return (
     <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1040px] w-full mx-auto flex flex-col gap-gutter-xl">
@@ -67,7 +68,7 @@ export const HomeView: React.FC = () => {
             <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
               cloud_download
             </span>
-            <span>Get Books</span>
+            <span>Get offline books</span>
           </button>
         </div>
 
@@ -130,7 +131,7 @@ export const HomeView: React.FC = () => {
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               play_arrow
             </span>
-            <span>Open Reader</span>
+            <span>Open downloaded book</span>
           </button>
         </div>
       </section>
@@ -155,9 +156,9 @@ export const HomeView: React.FC = () => {
             },
             {
               route: 'D01' as const,
-              icon: 'tune',
-              title: 'Fit to Storage',
-              meta: `DynDon · ${budgetLabel} target`,
+              icon: 'sd_storage',
+              title: 'Fit to storage',
+              meta: storageMeta,
               tone: 'text-primary',
             },
             {
@@ -208,8 +209,8 @@ export const HomeView: React.FC = () => {
                 Build a field-ready offline vault with Pro-Prepper Pro Lite
               </h2>
               <p className="text-body-sm text-on-surface-variant mt-0.5">
-                Unlock on-device DynDon storage repacking, unlimited voice/sketch/photo field notes,
-                curated disaster &amp; medical packs, and offline-first sync without mandatory login.
+                Resize any book to fit your storage, keep unlimited voice, sketch and photo notes,
+                and get the disaster and medical packs. No account needed.
               </p>
             </div>
           </div>
@@ -218,13 +219,13 @@ export const HomeView: React.FC = () => {
               type="button"
               onClick={() =>
                 openUpgradeModal(
-                  'Unlock DynDon topic repacking, unlimited multimedia field notes, and curated Pro-Prepper packs.',
+                  'Resize any book to fit your storage, keep unlimited field notes, and get the disaster and medical packs.',
                   { placement: 'home_vault_upsell' }
                 )
               }
               className="min-h-[38px] px-gutter-md rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-md font-semibold whitespace-nowrap"
             >
-              View Plans · $39.99/yr
+              See plans and prices
             </button>
           </div>
         </section>
@@ -265,7 +266,7 @@ export const HomeView: React.FC = () => {
         >
           <div className="flex items-center gap-gutter-sm">
             <span className="font-title text-title-md text-on-surface group-hover:text-primary transition-colors">
-              More Tools &amp; Customization
+              More tools
             </span>
             <span className="text-body-sm text-outline">
               Themes ({activeTheme.name}), Local Files, Authoring, Storage &amp; Settings

@@ -1078,11 +1078,11 @@ export const ReaderView: React.FC = () => {
       )}
 
       {/* Article Reading Surface (7 cols) */}
-      <article className="lg:col-span-7 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg lg:gap-gutter-xl">
+      <article className="lg:col-span-7 md:bg-surface-container-low md:border md:border-outline-variant md:rounded-lg md:p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md md:gap-gutter-lg lg:gap-gutter-xl">
         {/* Article Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
-          <div className="flex items-center gap-gutter-sm flex-wrap">
-            <span className="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm break-words">
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm md:gap-gutter-md pb-gutter-md border-b border-outline-variant">
+          <div className="flex flex-col md:flex-row md:items-center gap-gutter-xs md:gap-gutter-sm w-full md:w-auto min-w-0">
+            <span className="font-label text-label-sm text-primary uppercase tracking-wide truncate">
               {currentArchive?.title ?? 'Offline Book'}
             </span>
             <select
@@ -1095,7 +1095,7 @@ export const ReaderView: React.FC = () => {
                   setActiveArticleId(chosen.id);
                 }
               }}
-              className="min-h-[36px] px-gutter-sm rounded bg-surface-container text-on-surface border border-outline-variant text-body-sm focus:border-primary focus:outline-none max-w-[260px]"
+              className="min-h-[44px] md:min-h-[36px] w-full md:w-auto md:max-w-[260px] px-gutter-sm rounded bg-surface-container text-on-surface border border-outline-variant text-body-md md:text-body-sm focus:border-primary focus:outline-none"
             >
               {articles.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -1193,7 +1193,7 @@ export const ReaderView: React.FC = () => {
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 draw
               </span>
-              <span className="hidden sm:inline">Edit ZIM</span>
+              <span className="hidden sm:inline">Edit book</span>
             </button>
           </div>
         </div>
@@ -1453,7 +1453,11 @@ export const ReaderView: React.FC = () => {
             <span className="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">
               ink_highlighter
             </span>
-            <span>
+            <span className="md:hidden">
+              <strong className="text-on-surface">Press and hold text</strong> to highlight it and
+              add a note.
+            </span>
+            <span className="hidden md:inline">
               <strong className="text-on-surface">Select any text</strong> or{' '}
               <strong className="text-on-surface">right-click</strong> to highlight and attach a
               note, voice memo, or sketch.
@@ -1612,12 +1616,12 @@ export const ReaderView: React.FC = () => {
         </div>
 
         {/* Article Footer Controls */}
-        <footer className="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-lg border-t border-outline-variant">
-          <div className="flex items-center gap-gutter-sm">
+        <footer className="flex flex-col md:flex-row md:items-center justify-between gap-gutter-sm md:gap-gutter-md pt-gutter-lg border-t border-outline-variant">
+          <div className="grid grid-cols-2 md:flex items-center gap-gutter-sm">
             <button
               type="button"
               onClick={goPrevArticle}
-              className="inline-flex items-center justify-center gap-gutter-xs min-h-[40px] px-gutter-md rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface"
+              className="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] md:min-h-[40px] px-gutter-md rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 arrow_back
@@ -1627,7 +1631,7 @@ export const ReaderView: React.FC = () => {
             <button
               type="button"
               onClick={goNextArticle}
-              className="inline-flex items-center justify-center gap-gutter-xs min-h-[40px] px-gutter-md rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface"
+              className="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] md:min-h-[40px] px-gutter-md rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary"
             >
               <span className="font-label text-label-lg">Next</span>
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -1635,7 +1639,7 @@ export const ReaderView: React.FC = () => {
               </span>
             </button>
           </div>
-          <span className="font-mono text-mono-sm text-outline tabular-nums">
+          <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums text-center md:text-right">
             Article {currentArticleIndex + 1} of {articles.length}
           </span>
         </footer>

@@ -52,7 +52,7 @@ const PLACEMENT_COPY: Record<PaywallPlacement, PlacementCopy> = {
     kicker: 'Curated Pro-Prepper Packs',
     headline: 'Unlock Off-Grid Power, Radio & Field Medical Packs',
     subheadline:
-      'Verified, clean-room ZIM manuals maintained for zero-connectivity reliability — plus DynDon resizing for every book.',
+      'Power, radio and field-medical manuals that open with no connection. Each one can be resized to fit your storage.',
     highlightFeatureKey: 'pro_packs',
   },
   dyndon_planner: {
@@ -672,7 +672,7 @@ export const UpgradeModal: React.FC = () => {
                       const isSelected = selectedPackage?.id === pkg.id;
                       const audienceLabel =
                         pkg.identifier === '$rc_annual'
-                          ? 'For frequent travelers & field kits · Save 25%'
+                          ? 'For frequent travelers & field kits · One payment a year'
                           : pkg.identifier === '$rc_lifetime'
                           ? 'For permanent air-gapped kits · Pay once'
                           : 'Flexible month-to-month · Cancel anytime';
@@ -771,10 +771,10 @@ export const UpgradeModal: React.FC = () => {
           </div>
         )}
 
-        {/* Day-31 Offline Sovereignty Reassurance */}
+        {/* What happens to downloaded books and notes after cancelling, stated as plain fact */}
         <div className="pt-gutter-sm border-t border-outline-variant text-[12px] text-on-surface-variant flex flex-col gap-1">
           <strong className="text-on-surface font-label text-label-sm">
-            Day-31 Offline Guarantee — Your Books &amp; Notes Always Stay Yours
+            If you cancel, your books and notes stay on this device
           </strong>
           <p>
             Every book you download stays locally on your device. Even offline or if you cancel, you
