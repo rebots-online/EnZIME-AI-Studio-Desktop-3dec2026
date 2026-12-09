@@ -459,7 +459,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         </header>
 
         {/* Mobile Top App Bar (with Always-Available Compact Themes Dropdown) */}
-        <header className="lg:hidden sticky top-0 z-20 h-[56px] bg-surface-container-low border-b border-outline-variant px-gutter-md flex items-center justify-between gap-gutter-sm">
+        <header
+          className="lg:hidden sticky top-0 z-20 box-content h-[56px] bg-surface-container-low border-b border-outline-variant px-gutter-md flex items-center justify-between gap-gutter-sm"
+          style={{ paddingTop: 'env(safe-area-inset-top)' }}
+        >
           <button
             type="button"
             onClick={() => navigate('X01')}
@@ -607,20 +610,16 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <div className="flex flex-col gap-gutter-xs">
                 {(
                   [
-                    ['X01', 'Home', 'home'],
-                    ['R01', 'My Library', 'local_library'],
-                    ['R02', 'Get Books', 'cloud_download'],
-                    ['R05', 'Reader', 'menu_book'],
-                    ['R06', 'Notes & Highlights', 'edit_note'],
-                    ['D01', 'Fit to storage', 'tune'],
-                    ['T01', 'Theme Studio', 'palette'],
-                    ['R04', 'Search All Books', 'search'],
-                    ['R08', 'Bookmarks & History', 'bookmarks'],
-                    ['R03', 'Open Downloaded Book', 'upload_file'],
-                    ['D07', 'Storage Locations', 'hard_drive'],
-                    ['X02', 'Offline Check', 'offline_pin'],
-                    ['S01', 'Account & Preferences', 'settings'],
-                    ['S03', 'Help & About', 'help'],
+                    ['R06', 'Notes', 'edit_note'],
+                    ['R04', 'Search all books', 'search'],
+                    ['R08', 'Bookmarks and history', 'bookmarks'],
+                    ['R02', 'Get offline books', 'cloud_download'],
+                    ['R03', 'Open a file', 'upload_file'],
+                    ['D07', 'Where books are kept', 'hard_drive'],
+                    ['T01', 'Themes', 'palette'],
+                    ['X02', 'Offline check', 'offline_pin'],
+                    ['S01', 'Preferences', 'settings'],
+                    ['S03', 'Help and about', 'help'],
                   ] as Array<[RouteId, string, string]>
                 ).map(([id, label, icon]) => (
                   <button

@@ -1200,12 +1200,32 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       setMobileMenuOpen(false);
       setRoute(nextRoute);
+      // Mirror screen changes into history so the system back button (Android
+      // back gesture, browser back) steps back through screens instead of
+      // leaving the app.
+      if (typeof window !== 'undefined' && window.history.state?.enzimeRoute !== nextRoute) {
+        window.history.pushState({ enzimeRoute: nextRoute }, '');
+      }
       if (!opts?.semanticAnchor && !opts?.focusNoteId) {
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
     },
     [articles, activeArticleId]
   );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!window.history.state?.enzimeRoute) {
+      window.history.replaceState({ enzimeRoute: 'X01' }, '');
+    }
+    const onPop = (event: PopStateEvent) => {
+      const target = (event.state as { enzimeRoute?: RouteId } | null)?.enzimeRoute;
+      setMobileMenuOpen(false);
+      setRoute(target ?? 'X01');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   const toggleLibrarySelectZim = useCallback((zimId: string) => {
     setLibrarySelectedZims((prev) =>

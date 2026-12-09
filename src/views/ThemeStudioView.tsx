@@ -222,17 +222,12 @@ export const ThemeStudioView: React.FC = () => {
       {/* Header */}
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-sm text-primary font-semibold">
-            Appearance &amp; Theme Studio
-          </span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
-            Themes, Materials &amp; Customizer
+            Themes
           </h1>
           <p className="text-body-md text-on-surface-variant max-w-2xl">
-            Switch instantly across {allThemes.length} built-in and custom themes—from archival
-            parchment, skeuomorphic, neumorphic, neo-brutalist, kinetic, frosted glassmorphic, and
-            acrylic to seasonal editions. Customize any palette, export a file, or share a live
-            link across all your devices and mba.robin apps.
+            {allThemes.length} looks, each in light and dark. Tap one to wear it. Change any colour,
+            then keep it as a file or pass it on as a link.
           </p>
         </div>
 
@@ -245,7 +240,7 @@ export const ThemeStudioView: React.FC = () => {
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               brush
             </span>
-            <span>Customize Current</span>
+            <span>Change this one</span>
           </button>
           <button
             type="button"
@@ -255,7 +250,7 @@ export const ThemeStudioView: React.FC = () => {
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               download
             </span>
-            <span>Export JSON</span>
+            <span>Save as file</span>
           </button>
         </div>
       </section>
@@ -264,13 +259,13 @@ export const ThemeStudioView: React.FC = () => {
       <div
         role="tablist"
         aria-label="Theme Studio workspace sections"
-        className="flex flex-wrap items-center gap-1 p-1 bg-surface-container-low border border-outline-variant rounded-md w-fit"
+        className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1 p-1 bg-surface-container-low border border-outline-variant rounded-md w-full sm:w-fit"
       >
         {(
           [
-            { id: 'gallery', label: `Theme Gallery (${allThemes.length})`, icon: 'grid_view' },
-            { id: 'customize', label: 'Customize & Build', icon: 'tune' },
-            { id: 'share', label: 'Share, Export & Import', icon: 'share' },
+            { id: 'gallery', label: `All ${allThemes.length}`, icon: 'grid_view' },
+            { id: 'customize', label: 'Make your own', icon: 'tune' },
+            { id: 'share', label: 'Share', icon: 'share' },
           ] as const
         ).map((tab) => {
           const active = studioTab === tab.id;
@@ -284,7 +279,7 @@ export const ThemeStudioView: React.FC = () => {
                 setStudioTab(tab.id);
                 if (tab.id !== 'customize') setPreviewTheme(null);
               }}
-              className={`inline-flex items-center gap-gutter-xs min-h-[40px] px-gutter-md rounded font-label text-label-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-sm sm:px-gutter-md rounded font-label text-label-md transition-colors whitespace-nowrap shrink-0 ${
                 active
                   ? 'bg-primary-container text-on-primary-container font-semibold'
                   : 'text-on-surface-variant hover:text-on-surface'
@@ -304,14 +299,14 @@ export const ThemeStudioView: React.FC = () => {
         <div className="flex flex-col gap-gutter-lg">
           {/* Category Filter Bar */}
           <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-            <div className="flex flex-wrap items-center gap-gutter-xs">
+            <div className="flex items-center gap-gutter-xs overflow-x-auto sm:flex-wrap sm:overflow-visible -mx-gutter-lg px-gutter-lg sm:mx-0 sm:px-0 [scrollbar-width:none] max-w-[100vw]">
               {(
                 [
-                  { id: 'all', label: 'All Themes' },
-                  { id: 'reading', label: 'Reading & Core' },
-                  { id: 'design', label: 'Design & Material' },
-                  { id: 'seasonal', label: 'Seasonal & Holiday' },
-                  { id: 'custom', label: `My Custom (${customCount})` },
+                  { id: 'all', label: 'All' },
+                  { id: 'reading', label: 'Reading' },
+                  { id: 'design', label: 'Materials' },
+                  { id: 'seasonal', label: 'Seasons' },
+                  { id: 'custom', label: `Yours (${customCount})` },
                 ] as const
               ).map((c) => {
                 const isSelected = filter === c.id;
@@ -364,7 +359,7 @@ export const ThemeStudioView: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-lg">
+            <div className="grid grid-cols-2 xl:grid-cols-3 gap-gutter-sm sm:gap-gutter-lg">
               {filteredThemes.map((theme) => {
                 const isCurrent = activeTheme.id === theme.id;
                 const radiusStyle = theme.material === 'brutalist' ? 0 : Math.min(14, theme.geometry.radiusPx);
@@ -372,7 +367,7 @@ export const ThemeStudioView: React.FC = () => {
                 return (
                   <article
                     key={theme.id}
-                    className={`bg-surface-container-low border rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md transition-all ${
+                    className={`bg-surface-container-low border rounded-lg p-gutter-sm sm:p-gutter-lg flex flex-col justify-between gap-gutter-sm sm:gap-gutter-md transition-all min-w-0 ${
                       isCurrent ? 'border-primary ring-2 ring-primary/35' : 'border-outline-variant hover:border-primary/60'
                     }`}
                   >
@@ -473,7 +468,7 @@ export const ThemeStudioView: React.FC = () => {
                       {/* Metadata & Description */}
                       <div className="flex flex-col gap-1">
                         <div className="flex items-center justify-between gap-2">
-                          <h2 className="font-title text-title-md text-on-surface truncate">
+                          <h2 className="font-title text-label-lg sm:text-title-md text-on-surface truncate">
                             {theme.name}
                           </h2>
                           {isCurrent && (
@@ -482,14 +477,14 @@ export const ThemeStudioView: React.FC = () => {
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-1.5 text-[12px] text-outline">
+                        <div className="hidden sm:flex items-center gap-1.5 text-[12px] text-on-surface-variant">
                           <span className="capitalize">{theme.material}</span>
                           <span aria-hidden="true">·</span>
                           <span className="capitalize">{theme.polarity}</span>
                           <span aria-hidden="true">·</span>
                           <span>{theme.author}</span>
                         </div>
-                        <p className="text-body-sm text-on-surface-variant leading-snug pt-0.5">
+                        <p className="hidden sm:block text-body-sm text-on-surface-variant leading-snug pt-0.5">
                           {theme.description}
                         </p>
                       </div>
@@ -500,16 +495,16 @@ export const ThemeStudioView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => selectTheme(theme.id)}
-                        className={`min-h-[36px] px-gutter-md rounded font-label text-label-sm font-semibold whitespace-nowrap ${
+                        className={`min-h-[44px] sm:min-h-[36px] w-full sm:w-auto px-gutter-md rounded font-label text-label-sm font-semibold whitespace-nowrap ${
                           isCurrent
                             ? 'bg-success-container text-primary border border-primary/50'
                             : 'bg-primary-container text-on-primary-container hover:bg-primary'
                         }`}
                       >
-                        {isCurrent ? 'Active Theme' : 'Apply Theme'}
+                        {isCurrent ? 'Wearing it' : 'Wear this'}
                       </button>
 
-                      <div className="flex items-center gap-1">
+                      <div className="hidden sm:flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => openCustomizerWith(theme, theme.isBuiltIn)}

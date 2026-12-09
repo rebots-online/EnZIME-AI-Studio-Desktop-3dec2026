@@ -709,3 +709,27 @@ input[type="range"]::-moz-range-thumb {
   cursor: pointer;
 }
 
+
+/* ── Touch screens: every control is at least a thumb tall ────────────── */
+@media (pointer: coarse) {
+  main :is(button, select, [role='button'], [role='radio'], summary):not(.rounded-full) {
+    min-height: 44px;
+  }
+  main input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']) {
+    min-height: 44px;
+  }
+  /* Small round swatches keep their size and gain an invisible larger hit area. */
+  main button.rounded-full {
+    position: relative;
+  }
+  main button.rounded-full::after {
+    content: '';
+    position: absolute;
+    inset: -14px;
+  }
+  main input[type='checkbox'],
+  main input[type='radio'] {
+    min-width: 22px;
+    min-height: 22px;
+  }
+}
