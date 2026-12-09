@@ -1,0 +1,79 @@
+PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
+
+Copyright © 2026 Robin L. M. Cheung, MBA. All Rights Reserved.
+
+Notice: All source code, compiled binaries, algorithms (including DynDon™
+dynamic depth allocation and on-the-fly ZIM cluster remapping), clean-room ZIM
+binary parsers/builders, user interface designs, theme definitions, assets,
+and documentation contained in this repository ("Software") are the exclusive
+proprietary and confidential property of Robin L. M. Cheung, MBA ("Copyright
+Holder").
+
+1. NO LICENSE GRANTED
+Except as expressly provided in a separate written license agreement signed by
+the Copyright Holder, no license or right—express, implied, by estoppel, or
+otherwise—is granted to you under any copyright, patent, trademark, trade
+secret, or other intellectual property right in or to the Software.
+
+2. RESTRICTIONS
+Without prior written permission from the Copyright Holder, you may NOT:
+  a) Copy, reproduce, clone, mirror, or redistribute the Software in whole or
+     in part, in source or binary form, for commercial or non-commercial use;
+  b) Modify, adapt, translate, merge, or create derivative works based on the
+     Software;
+  c) Sublicense, sell, rent, lease, lend, host as a service (SaaS), or
+     otherwise commercially exploit the Software;
+  d) Reverse engineer, decompile, disassemble, or attempt to extract source
+     algorithms or proprietary protocols from compiled distributions, except to
+     the limited extent expressly permitted by mandatory applicable law;
+  e) Use the Software, its source code, or its documentation to train,
+     fine-tune, benchmark, or evaluate any machine learning or artificial
+     intelligence model;
+  f) Remove, obscure, or alter any copyright, trademark, attribution, or
+     proprietary notice appearing in the Software or its files.
+
+3. THIRD-PARTY SOFTWARE AND EXTERNAL CONTENT
+  a) Open-Source Dependencies: This Software utilizes third-party open-source
+     packages declared in `package.json`. Those packages remain subject to
+     their respective open-source licenses and are not claimed under this
+     Proprietary Software License.
+  b) External Knowledge Archives: Offline archives downloaded by users from
+     third-party repositories (including Wikipedia, Wikimedia projects, and the
+     Kiwix Library) are independent works owned by their respective authors and
+     governed by their own licenses (such as Creative Commons Attribution-
+     ShareAlike). EnZIME claims no ownership over third-party archives.
+
+4. TRADEMARKS
+"EnZIME", "DynDon", and associated logos, marks, and trade dress are
+proprietary marks of Robin L. M. Cheung, MBA. Nothing in this License grants
+any right to use these marks without prior written consent.
+
+5. DISCLAIMER OF WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT, OR
+ACCURACY OF OFFLINE REFERENCE MATERIAL. YOU ASSUME ALL RISK ASSOCIATED WITH
+ACCESSING OR USING THE SOFTWARE.
+
+6. LIMITATION OF LIABILITY
+IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, WITHOUT
+LIMITATION, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES, LOSS OF USE, DATA, OR
+PROFITS, OR BUSINESS INTERRUPTION) ARISING IN ANY WAY OUT OF THE USE OF OR
+INABILITY TO USE THE SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
+DAMAGE.
+
+7. TERMINATION
+Any unauthorized use, copying, modification, or distribution of the Software
+immediately terminates any limited evaluation access you may have been granted
+and may subject you to civil and criminal penalties under applicable copyright
+and intellectual property laws.
+
+8. GOVERNING LAW & LICENSING INQUIRIES
+This License shall be governed by and construed in accordance with applicable
+intellectual property and contract laws without regard to conflict-of-law
+principles. For commercial, enterprise, OEM, or redistribution licensing
+inquiries, contact:
+
+  Robin L. M. Cheung, MBA
+  Email: robinsaiworld@gmail.com
