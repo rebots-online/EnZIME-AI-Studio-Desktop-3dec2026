@@ -396,7 +396,7 @@ export const DynDonView: React.FC = () => {
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
           <span className="font-label text-label-sm text-secondary uppercase">
-            Storage
+            DynDon · dynamic download
           </span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
             Fit your library to your storage
@@ -782,7 +782,7 @@ export const DynDonView: React.FC = () => {
                 2. Distribution Mode
               </span>
               <h2 className="font-title text-title-md text-on-surface">
-                How should the space be shared between your books?
+                How should DynDon share the space between your books?
               </h2>
             </div>
 
