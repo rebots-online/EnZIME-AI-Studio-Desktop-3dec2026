@@ -69,6 +69,13 @@ export const DynDonView: React.FC = () => {
   const [safetyReservePct, setSafetyReservePct] = useState<5 | 10 | 20>(10);
   // 2) Distribution mode: Uniform vs Weighted by Topic Priority
   const [distributionMode, setDistributionMode] = useState<DynDonDistributionMode>('uniform');
+  // Below the desktop breakpoint the planner shows one step at a time.
+  const [phoneStep, setPhoneStep] = useState<1 | 2 | 3 | 4>(1);
+  const onStep = (...steps: number[]) => (steps.includes(phoneStep) ? '' : 'max-lg:hidden');
+  const goToStep = (step: 1 | 2 | 3 | 4) => {
+    setPhoneStep(step);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
   // 3) Target compression fit ratio (auto-calculated from storage budget when collection > budget,
   //    or manually adjustable to test/compress collections that already fit inside device storage)
   const [manualFitPct, setManualFitPct] = useState<number | null>(null);
@@ -426,8 +433,40 @@ export const DynDonView: React.FC = () => {
         </div>
       </section>
 
+      {/* One step per page below the desktop breakpoint */}
+      <nav
+        aria-label="DynDon steps"
+        className="lg:hidden sticky top-[56px] z-10 -mx-gutter-lg px-gutter-lg py-gutter-sm bg-background border-b border-outline-variant grid grid-cols-4 gap-gutter-xs"
+      >
+        {(
+          [
+            [1, 'Room'],
+            [2, 'Keep'],
+            [3, 'Topics'],
+            [4, 'Result'],
+          ] as Array<[1 | 2 | 3 | 4, string]>
+        ).map(([step, label]) => (
+          <button
+            key={step}
+            type="button"
+            aria-current={phoneStep === step ? 'step' : undefined}
+            onClick={() => goToStep(step)}
+            className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded border font-label text-label-sm transition-colors ${
+              phoneStep === step
+                ? 'bg-primary text-on-primary border-primary font-semibold'
+                : step < phoneStep
+                ? 'bg-secondary-container text-on-surface border-outline-variant'
+                : 'bg-surface-container text-on-surface-variant border-outline-variant'
+            }`}
+          >
+            <span className="font-mono text-mono-sm tabular-nums">{step}</span>
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+
       {/* Step 1: Key to Available Device Storage */}
-      <section className="bg-surface-container-low border border-primary/50 rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md">
+      <section className={`bg-surface-container-low border border-primary/50 rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md ${onStep(1)}`}>
         <div className="flex flex-wrap items-start justify-between gap-gutter-md">
           <div className="flex flex-col gap-1">
             <span className="font-label text-label-sm text-primary uppercase font-semibold">
@@ -655,7 +694,7 @@ export const DynDonView: React.FC = () => {
 
       {/* Pro Lite Banner if on Free Plan */}
       {!isProActive && (
-        <div className="bg-surface-container border border-secondary/60 rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+        <div className={`bg-surface-container border border-secondary/60 rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md ${onStep(4)}`}>
           <div className="flex flex-col gap-1">
             <span className="font-mono text-mono-sm text-secondary uppercase">
               Pro-Prepper Pro Lite
@@ -684,7 +723,7 @@ export const DynDonView: React.FC = () => {
       {lastDynDonReport && (
         <section
           aria-label="Last DynDon measured recovery report"
-          className="bg-surface-container-low border border-primary rounded-lg p-gutter-xl flex flex-col gap-gutter-md"
+          className={`bg-surface-container-low border border-primary rounded-lg p-gutter-xl flex flex-col gap-gutter-md ${onStep(4)}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm">
@@ -773,10 +812,10 @@ export const DynDonView: React.FC = () => {
       {/* Primary 12-Col Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
         {/* Left Column: Distribution Strategy, Source Books & Topic Depth Table (7 cols) */}
-        <div className="lg:col-span-7 min-w-0 flex flex-col gap-gutter-xl">
+        <div className={`lg:col-span-7 min-w-0 flex flex-col gap-gutter-xl ${onStep(2, 3)}`}>
           {/* Step 2: Uniform Distribution vs Weighted by Topic */}
           <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg">
-            <div className="flex flex-col gap-gutter-xs">
+            <div className={`flex flex-col gap-gutter-xs ${onStep(2)}`}>
               <span className="font-label text-label-sm text-primary uppercase font-semibold">
                 2. What stays whole
               </span>
@@ -785,7 +824,7 @@ export const DynDonView: React.FC = () => {
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md" role="radiogroup" aria-label="Storage distribution mode">
+            <div className={`grid grid-cols-1 sm:grid-cols-2 gap-gutter-md ${onStep(2)}`} role="radiogroup" aria-label="Storage distribution mode">
               <button
                 type="button"
                 role="radio"
@@ -847,10 +886,10 @@ export const DynDonView: React.FC = () => {
             </div>
 
             {/* Source Books Selector */}
-            <div className="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-outline-variant">
+            <div className={`flex flex-col gap-gutter-xs pt-gutter-sm border-t border-outline-variant ${onStep(2)}`}>
               <div className="flex items-center justify-between gap-gutter-md">
                 <span className="font-label text-label-md text-on-surface">
-                  Offline books included in this plan
+                  Books in this plan
                 </span>
                 <span className="font-mono text-mono-sm text-primary tabular-nums">
                   {effectiveSourceIds.length} of {archives.length} selected
@@ -885,7 +924,7 @@ export const DynDonView: React.FC = () => {
             </div>
 
             {/* Step 3: Per-Domain & Per-Topic Allocation Controls */}
-            <div className="flex flex-col gap-gutter-md pt-gutter-sm border-t border-outline-variant">
+            <div className={`flex flex-col gap-gutter-md lg:pt-gutter-sm lg:border-t border-outline-variant ${onStep(3)}`}>
               <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                 <div>
                   <span className="block font-label text-label-sm text-primary uppercase font-semibold">
@@ -1067,7 +1106,7 @@ export const DynDonView: React.FC = () => {
             </div>
 
             {/* Media Detail Policy */}
-            <label className="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-outline-variant">
+            <label className={`flex flex-col gap-gutter-xs pt-gutter-sm border-t border-outline-variant ${onStep(3)}`}>
               <span className="font-label text-label-md text-on-surface">Pictures</span>
               <select
                 value={preferences.mediaDetailPolicy}
@@ -1091,7 +1130,7 @@ export const DynDonView: React.FC = () => {
         </div>
 
         {/* Right Column: Visual Storage Budget Breakdown & Repack Action (5 cols) */}
-        <div className="lg:col-span-5 min-w-0 flex flex-col gap-gutter-xl lg:sticky lg:top-[76px]">
+        <div className={`lg:col-span-5 min-w-0 flex flex-col gap-gutter-xl lg:sticky lg:top-[76px] ${onStep(4)}`}>
           <article className="min-w-0 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg">
             <header className="flex items-start justify-between gap-gutter-md">
               <div>
@@ -1223,6 +1262,37 @@ export const DynDonView: React.FC = () => {
             </footer>
           </article>
         </div>
+      </div>
+
+      {/* Step-to-step controls below the desktop breakpoint */}
+      <div className="lg:hidden grid grid-cols-2 gap-gutter-sm">
+        <button
+          type="button"
+          disabled={phoneStep === 1}
+          onClick={() => goToStep((phoneStep - 1) as 1 | 2 | 3)}
+          className="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] rounded bg-surface-container text-on-surface border border-outline-variant font-label text-label-lg disabled:opacity-40"
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            arrow_back
+          </span>
+          <span>Back</span>
+        </button>
+        {phoneStep < 4 ? (
+          <button
+            type="button"
+            onClick={() => goToStep((phoneStep + 1) as 2 | 3 | 4)}
+            className="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] rounded bg-primary text-on-primary font-label text-label-lg font-semibold"
+          >
+            <span>{phoneStep === 3 ? 'See the result' : 'Next'}</span>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              arrow_forward
+            </span>
+          </button>
+        ) : (
+          <span className="inline-flex items-center justify-center min-h-[48px] font-mono text-mono-sm text-on-surface-variant">
+            Step 4 of 4
+          </span>
+        )}
       </div>
 
       {/* Review & Apply Repack Modal */}

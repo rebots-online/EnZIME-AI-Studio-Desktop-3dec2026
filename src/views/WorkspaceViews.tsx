@@ -2497,6 +2497,28 @@ export const ReadinessView: React.FC = () => {
 
 /* S01 · Account, Billing & Live Workspace Preferences */
 export const PreferencesView: React.FC = () => {
+  // Below the desktop breakpoint each group folds; one is open at a time.
+  type PrefGroup = 'look' | 'text' | 'storage' | 'voice';
+  const [openGroup, setOpenGroup] = useState<PrefGroup | null>('look');
+  const fold = (group: PrefGroup) => (openGroup === group ? '' : 'max-lg:hidden');
+  const foldHead = (group: PrefGroup, label: string, icon: string) => (
+    <button
+      type="button"
+      aria-expanded={openGroup === group}
+      onClick={() => setOpenGroup(openGroup === group ? null : group)}
+      className="lg:hidden w-full flex items-center justify-between gap-gutter-sm min-h-[52px] px-gutter-md rounded-md bg-surface-container border border-outline-variant text-left"
+    >
+      <span className="flex items-center gap-gutter-sm">
+        <span className="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">
+          {icon}
+        </span>
+        <span className="font-title text-title-sm text-on-surface">{label}</span>
+      </span>
+      <span className="material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">
+        {openGroup === group ? 'expand_less' : 'expand_more'}
+      </span>
+    </button>
+  );
   const {
     preferences,
     updatePreferences,
@@ -2593,27 +2615,24 @@ export const PreferencesView: React.FC = () => {
     <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-xl">
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-sm text-primary uppercase">
-            Account, Billing &amp; Appearance
-          </span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-            Account, Billing &amp; Preferences
+            Preferences
           </h1>
           <p className="text-body-md text-on-surface-variant max-w-prose">
-            All font size, theme, and storage budget adjustments apply and persist immediately.
+            Every change here takes effect as you make it and is kept.
           </p>
         </div>
         <span className="font-mono text-mono-sm text-primary bg-success-container px-gutter-md py-gutter-xs rounded-sm shrink-0">
-          Live changes · Auto-saved
+          Saved as you go
         </span>
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
         {/* Left: Live Appearance, Typography & Storage Budget (7 cols) */}
-        <div className="lg:col-span-7 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
+        <div className="lg:col-span-7 lg:bg-surface-container-low lg:border lg:border-outline-variant lg:rounded-lg lg:p-gutter-xl flex flex-col gap-gutter-sm lg:gap-gutter-lg">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-title text-title-md text-on-surface">
-              Appearance, Typography &amp; Storage Budget
+              How it looks, reads and stores
             </h2>
             <button
               type="button"
@@ -2633,7 +2652,8 @@ export const PreferencesView: React.FC = () => {
           </div>
 
           {/* Instant Built-In & Custom Theme Selector */}
-          <div className="flex flex-col gap-gutter-sm">
+          {foldHead('look', 'Look', 'palette')}
+          <div className={`flex flex-col gap-gutter-sm ${fold('look')}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-label text-label-md text-on-surface">
                 Active theme: <strong className="text-primary">{activeTheme.name}</strong>
@@ -2696,7 +2716,8 @@ export const PreferencesView: React.FC = () => {
           </div>
 
           {/* Instant Font Size Slider + Live Reader Preview */}
-          <div className="flex flex-col gap-gutter-sm">
+          {foldHead('text', 'Text size', 'format_size')}
+          <div className={`flex flex-col gap-gutter-sm ${fold('text')}`}>
             <label className="flex flex-col gap-gutter-xs">
               <div className="flex justify-between items-center">
                 <span className="font-label text-label-md text-on-surface">
@@ -2740,7 +2761,8 @@ export const PreferencesView: React.FC = () => {
           </div>
 
           {/* DynDon Storage Budget Cap (Full Wikipedia & Multi-ZIM Ready) */}
-          <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+          {foldHead('storage', 'Space for books', 'sd_storage')}
+          <div className={`flex flex-col gap-gutter-sm lg:pt-gutter-sm lg:border-t border-outline-variant ${fold('storage')}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="block font-label text-label-md text-on-surface">
@@ -2831,9 +2853,10 @@ export const PreferencesView: React.FC = () => {
           </div>
 
           {/* Voice & Audio Settings — Kokoro-82M Neural TTS */}
+          {foldHead('voice', 'Reading aloud', 'volume_up')}
           <div
             id="voice-audio-settings"
-            className="flex flex-col gap-gutter-md pt-gutter-md border-t border-outline-variant"
+            className={`flex flex-col gap-gutter-md lg:pt-gutter-md lg:border-t border-outline-variant ${fold('voice')}`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-gutter-sm">
