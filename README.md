@@ -59,6 +59,14 @@
 
 ---
 
+## Manual build
+
+On Linux, run `./build-all.sh` from the checkout. It needs Bash, Git, Bun, a Node.js version supported by the pinned Vite release, Python 3, tar, flock and standard Linux utilities. Bun needs its dependency cache or network access on the first build.
+
+The script builds the committed HEAD using the frozen Bun lock and checks the version stamp against `version.json`. It writes the PWA ZIP and SHA-256 manifest under `dist/<version>/`. Existing version directories are immutable. The ZIP contains the frontend assets. Online API features still require the Express service.
+
+Exit code **3** means the PWA was staged and Android, Linux and Windows native packaging are pending. Exit code **1** indicates a build or staging failure, including an existing destination. Ordinary Vite builds use `build/web/`.
+
 ## Project Structure
 
 ```text
