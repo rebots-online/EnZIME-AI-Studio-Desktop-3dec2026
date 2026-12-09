@@ -34,8 +34,7 @@ export const INITIAL_STORAGE_LOCATIONS: StorageLocation[] = [
   },
 ];
 
-export const SYNTHESIS_CHATBOT_ENABLED =
-  import.meta.env.VITE_ENABLE_SYNTHESIS_CHATBOT === 'true';
+export const SYNTHESIS_CHATBOT_ENABLED = false;
 
 export const COMMUNITY_PORTAL_ENABLED =
   import.meta.env.VITE_ENABLE_COMMUNITY_PORTAL === 'true';

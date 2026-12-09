@@ -55,7 +55,6 @@
 | Offline Storage | IndexedDB binary vault + `localStorage` state + Zero-Copy `Blob.slice()` reader |
 | Offline Neural TTS | `kokoro-js` (Kokoro-82M ONNX/WebGPU/WASM Web Worker) |
 | Billing (Optional) | RevenueCat Web Billing SDK (`@revenuecat/purchases-js`) + HMAC-signed offline entitlement leases |
-| Hosted Synthesis (Optional) | `@google/genai` server-side proxy (feature-flagged off by default for v1.0 GA) |
 
 ---
 
@@ -114,7 +113,6 @@
 | `GET` | `/api/catalog/kiwix/dyndon-plan` | Match official Kiwix depth tiers & weighted companions against a storage budget |
 | `GET` | `/api/catalog/kiwix/dyndon-stream` | Live HTTP `206 Range` ZIM v6 cluster-remapping stream (`url`, `targetBytes`, `mode`, `preview=1`) |
 | `GET` | `/api/catalog/download` | Streaming download proxy for EnZIME packs (with `depthPct`/`priorityDomains`) and Kiwix mirrors |
-| `POST` | `/api/synthesis` | Optional server-side cited synthesis endpoint (disabled by default via `ENZIME_ENABLE_HOSTED_SYNTHESIS=false`) |
 
 ### Billing & Entitlement Endpoints (`src/server/revenuecat.ts`)
 
@@ -158,8 +156,6 @@ cp .env.example .env
 ```
 
 Key variables in `.env.example`:
-- `ENZIME_ENABLE_HOSTED_SYNTHESIS` / `VITE_ENABLE_SYNTHESIS_CHATBOT` — Defaults to `"false"` (keeps v1.0 strictly offline-first).
-- `GEMINI_API_KEY` — Only required if you explicitly enable hosted synthesis.
 - `REVENUECAT_*` — Optional RevenueCat Web Billing & server verification keys (see `.env.example`).
 
 ### 4. Run in Development

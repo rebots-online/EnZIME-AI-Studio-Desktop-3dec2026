@@ -24,7 +24,7 @@ export default defineConfig(() => {
           name: 'EnZIME — Offline Knowledge Workspace',
           short_name: 'EnZIME',
           description:
-            'Offline-capable ZIM knowledge reader, passage-anchored field notes, DynDon storage planner, and cited synthesis.',
+            'Offline-capable ZIM knowledge reader, passage-anchored field notes and DynDon storage planner.',
           theme_color: '#0E1220',
           background_color: '#0E1220',
           display: 'standalone',

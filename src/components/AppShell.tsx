@@ -29,7 +29,7 @@ const BREADCRUMBS: Record<RouteId, BreadcrumbItem[]> = {
   ],
   K01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Get Books' }],
   D01: [{ label: 'EnZIME', route: 'X01' }, { label: 'DynDon Planner' }],
-  O01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Research' }],
+  O01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Search' }],
   T01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Theme Studio' }],
   S01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Account & Preferences' }],
   S03: [{ label: 'EnZIME', route: 'X01' }, { label: 'Help & About' }],

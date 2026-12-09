@@ -20,7 +20,6 @@ import {
   NotesView,
   PreferencesView,
   ReadinessView,
-  ResearchView,
   SearchView,
   StorageLocationsView,
 } from './views/WorkspaceViews';
@@ -61,7 +60,7 @@ const ActiveRouteView: React.FC = () => {
     case 'R04':
       return <SearchView />;
     case 'O01':
-      return <ResearchView />;
+      return <SearchView />;
     case 'T01':
       return <ThemeStudioView />;
     case 'R03':

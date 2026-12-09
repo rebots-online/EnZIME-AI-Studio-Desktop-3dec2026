@@ -20,6 +20,10 @@
 
 ---
 
+## Lite release scope
+
+Lite ships Reader, DynDon and annotations. Hosted and on-device inference stay in future-edition development. Inference credit products, checkout and metering in the reference below apply only to that future edition. Lite has no chatbot, provider connection, synthesis endpoint or inference purchase surface. Paid inference reconciliation belongs to the edition that first offers inference.
+
 ## 2. Complete RevenueCat Architecture, Relationships & Purchase Flows (Agent Reference)
 
 This section documents **every entity, relationship, environment variable, API endpoint, SDK call, webhook handler, and cryptographic offline lease flow** in EnZIME so any assisting agent or engineer can extend billing, add new offerings (e.g., `pro_author` or `creator_packs`), wire Android Google Play Billing, or debug live transactions safely.

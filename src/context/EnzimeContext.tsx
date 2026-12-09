@@ -38,7 +38,7 @@ import {
   loadBillingOfferings,
   PaywallPlacement,
   presentRevenueCatPaywall,
-  PREVIEW_AI_CREDIT_PACKAGES,
+  isLiteOffering,
   PREVIEW_FALLBACK_PACKAGES,
   SyncedEntitlementResult,
   syncCustomerEntitlement,
@@ -182,7 +182,7 @@ interface EnzimeContextValue {
   resolveNoteAnchor: (note: AnchoredNote) => NoteAnchorResolution;
   exportWorkspaceNotesJson: () => void;
 
-  // Synthesis (roughed in; disconnected for v1.0 GA unless VITE_ENABLE_SYNTHESIS_CHATBOT=true)
+  // Synthesis (future edition only)
   chatbotEnabled: boolean;
   // Self-hosted User / Prepper Community Portal (roughed in, hidden unless VITE_ENABLE_COMMUNITY_PORTAL=true)
   communityPortalEnabled: boolean;
@@ -198,8 +198,6 @@ interface EnzimeContextValue {
   billingConfig: BillingRuntimeConfig | null;
   billingPackages: BillingPackageOption[];
   billingOffering: Offering | null;
-  billingCreditPackages: BillingPackageOption[];
-  billingCreditOffering: Offering | null;
   hasDashboardPaywall: boolean;
   billingLoading: boolean;
   billingError: string | null;
@@ -236,10 +234,6 @@ interface EnzimeContextValue {
   activateProLiteSandbox: (
     provider?: 'revenuecat_play' | 'revenuecat_web',
     productId?: string
-  ) => void;
-  topUpHostedAiCreditsSandbox: (
-    amountCents: number,
-    provider?: 'revenuecat_play' | 'revenuecat_web'
   ) => void;
   downgradeToFree: () => void;
   restorePurchases: () => Promise<{ ok: boolean; active: boolean; message: string }>;
@@ -331,10 +325,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     PREVIEW_FALLBACK_PACKAGES
   );
   const [billingOffering, setBillingOffering] = useState<Offering | null>(null);
-  const [billingCreditPackages, setBillingCreditPackages] = useState<BillingPackageOption[]>(
-    PREVIEW_AI_CREDIT_PACKAGES
-  );
-  const [billingCreditOffering, setBillingCreditOffering] = useState<Offering | null>(null);
   const [hasDashboardPaywall, setHasDashboardPaywall] = useState(false);
   const [billingLoading, setBillingLoading] = useState(false);
   const [billingError, setBillingError] = useState<string | null>(null);
@@ -633,7 +623,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setUpgradeModalPlacement(nextPlacement);
       setUpgradeModalFocusTab(
         opts?.focusTab ??
-          (nextPlacement === 'ai_credits_cross_sell' || nextPlacement === 'lifetime_cross_sell'
+          (nextPlacement === 'lifetime_cross_sell'
             ? 'cross_sell'
             : 'pro')
       );
@@ -664,14 +654,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return { allowed: true };
       }
 
-      if (cap === 'on_device_ai') {
-        if (entitlement.tier === 'pro_plus_local_ai' && !isGraceExpired) {
-          return { allowed: true };
-        }
-        return {
-          allowed: false,
-          reason: 'On-device offline assistant is available in the desktop and mobile app.',
-        };
+      if (cap === 'on_device_ai' || cap === 'hosted_synthesis') {
+        return { allowed: false, reason: 'Unavailable in this edition.' };
       }
 
       if (cap === 'rich_annotation') {
@@ -687,9 +671,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         };
       }
 
-      if (cap === 'hosted_synthesis') {
-        return { allowed: true };
-      }
 
       if (!isProActive) {
         const label =
@@ -741,8 +722,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setBillingConfig(loaded.config);
       setBillingPackages(loaded.packages);
       setBillingOffering(loaded.offering);
-      setBillingCreditPackages(loaded.creditPackages);
-      setBillingCreditOffering(loaded.creditOffering);
       setHasDashboardPaywall(loaded.hasDashboardPaywall);
       if (loaded.error) setBillingError(loaded.error);
     } catch (err) {
@@ -770,8 +749,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (cancelled) return;
         setBillingPackages(offeringsRes.packages);
         setBillingOffering(offeringsRes.offering);
-        setBillingCreditPackages(offeringsRes.creditPackages);
-        setBillingCreditOffering(offeringsRes.creditOffering);
         setHasDashboardPaywall(offeringsRes.hasDashboardPaywall);
         if (offeringsRes.error) setBillingError(offeringsRes.error);
         if (syncRes.verified) {
@@ -827,10 +804,11 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       pkg: BillingPackageOption,
       customerEmail?: string
     ): Promise<{ ok: boolean; cancelled?: boolean; error?: string }> => {
+      if (!PREVIEW_FALLBACK_PACKAGES.some(lite => lite.productId === pkg.productId)) {
+        return { ok: false, error: 'This package is unavailable in Lite.' };
+      }
       setBillingLoading(true);
       setBillingError(null);
-      const isCreditPack =
-        pkg.productId.includes('credits') || pkg.identifier.includes('credits');
       try {
         // When a live RevenueCat Web Billing key is configured, NEVER fall back to sandbox activation
         if (billingConfig?.webBillingEnabled) {
@@ -859,26 +837,11 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
           applySyncedEntitlement(outcome.result);
           closeUpgradeModal();
-          showToast(
-            isCreditPack
-              ? `Added ${pkg.title} via RevenueCat!`
-              : 'Welcome to Pro-Prepper Pro Lite! Your 30-day offline lease is verified.'
-          );
+          showToast('Welcome to Pro-Prepper Pro Lite! Your 30-day offline lease is verified.');
           return { ok: true };
         }
 
         // Preview mode when RevenueCat Web Billing public key is not yet configured
-        if (isCreditPack) {
-          const addedCents = pkg.productId.includes('20') ? 2000 : 500;
-          setEntitlement((prev) => ({
-            ...prev,
-            provider: prev.provider === 'free' ? 'revenuecat_web' : prev.provider,
-            hostedAiCreditsCents: Number((prev.hostedAiCreditsCents + addedCents).toFixed(4)),
-          }));
-          closeUpgradeModal();
-          showToast(`Added $${(addedCents / 100).toFixed(2)} AI credit pack (Preview Mode).`);
-          return { ok: true };
-        }
 
         activateProLiteSandbox('revenuecat_web', pkg.productId);
         return { ok: true };
@@ -902,12 +865,16 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       customerEmail?: string,
       offeringOverride?: Offering | null
     ): Promise<{ ok: boolean; cancelled?: boolean; error?: string }> => {
+      const offering = offeringOverride ?? billingOffering;
+      if (!offering || !isLiteOffering(offering)) {
+        return { ok: false, error: 'This paywall is unavailable in Lite.' };
+      }
       setBillingLoading(true);
       setBillingError(null);
       try {
         const outcome = await presentRevenueCatPaywall({
           appUserId: entitlement.appUserId,
-          offering: offeringOverride ?? billingOffering,
+          offering,
           htmlTarget,
           customerEmail,
         });
@@ -933,8 +900,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     (placement?: PaywallPlacement) => {
       if (!billingConfig?.webBillingEnabled) return;
       const targetPlacement = placement ?? upgradeModalPlacement;
-      const offering =
-        targetPlacement === 'ai_credits_cross_sell' ? billingCreditOffering : billingOffering;
+      const offering = billingOffering;
       trackCustomPaywallShown(
         entitlement.appUserId,
         offering,
@@ -945,7 +911,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     },
     [
       billingConfig?.webBillingEnabled,
-      billingCreditOffering,
       billingOffering,
       entitlement.appUserId,
       upgradeModalPlacement,
@@ -989,19 +954,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [applySyncedEntitlement, showToast]
   );
 
-  const topUpHostedAiCreditsSandbox = useCallback(
-    (amountCents: number, provider: 'revenuecat_play' | 'revenuecat_web' = 'revenuecat_web') => {
-      const safeCents = Math.max(100, Math.round(amountCents));
-      setEntitlement((prev) => ({
-        ...prev,
-        provider: prev.provider === 'free' ? provider : prev.provider,
-        hostedAiCreditsCents: Number((prev.hostedAiCreditsCents + safeCents).toFixed(4)),
-      }));
-      closeUpgradeModal();
-      showToast(`Added $${(safeCents / 100).toFixed(2)} account credit.`);
-    },
-    [closeUpgradeModal, showToast]
-  );
 
   const downgradeToFree = useCallback(() => {
     setEntitlement((prev) => ({
@@ -2218,8 +2170,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         billingConfig,
         billingPackages,
         billingOffering,
-        billingCreditPackages,
-        billingCreditOffering,
         hasDashboardPaywall,
         billingLoading,
         billingError,
@@ -2240,7 +2190,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         trackPaywallViewed,
         linkBillingAccountId,
         activateProLiteSandbox,
-        topUpHostedAiCreditsSandbox,
         downgradeToFree,
         restorePurchases,
         toggleSimulateDay31Expired,
