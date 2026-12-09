@@ -75,14 +75,14 @@ Assignment Rule:  Every item below is independently assignable and specifies wha
 
 ## Milestone 2 — T+48h Working Hosted Inference
 
-- [x] **CHK-08 · Hosted Gemini Synthesis Proxy (`POST /api/synthesis`), Cost-Plus Metering & Dual-Source Citations (Roughed In · Disconnected for v1.0 GA)** *(Milestone: 48h · Deps: CHK-03, CHK-07)*
-  - **What the coder changes:** Keep Express `POST /api/synthesis` (`@google/genai`, `ENZIME_HOSTED_MODEL || 'gemini-4-hydrogen'`, full cost-plus `1.35×` token metering, HTTP 402 zero-subsidy guard) and the Reader/Research dual-source citation UI **roughed in and disconnected by default for v1.0 GA** (`ENZIME_ENABLE_HOSTED_SYNTHESIS=false`, `VITE_ENABLE_SYNTHESIS_CHATBOT=false`) so v1.0 ships with zero inference exposure.
-  - **Existing v4 component reused:** `crates/retrieval`, `crates/application::ask`, v5 `ReaderView` SVG citation tether & `ResearchView`.
-  - **Operator verification in built app:** In v1.0 default build, confirm `POST /api/synthesis` returns `HTTP 503` (`disabledForV1: true`) and Reader/Research/Upgrade UI clearly show the chatbot as roughed-in/disconnected with zero credit charges. To run the 48h engineering verification, flip both flags to `true`, top up credits, and confirm dual-source citations + cost-plus deduction.
+- [ ] **CHK-08 · Hosted synthesis engineering proof** *(48h, separate engineering build, dependencies CHK-03 and CHK-07)*
+  - Keep provider and citation implementation available to a future edition. Bind the endpoint only in the separate engineering build.
+  - Verify a scoped passage and note yield two reopening citations. Before accepting paid calls, verify durable purchase reconciliation and server-authoritative cost-plus deductions.
+  - Verify the Lite boundary under LITE-01 independently of this proof.
 
 ---
 
-## Milestone 3 — T+72h Working On-Device Inference Proof
+## Milestone 3 — T+72h Working On-Device Inference Proof (separate engineering build)
 
 - [ ] **CHK-09 · On-Device Inference Provider Slot (`VENDOR/wllama3` / `crates/inference-wllama`)** *(Milestone: 72h · Deps: CHK-08 · Web provider slot complete; native Rust/wllama3 GGUF wiring pending Tauri build)*
   - **What the coder changes:** Abstract synthesis behind `SynthesisProvider` (`hosted_gemini` | `offline_extractive` | `on_device_wllama`); add Preferences (`S01`) provider & GGUF model status panel and Tauri command bindings for `crates/inference-wllama` so the 72h native build runs the identical dual-source cited query air-gapped.
@@ -93,10 +93,9 @@ Assignment Rule:  Every item below is independently assignable and specifies wha
 
 ## Store-Launch & GTM Track (Billing, PWA & Multi-Platform Releases)
 
-- [x] **CHK-10 · RevenueCat Billing, Full Cost-Plus AI Credits, 5-Note Taste-Test & Day-31 Grace** *(Milestone: GTM · Deps: CHK-03, CHK-05, CHK-08 · Web/PWA gating, prepaid credits, Upgrade sheet & Day-31 QA complete; native Play Kotlin SDK pending Android build)*
-  - **What the coder changes:** Implement unified `EntitlementStore` (`free` | `pro_lite` | `pro_plus_local_ai`) + separate prepaid consumable `hostedAiCreditsCents` (zero subsidy on Free or Pro Lite); implement 5-note Free Rich Annotation Taste-Test (starter ZIM unlimited); implement Upgrade Sheet with RevenueCat Play/Web Pro Lite subscription AND `$5`/`$20` consumable full cost-plus AI credit top-ups + Restore Purchases; enforce **Day-31 Offline Grace** (Read/Edit/Basic-Note/Export always allowed, new Pro actions paused with clear banner) plus a Preferences QA toggle to verify Day-31 field behavior.
-  - **Existing v4 component reused:** `crates/entitlement` (`policy.rs`, `artifact.rs`, `ts_golden.rs`), `apps/reader/src-tauri/src/billing.rs`, `stores/entitlementStore.ts`.
-  - **Operator verification in built app:** On Free tier, create 5 rich notes -> 6th rich note or DynDon resize opens Upgrade Sheet; activate Pro Lite -> offline Pro features unlock while hosted AI still requires prepaid credits; top up credits -> hosted synthesis deducts cost-plus charge; simulate Day-31 expired offline grace -> verify Read, Edit, plain-text Create, and JSON/Sidecar Export still succeed.
+- [ ] **CHK-10 · Lite subscriptions, 5-note taste-test and Day-31 grace** *(GTM, dependencies CHK-03 and CHK-05)*
+  - Offer the Pro Lite subscription and restore purchases through Play/Web billing. Preserve the starter-article exemption and allow five other rich field notes on Free.
+  - Reuse v4 entitlement policy, native billing and entitlement store. Verify upgrade and restore on each target. On day 31 offline verify read, edit, plain-text note creation and export. Check the Lite paywall contains only applicable products.
 
 - [x] **CHK-11 · PWA Offline Packaging, Install Prompt & Cold-Restart Acceptance** *(Milestone: GTM · Deps: CHK-02, CHK-03)*
   - **What the coder changes:** Configure `vite-plugin-pwa` (`devOptions: { enabled: true }`, Workbox precache, `short_name: "EnZIME"`, `display: "standalone"`, 192px/512px/maskable PNGs + 180px `apple-touch-icon.png`), mount `PWAInstallButton` and `OfflineIndicator` in `AppShell`.
