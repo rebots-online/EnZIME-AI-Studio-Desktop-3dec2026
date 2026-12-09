@@ -515,7 +515,7 @@ export const LibraryView: React.FC = () => {
                 Join and shrink several books
               </h2>
               <p className="text-body-sm text-on-surface-variant">
-                Combine multiple ZIM books into a single emergency reference, trim topics to fit
+                Join several books into one emergency reference, trim topics to fit
                 your drive, and unlock curated disaster packs.
               </p>
               <button
