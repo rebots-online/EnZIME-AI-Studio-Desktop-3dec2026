@@ -1,0 +1,142 @@
+{
+  "schema": "enzime.revenuecat.blueprint.v1",
+  "project": {
+    "name": "EnZIME — Offline Knowledge Workspace",
+    "organization": "mba.robin",
+    "apps": [
+      {
+        "name": "EnZIME Web Billing",
+        "type": "rc_billing",
+        "description": "Web & Desktop PWA subscriptions via RevenueCat Web Billing (Stripe/Paddle)"
+      },
+      {
+        "name": "EnZIME Android",
+        "type": "play_store",
+        "packageName": "mba.robin.enzime",
+        "description": "Google Play Billing subscriptions shared across the same RevenueCat App User ID"
+      }
+    ]
+  },
+  "entitlements": [
+    {
+      "lookup_key": "pro_lite",
+      "display_name": "Pro-Prepper Pro Lite",
+      "description": "Unlocks DynDon archive resizing/stitching/excerpts, unlimited rich annotations (sketch, voice, photo), cross-app sidecar backups, and curated Pro-Prepper packs."
+    },
+    {
+      "lookup_key": "pro_plus_local_ai",
+      "display_name": "Pro + On-Device Offline AI",
+      "description": "Includes all Pro-Prepper Pro Lite capabilities plus on-device offline GGUF model synthesis."
+    }
+  ],
+  "products": [
+    {
+      "store_identifier": "pro_prepper_lite_annual",
+      "display_name": "Pro-Prepper Pro Lite (Annual)",
+      "type": "subscription",
+      "duration": "P1Y",
+      "reference_price_usd": 44.99,
+      "entitlements": ["pro_lite"]
+    },
+    {
+      "store_identifier": "pro_prepper_lite_monthly",
+      "display_name": "Pro-Prepper Pro Lite (Monthly)",
+      "type": "subscription",
+      "duration": "P1M",
+      "reference_price_usd": 4.99,
+      "entitlements": ["pro_lite"]
+    },
+    {
+      "store_identifier": "pro_prepper_lite_lifetime",
+      "display_name": "Pro-Prepper Pro Lite (Lifetime Field Pass)",
+      "type": "one_time",
+      "duration": null,
+      "reference_price_usd": 99.99,
+      "entitlements": ["pro_lite"]
+    },
+    {
+      "store_identifier": "enzime_ai_credits_5",
+      "display_name": "Prepaid Hosted AI Credits ($5)",
+      "type": "consumable",
+      "duration": null,
+      "reference_price_usd": 5.0,
+      "entitlements": []
+    },
+    {
+      "store_identifier": "enzime_ai_credits_20",
+      "display_name": "Prepaid Hosted AI Credits ($20)",
+      "type": "consumable",
+      "duration": null,
+      "reference_price_usd": 20.0,
+      "entitlements": []
+    }
+  ],
+  "offerings": [
+    {
+      "lookup_key": "default",
+      "display_name": "EnZIME Pro-Prepper Standard Paywall",
+      "is_current": true,
+      "metadata": {
+        "headline": "Build Your Own Offline Knowledge Vault",
+        "subheadline": "Shrink Wikipedia to fit any device, capture unlimited voice/sketch/photo notes, and unlock curated off-grid reference packs.",
+        "offline_guarantee": "Downloaded books and notes stay yours offline forever."
+      },
+      "packages": [
+        {
+          "lookup_key": "$rc_annual",
+          "display_name": "Annual — Save 25%",
+          "position": 1,
+          "product_store_identifiers": ["pro_prepper_lite_annual"]
+        },
+        {
+          "lookup_key": "$rc_monthly",
+          "display_name": "Monthly",
+          "position": 2,
+          "product_store_identifiers": ["pro_prepper_lite_monthly"]
+        },
+        {
+          "lookup_key": "$rc_lifetime",
+          "display_name": "Lifetime Field Pass",
+          "position": 3,
+          "product_store_identifiers": ["pro_prepper_lite_lifetime"]
+        }
+      ]
+    },
+    {
+      "lookup_key": "ai_credits",
+      "display_name": "Prepaid Cost-Plus Hosted AI Credits",
+      "is_current": false,
+      "metadata": {
+        "policy": "zero_subsidy_cost_plus"
+      },
+      "packages": [
+        {
+          "lookup_key": "credits_5",
+          "display_name": "$5 AI Credit Pack",
+          "position": 1,
+          "product_store_identifiers": ["enzime_ai_credits_5"]
+        },
+        {
+          "lookup_key": "credits_20",
+          "display_name": "$20 AI Credit Pack",
+          "position": 2,
+          "product_store_identifiers": ["enzime_ai_credits_20"]
+        }
+      ]
+    }
+  ],
+  "webhook": {
+    "path": "/api/billing/webhook",
+    "authorization_header": "Bearer <REVENUECAT_WEBHOOK_AUTH>",
+    "events": [
+      "INITIAL_PURCHASE",
+      "RENEWAL",
+      "CANCELLATION",
+      "UNCANCELLATION",
+      "EXPIRATION",
+      "NON_RENEWING_PURCHASE",
+      "PRODUCT_CHANGE",
+      "BILLING_ISSUE"
+    ]
+  }
+}

@@ -1,16 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useEnzime } from '../context/EnzimeContext';
+import { formatBytes } from '../lib/storageDb';
 
 export const LibraryView: React.FC = () => {
   const {
     navigate,
     archives,
+    articles,
     librarySelectedZims,
     toggleLibrarySelectZim,
     setDyndonSourceZims,
     deleteArchive,
-    totalZimUsedGib,
+    verifyArchiveIntegrity,
+    totalZimBytes,
     preferences,
+    showToast,
   } = useEnzime();
 
   const [filterText, setFilterText] = useState('');
@@ -18,6 +22,7 @@ export const LibraryView: React.FC = () => {
   const [sortBy, setSortBy] = useState<'recent' | 'size' | 'alpha'>('recent');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -38,12 +43,13 @@ export const LibraryView: React.FC = () => {
         !q ||
         a.title.toLowerCase().includes(q) ||
         a.filename.toLowerCase().includes(q) ||
-        a.description.toLowerCase().includes(q);
+        a.description.toLowerCase().includes(q) ||
+        (a.domains ?? []).some((d) => d.toLowerCase().includes(q));
       return matchesLang && matchesQuery;
     });
 
     if (sortBy === 'size') {
-      return [...list].sort((a, b) => b.sizeGib - a.sizeGib);
+      return [...list].sort((a, b) => b.sizeBytes - a.sizeBytes);
     }
     if (sortBy === 'alpha') {
       return [...list].sort((a, b) => a.title.localeCompare(b.title));
@@ -51,13 +57,14 @@ export const LibraryView: React.FC = () => {
     return [...list].sort((a, b) => a.lastOpenedRank - b.lastOpenedRank);
   }, [archives, filterText, languageFilter, sortBy]);
 
-  const selectedTotalGib = useMemo(() => {
+  const selectedTotalBytes = useMemo(() => {
     return archives
       .filter((a) => librarySelectedZims.includes(a.id))
-      .reduce((sum, a) => sum + a.sizeGib, 0);
+      .reduce((sum, a) => sum + a.sizeBytes, 0);
   }, [archives, librarySelectedZims]);
 
-  const budgetFillPct = Math.min(100, (totalZimUsedGib / preferences.deviceBudgetGib) * 100);
+  const budgetBytes = preferences.deviceBudgetGib * 1024 * 1024 * 1024;
+  const budgetFillPct = Math.min(100, Math.max(2, (totalZimBytes / Math.max(1, budgetBytes)) * 100));
 
   const handleStitchSelected = () => {
     if (librarySelectedZims.length > 0) {
@@ -72,6 +79,14 @@ export const LibraryView: React.FC = () => {
     navigate('D01', { zimId });
   };
 
+  const handleVerifyArchive = async (zimId: string) => {
+    setOpenMenuId(null);
+    setVerifyingId(zimId);
+    const res = await verifyArchiveIntegrity(zimId);
+    setVerifyingId(null);
+    showToast(res.ok ? `Verified: ${res.detail}` : `Verification failed: ${res.detail}`);
+  };
+
   return (
     <div
       ref={containerRef}
@@ -83,37 +98,38 @@ export const LibraryView: React.FC = () => {
           <span className="font-label text-label-sm text-primary uppercase">Workspace</span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">Library</h1>
           <p className="text-body-md text-on-surface-variant max-w-prose text-pretty">
-            Open an offline collection, resume reading, or add new knowledge to this device.
+            Read your saved offline books, open books already downloaded to your device, or browse
+            Kiwix and EnZIME catalogs.
           </p>
         </div>
 
-        <div className="hidden md:flex flex-wrap items-center gap-gutter-sm shrink-0">
+        <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
           <button
             type="button"
             onClick={() => navigate('R03')}
             className="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change shrink-0"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              add
+              upload_file
             </span>
-            <span className="font-label text-label-lg whitespace-nowrap">Add local archive</span>
+            <span className="font-label text-label-lg whitespace-nowrap">Open Downloaded Book</span>
           </button>
           <button
             type="button"
-            onClick={() => navigate('D01')}
+            onClick={() => navigate('R02')}
             className="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-xl rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors duration-state-change shrink-0"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              tune
+              cloud_download
             </span>
-            <span className="font-label text-label-lg font-semibold whitespace-nowrap">Get ZIMs</span>
+            <span className="font-label text-label-lg font-semibold whitespace-nowrap">Browse Library</span>
           </button>
         </div>
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
         {/* Primary Column: Installed Collection (8 cols) */}
-        <div className="lg:col-span-8 flex flex-col gap-gutter-lg">
+        <div className="lg:col-span-8 min-w-0 flex flex-col gap-gutter-lg">
           {/* Filter Bar */}
           <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg grid grid-cols-1 sm:grid-cols-12 gap-gutter-md items-end">
             <label className="sm:col-span-6 flex flex-col gap-gutter-xs">
@@ -129,7 +145,7 @@ export const LibraryView: React.FC = () => {
                   type="search"
                   value={filterText}
                   onChange={(e) => setFilterText(e.target.value)}
-                  placeholder={`Filter ${archives.length} saved collections...`}
+                  placeholder={`Filter ${archives.length} mounted ZIM archive(s)...`}
                   className="w-full min-h-[44px] pl-[40px] pr-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
                 />
               </div>
@@ -170,25 +186,23 @@ export const LibraryView: React.FC = () => {
               </span>
               <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums">
                 {librarySelectedZims.length === 0
-                  ? 'Select 2+ ZIMs to stitch into one archive'
-                  : librarySelectedZims.length === 1
-                  ? `1 ZIM selected (${selectedTotalGib.toFixed(1)} GiB) · select 1+ more to stitch`
-                  : `${librarySelectedZims.length} ZIMs selected (${selectedTotalGib.toFixed(1)} GiB) · ready to stitch`}
+                  ? 'Select 1+ ZIMs to resize, filter by domain/topic, or stitch'
+                  : `${librarySelectedZims.length} selected (${formatBytes(selectedTotalBytes)}) · ready for DynDon`}
               </span>
             </div>
             <button
               type="button"
               onClick={handleStitchSelected}
               className={`inline-flex items-center justify-center gap-gutter-xs min-h-[36px] px-gutter-md rounded transition-colors duration-state-change ${
-                librarySelectedZims.length >= 2
+                librarySelectedZims.length >= 1
                   ? 'bg-primary-container text-on-primary-container hover:bg-primary font-semibold'
                   : 'bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high'
               }`}
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                merge_type
+                tune
               </span>
-              <span className="font-label text-label-md whitespace-nowrap">Stitch selected ZIMs</span>
+              <span className="font-label text-label-md whitespace-nowrap">Open in DynDon</span>
             </button>
           </div>
 
@@ -201,7 +215,7 @@ export const LibraryView: React.FC = () => {
               <div className="flex flex-col gap-gutter-xs">
                 <h2 className="font-title text-title-md text-on-surface">No matching ZIM archives</h2>
                 <p className="text-body-sm text-on-surface-variant">
-                  Adjust your search query or language filter, or browse downloadable offline collections.
+                  Import a local .zim file or download a verified archive from Kiwix or EnZIME Library.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -220,7 +234,7 @@ export const LibraryView: React.FC = () => {
                   onClick={() => navigate('R02')}
                   className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container font-label text-label-lg font-semibold"
                 >
-                  Browse catalogs
+                  Browse Library
                 </button>
               </div>
             </div>
@@ -230,49 +244,74 @@ export const LibraryView: React.FC = () => {
                 const isSelected = librarySelectedZims.includes(archive.id);
                 const isMenuOpen = openMenuId === archive.id;
                 const isPrimaryOpen = idx === 0;
+                const readableCount = articles.filter((a) => a.zimId === archive.id).length;
                 const badgeColors =
-                  archive.statusBadge === '68% SCALED'
+                  archive.statusBadge === 'DYNDON SCALED' || archive.statusBadge === '68% SCALED'
                     ? 'text-tertiary bg-tertiary-container'
                     : 'text-primary bg-success-container';
 
                 return (
                   <article
                     key={archive.id}
-                    className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md"
+                    className="min-w-0 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md"
                   >
-                    <header className="flex items-start gap-gutter-md">
+                    <header className="flex items-start gap-gutter-md min-w-0">
                       <input
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggleLibrarySelectZim(archive.id)}
-                        aria-label={`Select ${archive.title} to stitch`}
+                        aria-label={`Select ${archive.title} for DynDon`}
                         className="rounded border-outline text-primary-container bg-surface-container focus:ring-primary mt-1 shrink-0 cursor-pointer w-4 h-4 accent-[#34E0D4]"
                       />
                       <div className="flex flex-col gap-gutter-xs min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center justify-between lg:justify-start gap-gutter-sm">
-                          <h2 className="font-title text-title-md text-on-surface order-2 lg:order-1">
+                        <div className="flex flex-wrap items-center gap-gutter-sm">
+                          <h2 className="font-title text-title-md text-on-surface break-words">
                             {archive.title}
                           </h2>
-                          <span
-                            className={`font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-sm order-1 lg:order-2 ${badgeColors}`}
-                          >
+                          <span className={`font-mono text-mono-sm px-gutter-sm py-0.5 rounded-sm ${badgeColors}`}>
                             {archive.statusBadge}
                           </span>
-                          <span className="lg:hidden font-mono text-mono-sm text-outline tabular-nums order-1 ml-auto">
-                            {archive.sizeGib.toFixed(1)} GiB
+                          {archive.sourceCatalog && (
+                            <span className="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-0.5 rounded-sm uppercase">
+                              {archive.sourceCatalog}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-mono text-mono-sm tabular-nums">
+                          <span className="text-primary font-semibold whitespace-nowrap">
+                            {formatBytes(archive.sizeBytes)}
+                          </span>
+                          <span className="text-outline" aria-hidden="true">·</span>
+                          <span className="text-on-surface-variant whitespace-nowrap">
+                            {readableCount.toLocaleString()} readable{' '}
+                            {readableCount === 1 ? 'article' : 'articles'}
                           </span>
                         </div>
-                        <p className="font-mono text-body-sm text-on-surface-variant tabular-nums">
-                          {archive.filename} · {archive.sizeGib.toFixed(1)} GiB ·{' '}
-                          {archive.articleCount.toLocaleString()} articles
-                        </p>
                       </div>
                     </header>
 
                     <p className="text-body-md text-on-surface-variant text-pretty">{archive.description}</p>
 
+                    {archive.domains && archive.domains.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-gutter-xs font-mono text-mono-sm text-outline">
+                        <span>Domains:</span>
+                        {archive.domains.map((dom) => (
+                          <span
+                            key={dom}
+                            className="px-gutter-sm py-0.5 rounded-sm bg-surface-container border border-outline-variant text-on-surface-variant"
+                          >
+                            {dom}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
                     <footer className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
-                      <span className="text-body-sm text-outline">{archive.lastOpenedLabel}</span>
+                      <span className="text-body-sm text-outline">
+                        {verifyingId === archive.id
+                          ? 'Verifying SHA-256 against IndexedDB blob...'
+                          : archive.lastOpenedLabel}
+                      </span>
                       <div className="flex items-center gap-gutter-sm w-full sm:w-auto justify-end">
                         <div className="relative">
                           <button
@@ -294,18 +333,29 @@ export const LibraryView: React.FC = () => {
                           {isMenuOpen && (
                             <div
                               role="menu"
-                              className="absolute right-0 bottom-full mb-gutter-xs w-52 bg-surface-container-high border border-outline-variant rounded-md py-gutter-xs z-30 shadow-xl"
+                              className="absolute right-0 bottom-full mb-gutter-xs w-56 bg-surface-container-high border border-outline-variant rounded-md py-gutter-xs z-30 shadow-xl"
                             >
                               <button
                                 type="button"
                                 role="menuitem"
                                 onClick={() => handlePruneArchive(archive.id)}
-                                className="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-body-sm text-on-surface hover:bg-surface-container transition-colors duration-state-change text-left"
+                                className="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-body-sm text-on-surface hover:bg-surface-container transition-colors text-left"
                               >
                                 <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">
                                   tune
                                 </span>
-                                <span>Prune / edit topics</span>
+                                <span>Resize / prune topics (DynDon)</span>
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => handleVerifyArchive(archive.id)}
+                                className="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-body-sm text-on-surface hover:bg-surface-container transition-colors text-left"
+                              >
+                                <span className="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">
+                                  verified_user
+                                </span>
+                                <span>Verify SHA-256 integrity</span>
                               </button>
                               <button
                                 type="button"
@@ -314,12 +364,12 @@ export const LibraryView: React.FC = () => {
                                   setOpenMenuId(null);
                                   setConfirmDeleteId(archive.id);
                                 }}
-                                className="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-body-sm text-tertiary hover:bg-surface-container transition-colors duration-state-change text-left"
+                                className="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm text-body-sm text-tertiary hover:bg-surface-container transition-colors text-left"
                               >
                                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                                   delete
                                 </span>
-                                <span>Delete ZIM</span>
+                                <span>Delete ZIM blob</span>
                               </button>
                             </div>
                           )}
@@ -345,27 +395,25 @@ export const LibraryView: React.FC = () => {
           )}
         </div>
 
-        {/* Secondary Column: Dynamic Download Spotlight & Add/Manage (4 cols) */}
-        <div className="lg:col-span-4 flex flex-col gap-gutter-xl">
+        {/* Secondary Column (4 cols) */}
+        <div className="lg:col-span-4 min-w-0 flex flex-col gap-gutter-xl">
           <section className="bg-surface-container-low border border-primary rounded-lg p-gutter-xl flex flex-col gap-gutter-md">
             <div className="flex items-center justify-between gap-gutter-sm">
               <div className="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-secondary-container border border-outline-variant">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
-                <span
-                  style={{ fontFamily: 'var(--font-brand-badge)' }}
-                  className="text-[13px] font-bold tracking-tight text-on-surface leading-tight"
-                >
-                  Get <span className="text-primary">ZIMs</span>
+                <span className="font-headline text-[13px] font-bold tracking-tight text-on-surface">
+                  DynDon <span className="text-primary">Planner</span>
                 </span>
               </div>
               <span className="font-mono text-mono-sm text-primary tabular-nums">
-                {totalZimUsedGib.toFixed(1)} / {preferences.deviceBudgetGib.toFixed(1)} GiB
+                {formatBytes(totalZimBytes)}
               </span>
             </div>
             <div className="flex flex-col gap-gutter-xs">
-              <h2 className="font-title text-title-md text-on-surface">Scale or download ZIMs</h2>
+              <h2 className="font-title text-title-md text-on-surface">Resize or scope domains</h2>
               <p className="text-body-sm text-on-surface-variant text-pretty">
-                Download custom ZIM excerpts by topic or compress saved collections to fit your storage.
+                Keep one domain or a subset of topics, repack a real .zim binary, and inspect exact
+                recovered bytes.
               </p>
             </div>
             <div className="w-full h-2 rounded-full bg-surface-container-lowest border border-outline-variant overflow-hidden">
@@ -382,43 +430,41 @@ export const LibraryView: React.FC = () => {
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 tune
               </span>
-              <span className="font-label text-label-lg font-semibold">Get ZIMs</span>
+              <span className="font-label text-label-lg font-semibold">Open DynDon Planner</span>
             </button>
           </section>
 
           <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md">
-            <h2 className="font-title text-title-md text-on-surface">Add &amp; manage</h2>
+            <h2 className="font-title text-title-md text-on-surface">Add &amp; verify</h2>
             <div className="flex flex-col gap-gutter-sm">
-              <button
-                type="button"
-                onClick={() => navigate('R03')}
-                className="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change text-left"
-              >
-                <div className="min-w-0">
-                  <h3 className="font-label text-label-lg text-on-surface">Check offline files</h3>
-                  <p className="text-body-sm text-on-surface-variant">Confirm saved collections are complete</p>
-                </div>
-                <span
-                  className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0"
-                  aria-hidden="true"
-                >
-                  chevron_right
-                </span>
-              </button>
-
               <button
                 type="button"
                 onClick={() => navigate('R02')}
                 className="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change text-left"
               >
                 <div className="min-w-0">
-                  <h3 className="font-label text-label-lg text-on-surface">Browse offline wiki collections</h3>
-                  <p className="text-body-sm text-on-surface-variant">Medical, repair &amp; engineering packs</p>
+                  <h3 className="font-label text-label-lg text-on-surface">Get Offline Books</h3>
+                  <p className="text-body-sm text-on-surface-variant">
+                    Kiwix Library (Wikipedia &amp; more) + EnZIME Library
+                  </p>
                 </div>
-                <span
-                  className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0"
-                  aria-hidden="true"
-                >
+                <span className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0" aria-hidden="true">
+                  chevron_right
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('R03')}
+                className="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change text-left"
+              >
+                <div className="min-w-0">
+                  <h3 className="font-label text-label-lg text-on-surface">Open downloaded book</h3>
+                  <p className="text-body-sm text-on-surface-variant">
+                    Load an offline book already saved on this device
+                  </p>
+                </div>
+                <span className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0" aria-hidden="true">
                   chevron_right
                 </span>
               </button>
@@ -435,7 +481,8 @@ export const LibraryView: React.FC = () => {
               <span className="font-label text-label-sm text-tertiary uppercase">Remove local archive</span>
               <h2 className="font-headline text-headline-sm text-on-surface">Delete {confirmDeleteId}?</h2>
               <p className="text-body-sm text-on-surface-variant">
-                This frees local disk storage immediately. Your anchored passage notes remain preserved in your workspace.
+                This deletes the binary .zim blob from IndexedDB immediately. Your anchored passage
+                notes remain preserved in your workspace.
               </p>
             </div>
             <div className="flex items-center justify-end gap-gutter-sm">
@@ -448,9 +495,10 @@ export const LibraryView: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  deleteArchive(confirmDeleteId);
+                onClick={async () => {
+                  const target = confirmDeleteId;
                   setConfirmDeleteId(null);
+                  await deleteArchive(target);
                 }}
                 className="min-h-[40px] px-gutter-lg rounded bg-error-container text-on-error-container font-label text-label-lg font-semibold"
               >

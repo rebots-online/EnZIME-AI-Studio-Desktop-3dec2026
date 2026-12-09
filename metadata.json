@@ -1,6 +1,6 @@
 {
   "name": "EnZIME: AI Studio Remix",
-  "description": "",
+  "description": "Offline-capable ZIM knowledge workspace, passage-anchored field notes, DynDon storage planner, dual Kiwix/EnZIME catalogs, and cited synthesis.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

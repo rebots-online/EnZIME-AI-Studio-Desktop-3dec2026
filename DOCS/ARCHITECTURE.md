@@ -1,0 +1,142 @@
+# EnZIME v5 — System Architecture (`DOCS/ARCHITECTURE.md`)
+
+```yaml
+Project:          EnZIME v5 (Pro-Prepper Pro Lite)
+Document:         DOCS/ARCHITECTURE.md
+Version:          5.0.0-rc1
+Date:             2026-12-08
+Status:           Approved Baseline (Phase 0 Published)
+Source Revisions:
+  - EnZIME v5 UI Repo (AI Studio):  branch `main` (working tree synced to `origin/master`)
+  - EnZIME v4 Engine Repo:          https://github.com/rebots-online/EnZIME-v4
+                                    branch `master` @ 25764bae0a9d52d53dd94c9681bdc4ea9e7291bf (v1.29.08988)
+  - Vendored AnZimmermanLib:        vendor.anzimmerman.c73245e (source commit b1d44d4, key fix c73245e)
+  - Vendored Tauri 2:               vendor.tauri.v2.11.1 (tag tauri-v2.11.1, commit e5ae5b93cdd310045191cc0526f253140ad64b87)
+  - Vendored wllama3:               vendor.wllama.3.5.1 (tag 3.5.1, commit 766d28e03eeac044fe055327d06b83d3f9b84544)
+Target Org Branch: origin/master (explicitly normalized from AI Studio `main`)
+Dependencies:
+  - Rust workspace & SQLite schema `enzime.sqlite.v1` + DynDon migration (from EnZIME-v4)
+  - Sidecar schema `enzime.sidecar.cbor.v1` & Entitlement schema `enzime.entitlement.cbor.v1`
+  - React 19 + Vite 8 + Tailwind CSS v4 + vite-plugin-pwa + DOMPurify (from EnZIME v5 UI)
+  - @google/genai (server-side hosted synthesis proxy) + RevenueCat (Play Billing + Web Billing)
+```
+
+---
+
+## 1. Branch & Repository Normalization Rule (`main` vs. `master`)
+
+- The AI Studio repo defaults to **`main`**; **`EnZIME-v4`** and organizational release pipelines use **`master`**.
+- **Integration Policy**:
+  1. Pin upstream `EnZIME-v4` read-only at `origin/master` commit `25764bae0a9d52d53dd94c9681bdc4ea9e7291bf` (`v1.29.08988`, package `mba.robin.enzime`).
+  2. All release and integration work in EnZIME v5 targets **`origin/master`** (fast-forwarded from the pinned AI Studio `main` snapshot). Never target `main` for release artifacts or CI lanes.
+  3. Every coder task in `CHECKLIST.md` references both the v5 UI surface and the exact pinned v4 crate/module it reuses.
+
+---
+
+## 2. System Architecture & Runtime Topology
+
+```text
+┌───────────────────────────────────────────────────────────────────────────────────┐
+│                     EnZIME v5 Frontend (React 19 · Vite · Tailwind)               │
+│  ┌─────────────┐ ┌──────────────┐ ┌───────────────┐ ┌────────────┐ ┌───────────┐  │
+│  │ Home &      │ │ Library &    │ │ Reader &      │ │ DynDon     │ │ Research  │  │
+│  │ Readiness   │ │ Browse (K+E) │ │ Anchored Notes│ │ Depth UI   │ │ & Billing │  │
+│  └──────┬──────┘ └──────┬───────┘ └───────┬───────┘ └─────┬──────┘ └─────┬─────┘  │
+│         └───────────────┴────────┬────────┴───────────────┴──────────────┘        │
+│                                  ▼                                                │
+│  ┌─────────────────────────────────────────────────────────────────────────────┐  │
+│  │         Typed Service Facade (Tauri IPC Bridge / PWA IndexedDB Adapter)     │  │
+│  │  zimService · catalogService · annotationService · dyndonService ·          │  │
+│  │  synthesisService (Hosted -> Offline Extractive -> wllama3) · billingService│  │
+│  └──────────────────┬─────────────────────────────────────────┬────────────────┘  │
+└─────────────────────┼─────────────────────────────────────────┼───────────────────┘
+                      │                                         │
+      ┌───────────────▼───────────────────────┐   ┌─────────────▼──────────────────┐
+      │   Tauri v2 Native Shell (v4 Reuse)    │   │   Hosted Companion (Online)    │
+      │   Android · Windows · Linux           │   │                                │
+      │ ┌───────────────────────────────────┐ │   │ ┌────────────────────────────┐ │
+      │ │ Reuse from EnZIME-v4@25764ba:     │ │   │ │ Express Proxy (/api/*)     │ │
+      │ │ • crates/zim-anzimmerman          │ │   │ │ • POST /api/synthesis      │ │
+      │ │   + VENDOR/AnZIMmermanLib-src     │ │   │ │   (@google/genai, model    │ │
+      │ │ • crates/zim-cluster-cache        │ │   │ │   verified in response)    │ │
+      │ │ • crates/catalog-openzim          │ │   │ │ • GET /api/catalog/kiwix   │ │
+      │ │   (kiwix.rs + enzime_json.rs)     │ │   │ │ • GET /api/catalog/enzime  │ │
+      │ │ • crates/storage-sqlite +         │ │   │ │ • RevenueCat -> Ed25519    │ │
+      │ │   crates/annotations + sidecar    │ │   │ │   entitlement issuer       │ │
+      │ │ • crates/dyndon (extended for     │ │   │ └─────────────┬──────────────┘ │
+      │ │   global/domain/topic depth)      │ │   │               ▼                │
+      │ │ • crates/entitlement (Ed25519)    │ │   │ ┌────────────────────────────┐ │
+      │ │ • crates/retrieval +              │ │   │ │ RevenueCat (Play + Web)    │ │
+      │ │   crates/inference-wllama (72h)   │ │   │ │ + Kiwix OPDS / EnZIME CDN  │ │
+      │ │ • Android SharedStoragePlugin     │ │   │ └────────────────────────────┘ │
+      │ │ • Android RevenueCat Plugin       │ │   └────────────────────────────────┘
+      │ └───────────────────────────────────┘ │
+      └───────────────────────────────────────┘   ┌────────────────────────────────┐
+                                                  │   PWA / Webapp Runtime         │
+                                                  │ • vite-plugin-pwa + Workbox SW │
+                                                  │ • Offline UI + Font Cache      │
+                                                  │ • IndexedDB + Clean-Room ZIM   │
+                                                  │ • RevenueCat Web Billing SDK   │
+                                                  └────────────────────────────────┘
+```
+
+---
+
+## 3. Complete v4 Reuse Inventory — Every v5 Control Mapped
+
+Audited against `rebots-online/EnZIME-v4` `master@25764bae0a9d52d53dd94c9681bdc4ea9e7291bf`.
+
+| v5 View & Controls | Data Source | Existing v4 Component Reused (`EnZIME-v4@25764ba`) | Integration Work Needed | Built-App UI Verification |
+| --- | --- | --- | --- | --- |
+| **X01 Home**: Reading desk, storage card, workspace links | SQLite / IndexedDB + disk roots | `ipc::home_snapshot`, `ipc::storage_roots_list`, `crates/application::home` | Replace mock counts with persisted store; omit unwired v4 `memory_inbox` actions (hazard B-5). | Launch offline -> verify last-opened ZIM, real archive size, and live note count. |
+| **R01 Library**: Installed ZIM cards, search/lang/sort, multi-select stitch, manage/delete | SQLite packs / IndexedDB + `DiskPackStore` | `ipc::pack_list`, `ipc::reader_open`, `crates/zim-cluster-cache` | Wire `Open in Reader` to real ZIM reader; wire `Delete ZIM` to actual storage reclamation while retaining notes; pass multi-select IDs to DynDon. | Open real `.zim` from Library -> article renders; delete test archive -> storage drops while notes remain. |
+| **R02 Browse Library**: **Kiwix Library** & **EnZIME Library** tabs, search, download, verify | Live Kiwix OPDS/Metalink + EnZIME JSON catalog | `crates/catalog-openzim` (`kiwix.rs`, `enzime_json.rs`), `crates/transfer-http`, `ipc::catalog_search`, `ipc::install_*`, `ipc::job_list` | Expose both **Kiwix Library** and **EnZIME Library** tabs; resolve Metalink exact size/mirrors/digests; wire real download progress, SHA-256 verification, and offline mount. | Download 1 item from Kiwix Library and 1 from EnZIME Library -> verify digest -> open both offline. |
+| **R03 Import & Check**: Local `.zim` picker & SHA-256 integrity verification | Native FS / Android SAF / Browser File Picker | `shared_storage.rs`, `crates/zim-anzimmerman`, `crates/transfer-file`, `ipc::shared_storage_request_access` | Replace text filename form with real binary `.zim` file picker + clean-room header/directory parser (`c73245e`) + real SHA-256 digest computation. | Select real `.zim` -> exact byte size, entry count, and SHA-256 populate; verify checksum passes. |
+| **R05 Reader**: Article rendering, prev/next, font size, diagram zoom, bookmarks | `AnZimmermanLib` + `reader_resources` / clean-room ZIM parser | `crates/zim-anzimmerman` (`sanitize.rs`, `archive.rs`), `reader_resources.rs`, `ipc::reader_article`, `ipc::reader_search_titles` | Sanitize ZIM HTML with DOMPurify/v4 sanitizer; attach deterministic semantic passage anchors (`heading_slug + text_fingerprint`); fix `bio-2` -> `cite-2` citation bug. | Open real `.zim` article -> follow internal links -> adjust typography -> reload offline cleanly. |
+| **R05/R06 Annotations**: Click-passage note, rich formatting, sketch, voice, photo, video, sidecar | SQLite `enzime.sqlite.v1` / IndexedDB + object blobs | `crates/storage-sqlite::annotations`, `crates/annotations`, `crates/object-store`, `crates/sidecar`, `ipc/annotations.rs`, v4 capture widgets | Replace `document.execCommand` with modern range formatting; persist real sketch PNGs, MediaRecorder audio clips, and photo uploads; implement 5-note Free taste-test + passage jump-back. | Attach note to specific passage -> close app -> reopen in airplane mode -> click note -> Reader scrolls and focuses that exact passage. |
+| **R04 Search & R08 Bookmarks**: Cross-ZIM search, bookmarks & history | `DiskEntryCatalog` / IndexedDB + SQLite | `ipc::reader_search_titles`, `crates/retrieval`, `crates/storage-sqlite::query` | Search across retained entries of all mounted ZIMs (never returning excluded topics after DynDon); persist bookmarks & history across cold restarts. | Search term across 2 mounted ZIMs offline -> open hit; bookmark -> cold restart offline -> persists. |
+| **D01/D08 DynDon**: Global budget, **per-domain**, **per-topic** depth, excerpt & stitch | `DiskPackStore` + `crates/dyndon` | `crates/dyndon` (`cluster_fit.rs`, `manifest.rs`), `crates/zim-cluster-cache` (`disk/plan.rs`, `disk/selection.rs`), `ipc/dyndon/*` | Add hierarchical **global**, **per-domain**, and **per-topic** depth controls (keep 1 domain or topic subset); build real repacked `.zim`; report exact before/after bytes recovered; test anchor survival separately. | Keep 1 domain + subset of topics -> apply -> check real bytes recovered -> reopen archive -> verify retained vs. excluded topics and check saved note anchor. |
+| **D07 Storage Locations**: Internal / SD / USB volumes | OS disk telemetry / Android SAF / Browser Storage API | `ipc::storage_roots_list`, `ipc::shared_storage_request_access`, `shared_storage.rs` | Display real storage quota/usage (`navigator.storage.estimate` on PWA; `storage_roots_list` on Tauri); persist active volume selection. | Inspect Storage Locations -> numbers reflect actual local usage & quota. |
+| **R05 Sidebar & O01 Research**: Cited AI synthesis over ZIM + personal notes | `crates/retrieval` + Hosted Gemini proxy (48h) + `wllama3` (72h) | `crates/retrieval`, `crates/application::ask`, `VENDOR/wllama3`, `crates/inference-wllama` | **48h**: Express `POST /api/synthesis` via `@google/genai` (configurable model defaulting to `gemini-4-hydrogen`), enforcing prepaid **full cost-plus** metering (1.35× upstream token cost, HTTP 402 if balance is $0) and returning verified `modelId`, token/cost receipt, and clickable citations to both ZIM passages AND personal notes. **72h**: Wire `crates/inference-wllama` behind same `SynthesisProvider` interface. | Top up prepaid credits -> ask 1 question spanning a real ZIM passage + personal note -> citations reopen both sources, display verified model ID, and deduct cost-plus charge. |
+| **X02 Readiness & S01 Billing/Settings**: Offline checks, RevenueCat entitlement, Cost-Plus AI Credits, Day-31 grace, PWA install | `crates/entitlement` + RevenueCat Play/Web | `ipc::readiness_get`, `crates/entitlement` (`policy.rs`, `artifact.rs`), `billing.rs`, `stores/entitlementStore.ts` | Enforce `useCapability` across Rust IPC + UI (fixes v4 blocker B-3); integrate RevenueCat Play Billing + Web Billing for Pro Lite subscription (`enzime.entitlement.cbor.v1`) AND consumable prepaid Hosted AI Credit packs (zero subsidy); enforce Day-31 grace rules; add `PWAInstallButton` + `OfflineIndicator`. | Free user hits 6th rich note or DynDon -> Upgrade Sheet opens; hosted synthesis with $0 credits prompts prepaid top-up even on Pro Lite; verify Day-31 offline grace preserves Read/Edit/Basic-Note/Export. |
+
+---
+
+## 4. Engineering Milestones & Store-Launch Schedule
+
+| Track | Target | Milestone | Acceptance Gate |
+| --- | --- | --- | --- |
+| **Engineering** | **T+36h** | **Pro-Prepper Lite Core** (Reader + Dual Browse Library + DynDon + Annotations) | Real `.zim` via `AnZimmermanLib` -> passage note saved -> close & reopen in airplane mode -> click note returns to passage. Separate step verifies anchor survival (or honest excluded-passage fallback) after DynDon resize. Dual Browse Library downloads, verifies, and opens offline from both Kiwix and EnZIME. DynDon global/domain/topic prune recovers measurable disk bytes. |
+| **Engineering** | **T+48h** | **Working Hosted Inference (Roughed In; Disconnected for v1.0 GA)** | `POST /api/synthesis` defaults to disconnected (`HTTP 503`, `ENZIME_ENABLE_HOSTED_SYNTHESIS=false`, `VITE_ENABLE_SYNTHESIS_CHATBOT=false`) for v1.0 GA. When enabled in QA/post-v1.0, rejects uncredited calls (`HTTP 402`), answers one real question using **both a real ZIM passage and a personal note**, returns clickable citations reopening each source, verifies `ENZIME_HOSTED_MODEL`, and deducts full cost-plus (`1.35×`). |
+| **Engineering** | **T+72h** | **Working On-Device Inference Proof (Post-v1.0 Add-On)** | `VENDOR/wllama3` (`3.5.1`) + `crates/inference-wllama` + `crates/retrieval` execute the same dual-source (ZIM passage + personal note) cited question air-gapped. Commercial release date for On-Device AI Add-On decided independently. |
+| **Store-Launch / GTM** | **Days 4–7** | **RevenueCat Enforcement & Multi-Platform Builds** | RevenueCat Play Billing (Android Kotlin plugin) + Web Billing (Desktop/PWA) issuing signed `enzime.entitlement.cbor.v1`; chatbot remains disconnected for v1.0 GA (zero inference exposure); Day-31 grace enforced; signed CI lanes from `origin/master` (Android AAB/APK, Linux cross-compiled Windows EXE+NSIS, Windows native MSI/MSIX for MS Store, Linux AppImage/deb/rpm, PWA Lighthouse pass). |
+| **Store-Launch / GTM** | **Week 2–3** | **Compliance, Closed Beta & v1.0 GA** | Content attributions (Wikipedia CC BY-SA, FAA, iFixit, Appropedia), medical/aviation disclaimers, offline-first privacy policy, closed beta track, public launch. |
+
+---
+
+## 5. Entitlement Matrix, Day-31 Grace Policy & Offline Acceptance Criteria
+
+### 5.1 Entitlement Matrix (v1.0 GA — Chatbot Disconnected & Roughed In; Zero-Subsidy Policy)
+
+- **Free (v1.0 GA)**: Full offline ZIM Reader (`AnZimmermanLib` clean-room engine — zero upstream `libzim`), local `.zim` import & SHA-256 verify, title search, bookmarks, Kiwix & EnZIME public catalog downloads, unlimited plain-text notes, JSON backup export, and **Rich Annotation Taste-Test** (unlimited on bundled starter `.zim` + up to **5 rich multimedia annotations** across user `.zim` files).
+- **Pro-Prepper Pro Lite (v1.0 GA · RevenueCat Subscription)**: Unlimited rich annotations (sketch, voice, photo, video), Sidecar `.cbor` export/import, DynDon global/per-domain/per-topic resizing, excerpting & stitching, and curated Pro-Prepper packs. **Includes zero subsidized hosted LLM tokens.**
+- **Hosted Inference — Full Cost-Plus Prepaid Credits (Roughed In · Disconnected for v1.0 GA)**: Kept roughed in behind `ENZIME_ENABLE_HOSTED_SYNTHESIS=false` and `VITE_ENABLE_SYNTHESIS_CHATBOT=false` for v1.0 GA. Post-v1.0 production provider must be **OpenRouter** or **Venice.ai** using server-side admin-key provisioning so each user's app receives a short-TTL scoped user API key whose hard spend limit is set at **40% off their prepaid amount** (60% provider spend cap, 40% covering store fees, payment processing, and margin — zero subsidy risk).
+- **On-Device AI Add-On (Roughed In · Post-v1.0 Commercial Release)**: Air-gapped local LLM synthesis via `VENDOR/wllama3` (`crates/inference-wllama`), proved at T+72h and released on a separate commercial schedule (zero marginal server inference cost).
+
+### 5.2 Day-31 Offline Grace Policy (After 30-Day Offline Lease Expires)
+
+- **Always Allowed on Day 31 Offline**: **Read** all installed/resized/stitched ZIMs and all existing annotations/media; **Edit** any existing note; **Create** new bookmarks and new plain-text passage notes; **Export** all notes, attachments, backups, and sidecars.
+- **Paused Until Online Refresh**: Creating new rich multimedia attachments beyond Free limit, running new DynDon resize/stitch jobs, and downloading Pro curated packs. Controls remain visible with an honest *"Offline grace expired (Day 31) — connect once to refresh subscription"* notice. (Hosted synthesis already requires connectivity + prepaid cost-plus credits.)
+
+### 5.3 Separate Native vs. PWA Offline Acceptance Criteria
+
+- **Native (Tauri v2 Android / Windows / Linux)**: First launch directly in **airplane mode** with zero prior network session, using bundled starter `.zim` -> navigate article -> attach passage note -> force-close -> reopen in airplane mode -> click saved note -> returns to exact passage.
+- **PWA / Webapp**: Initial online load & Service Worker precache install -> enable airplane mode -> **cold restart** standalone PWA -> open a **real local `.zim` file** -> navigate article -> attach passage note -> cold restart offline -> click saved note -> returns to exact passage.
+
+---
+
+## 6. Security & Reliability Invariants
+
+- **Server-Only Secrets**: `GEMINI_API_KEY` and RevenueCat server keys remain strictly in server `process.env` (never exposed to browser/Tauri frontend).
+- **SSRF & Content Sanitization**: Catalog proxy routes restrict outbound fetches to allowlisted HTTPS hosts (`library.kiwix.org`, `download.kiwix.org`, `mirrors.dotsrc.org`, and configured EnZIME catalog origin) and block private/loopback IP ranges; ZIM HTML is sanitized via DOMPurify / `crates/zim-anzimmerman::sanitize` before rendering.
+- **Honest Failure Handling**: Missing API keys, upstream errors, or invalid checksums surface explicit user-facing errors and never fall back silently to fabricated AI outputs or fake verification passes.

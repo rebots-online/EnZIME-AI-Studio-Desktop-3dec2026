@@ -1,305 +1,847 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useEnzime } from '../context/EnzimeContext';
+import { formatBytes } from '../lib/storageDb';
+import {
+  DynDonDistributionMode,
+  getPrepperRecommendedWeight,
+  PRIORITY_LABELS,
+  solveDynDonAllocation,
+  TopicPriorityWeight,
+} from '../lib/dyndonSolver';
+
+interface DomainGroup {
+  domain: string;
+  topics: Array<{
+    key: string;
+    topic: string;
+    articleCount: number;
+    byteLength: number;
+  }>;
+  totalBytes: number;
+  articleCount: number;
+}
+
+const DOMAIN_BAR_COLORS = [
+  'bg-primary',
+  'bg-secondary',
+  'bg-tertiary',
+  'bg-emerald-400',
+  'bg-indigo-400',
+  'bg-amber-400',
+];
+
+const PRIORITY_LEVELS: TopicPriorityWeight[] = [0, 1, 2, 3, 4];
 
 export const DynDonView: React.FC = () => {
   const {
     navigate,
     archives,
+    articles,
     dyndonSourceZims,
     toggleDyndonSourceZim,
-    dyndonScope,
-    setDyndonScope,
-    dyndonTopics,
-    toggleDyndonTopic,
-    dyndonPlannedTotalGib,
-    setDyndonPlannedTotalGib,
-    applyDynDonPlan,
-    aiWeightsGib,
-    userNotesGib,
-    scratchBufferGib,
+    applyDynDonSelection,
+    lastDynDonReport,
     preferences,
     updatePreferences,
+    isProActive,
+    openUpgradeModal,
   } = useEnzime();
 
-  const [exactInputValue, setExactInputValue] = useState(dyndonPlannedTotalGib.toFixed(1));
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [replaceSources, setReplaceSources] = useState(true);
+  const [isApplying, setIsApplying] = useState(false);
 
-  const budget = preferences.deviceBudgetGib;
-  const baselineTotalGib = 17.6;
-  const circ = 301.59;
+  // Live device free storage telemetry via StorageManager API
+  const [deviceStorage, setDeviceStorage] = useState<{
+    usageBytes: number;
+    quotaBytes: number;
+    freeBytes: number;
+  } | null>(null);
 
-  const clampedTotal = Math.max(6.0, Math.min(17.6, dyndonPlannedTotalGib));
-  const zimGib = Math.max(0, clampedTotal - aiWeightsGib - userNotesGib);
-  const retentionPct = Math.round((clampedTotal / baselineTotalGib) * 100);
-  const peakGib = clampedTotal + scratchBufferGib;
-  const headroomGib = Math.max(0, budget - clampedTotal - scratchBufferGib);
-  const headerHeadroomGib = Math.max(0, budget - clampedTotal);
-  const savedGib = Math.max(0, baselineTotalGib - clampedTotal);
-  const fitsBudget = clampedTotal <= budget;
+  // Core DynDon USP Controls:
+  // 1) Keyed to available storage vs manual budget + safety headroom
+  const [keyedToDeviceFree, setKeyedToDeviceFree] = useState(true);
+  const [safetyReservePct, setSafetyReservePct] = useState<5 | 10 | 20>(10);
+  // 2) Distribution mode: Uniform vs Weighted by Topic Priority
+  const [distributionMode, setDistributionMode] = useState<DynDonDistributionMode>('uniform');
+  // 3) Target compression fit ratio (auto-calculated from storage budget when collection > budget,
+  //    or manually adjustable to test/compress collections that already fit inside device storage)
+  const [manualFitPct, setManualFitPct] = useState<number | null>(null);
+  // 4) Per-topic priority weights (0 = Off, 1 = Light, 2 = Normal, 3 = High, 4 = Essential 100%)
+  const [topicWeights, setTopicWeights] = useState<Record<string, TopicPriorityWeight>>({});
 
-  const zimPct = (zimGib / budget) * 100;
-  const aiPct = (aiWeightsGib / budget) * 100;
-  const notesPct = (userNotesGib / budget) * 100;
-  const scratchPct = (scratchBufferGib / budget) * 100;
-  const freePct = (headroomGib / budget) * 100;
+  // Poll live device free space
+  useEffect(() => {
+    let active = true;
+    const readQuota = async () => {
+      try {
+        if (navigator.storage?.estimate) {
+          const est = await navigator.storage.estimate();
+          const quota = est.quota ?? 0;
+          const usage = est.usage ?? 0;
+          if (active && quota > 0) {
+            setDeviceStorage({
+              usageBytes: usage,
+              quotaBytes: quota,
+              freeBytes: Math.max(0, quota - usage),
+            });
+          }
+        }
+      } catch {
+        // Ignore browsers without StorageManager.estimate
+      }
+    };
+    readQuota();
+    return () => {
+      active = false;
+    };
+  }, [archives.length]);
 
-  const zimArc = Math.min(circ, (zimGib / budget) * circ);
-  const aiArc = (aiWeightsGib / budget) * circ;
-  const notesArc = (userNotesGib / budget) * circ;
-
-  const checkedTopicCount = useMemo(
-    () => dyndonTopics.filter((t) => t.checked).length,
-    [dyndonTopics]
+  const effectiveSourceIds = useMemo(
+    () => (dyndonSourceZims.length > 0 ? dyndonSourceZims : archives.slice(0, 1).map((a) => a.id)),
+    [dyndonSourceZims, archives]
   );
 
-  const handleSliderChange = (pct: number) => {
-    const nextTotal = Number(((pct / 100) * baselineTotalGib).toFixed(1));
-    setDyndonPlannedTotalGib(nextTotal);
-    setExactInputValue(nextTotal.toFixed(1));
-  };
+  const sourceArchives = useMemo(
+    () => archives.filter((a) => effectiveSourceIds.includes(a.id)),
+    [archives, effectiveSourceIds]
+  );
 
-  const handleExactChange = (raw: string) => {
-    setExactInputValue(raw);
-    const parsed = parseFloat(raw);
-    if (!Number.isNaN(parsed)) {
-      const clamped = Math.max(6.0, Math.min(17.6, parsed));
-      setDyndonPlannedTotalGib(Number(clamped.toFixed(1)));
+  const sourceArticles = useMemo(
+    () => articles.filter((a) => effectiveSourceIds.includes(a.zimId)),
+    [articles, effectiveSourceIds]
+  );
+
+  // Build hierarchical Domain -> Topic tree from real mounted articles
+  const domainGroups = useMemo<DomainGroup[]>(() => {
+    const map = new Map<string, DomainGroup>();
+    for (const art of sourceArticles) {
+      let group = map.get(art.domain);
+      if (!group) {
+        group = { domain: art.domain, topics: [], totalBytes: 0, articleCount: 0 };
+        map.set(art.domain, group);
+      }
+      const key = `${art.domain}::${art.topic}`;
+      const artBytes = art.byteLength ?? 2048;
+      group.totalBytes += artBytes;
+      group.articleCount += 1;
+      const existingTopic = group.topics.find((t) => t.key === key);
+      if (existingTopic) {
+        existingTopic.articleCount += 1;
+        existingTopic.byteLength += artBytes;
+      } else {
+        group.topics.push({
+          key,
+          topic: art.topic,
+          articleCount: 1,
+          byteLength: artBytes,
+        });
+      }
+    }
+    return [...map.values()].sort((a, b) => b.totalBytes - a.totalBytes);
+  }, [sourceArticles]);
+
+  const allTopicEntries = useMemo(
+    () => domainGroups.flatMap((g) => g.topics.map((t) => ({ ...t, domain: g.domain }))),
+    [domainGroups]
+  );
+
+  // Initialize topic weights whenever mounted source topics change
+  useEffect(() => {
+    setTopicWeights((prev) => {
+      const next: Record<string, TopicPriorityWeight> = {};
+      for (const t of allTopicEntries) {
+        next[t.key] = prev[t.key] ?? 2; // Default Normal (2)
+      }
+      return next;
+    });
+  }, [allTopicEntries.map((t) => t.key).join('|')]);
+
+  const totalSourceBytes = useMemo(
+    () => sourceArchives.reduce((s, a) => s + a.sizeBytes, 0),
+    [sourceArchives]
+  );
+
+  const totalArticleContentBytes = useMemo(
+    () => sourceArticles.reduce((s, a) => s + (a.byteLength ?? 2048), 0),
+    [sourceArticles]
+  );
+
+  // Usable device storage budget in bytes (live device free space OR user budget, minus safety reserve)
+  const rawDeviceFreeBytes = deviceStorage
+    ? deviceStorage.freeBytes
+    : preferences.deviceBudgetGib * 1024 * 1024 * 1024;
+
+  const selectedBudgetBytes = preferences.budgetUnlimited
+    ? rawDeviceFreeBytes
+    : preferences.deviceBudgetGib * 1024 * 1024 * 1024;
+
+  const baseBudgetBytes = keyedToDeviceFree
+    ? Math.min(rawDeviceFreeBytes, selectedBudgetBytes)
+    : selectedBudgetBytes;
+
+  const usableBudgetBytes = Math.max(
+    1024,
+    Math.round(baseBudgetBytes * (1 - safetyReservePct / 100))
+  );
+
+  const collectionExceedsDeviceBudget = totalSourceBytes > usableBudgetBytes;
+
+  // Target byte budget passed to the DynDon solver:
+  // - If mounted books exceed usable device storage, automatically key targetBytes directly to usableBudgetBytes
+  // - Otherwise, if user dragged the target-fit slider, solve to that exact target footprint; else 100%
+  const activeTargetBytes = useMemo(() => {
+    if (manualFitPct !== null) {
+      return Math.max(512, Math.round(totalArticleContentBytes * (manualFitPct / 100)));
+    }
+    if (collectionExceedsDeviceBudget && totalSourceBytes > 0) {
+      const ratio = Math.max(0.08, Math.min(1, usableBudgetBytes / totalSourceBytes));
+      return Math.max(512, Math.round(totalArticleContentBytes * ratio));
+    }
+    return Math.max(512, totalArticleContentBytes);
+  }, [
+    manualFitPct,
+    collectionExceedsDeviceBudget,
+    totalSourceBytes,
+    usableBudgetBytes,
+    totalArticleContentBytes,
+  ]);
+
+  const effectiveFitPct =
+    totalArticleContentBytes > 0
+      ? Math.max(10, Math.min(100, Math.round((activeTargetBytes / totalArticleContentBytes) * 100)))
+      : 100;
+
+  // Run the real mathematical DynDon solver (Uniform vs Weighted-by-Topic water-filling)
+  const solveResult = useMemo(() => {
+    return solveDynDonAllocation({
+      mode: distributionMode,
+      targetBytes: activeTargetBytes,
+      overheadBytes: Math.round(totalArticleContentBytes * 0.06),
+      topics: allTopicEntries.map((t) => ({
+        key: t.key,
+        domain: t.domain,
+        topic: t.topic,
+        byteLength: t.byteLength,
+        articleCount: t.articleCount,
+        weight: topicWeights[t.key] ?? 2,
+      })),
+    });
+  }, [distributionMode, activeTargetBytes, totalArticleContentBytes, allTopicEntries, topicWeights]);
+
+  const allocationByKey = useMemo(() => {
+    const map = new Map(solveResult.allocations.map((a) => [a.key, a]));
+    return map;
+  }, [solveResult.allocations]);
+
+  // Scale estimated binary output proportionally to real source .zim size
+  const contentRatio =
+    solveResult.sourceTotalBytes > 0
+      ? solveResult.estimatedOutputBytes / solveResult.sourceTotalBytes
+      : 1;
+  const estimatedAfterBytes =
+    solveResult.overallRetentionPct <= 0
+      ? 0
+      : Math.max(1024, Math.round(totalSourceBytes * (0.14 + 0.86 * contentRatio)));
+  const estimatedRecoveredBytes = Math.max(0, totalSourceBytes - estimatedAfterBytes);
+
+  const retainedTopicAllocations = solveResult.allocations.filter((a) => a.retentionPct > 0);
+  const keptDomains = [...new Set(retainedTopicAllocations.map((a) => a.domain))];
+  const keptTopicKeys = retainedTopicAllocations.map((a) => a.key);
+  const estimatedRetainedArticleCount = retainedTopicAllocations.reduce(
+    (s, a) => s + a.estimatedRetainedArticles,
+    0
+  );
+
+  // Domain-level summary for stacked allocation visualization
+  const domainSummaries = useMemo(() => {
+    return domainGroups.map((g, idx) => {
+      const allocs = g.topics
+        .map((t) => allocationByKey.get(t.key))
+        .filter((x): x is NonNullable<typeof x> => Boolean(x));
+      const srcBytes = allocs.reduce((s, a) => s + a.sourceBytes, 0);
+      const allocBytes = allocs.reduce((s, a) => s + a.allocatedBytes, 0);
+      const pct = srcBytes > 0 ? Math.round((allocBytes / srcBytes) * 100) : 0;
+      const allOff = allocs.every((a) => a.weight === 0);
+      const colorClass = DOMAIN_BAR_COLORS[idx % DOMAIN_BAR_COLORS.length];
+      return {
+        domain: g.domain,
+        srcBytes,
+        allocBytes,
+        pct,
+        allOff,
+        colorClass,
+      };
+    });
+  }, [domainGroups, allocationByKey]);
+
+  // Quick actions
+  const handleSelectDistributionMode = (mode: DynDonDistributionMode) => {
+    setDistributionMode(mode);
+    if (mode === 'weighted') {
+      // If all topics are still at default Normal (2), seed helpful prepper weights so the difference is immediately clear
+      const allDefault = allTopicEntries.every((t) => (topicWeights[t.key] ?? 2) === 2);
+      if (allDefault) {
+        const next: Record<string, TopicPriorityWeight> = {};
+        for (const t of allTopicEntries) {
+          next[t.key] = getPrepperRecommendedWeight(t.domain, t.topic);
+        }
+        setTopicWeights(next);
+      }
+      // If user hasn't dialed a tighter budget yet and books fit at 100%, set a clear 65% target so they can see priority allocation in action
+      if (!collectionExceedsDeviceBudget && manualFitPct === null) {
+        setManualFitPct(65);
+      }
     }
   };
 
-  const handleTopicToggle = (topicId: string) => {
-    toggleDyndonTopic(topicId);
-    const toggled = dyndonTopics.map((t) =>
-      t.id === topicId ? { ...t, checked: !t.checked } : t
-    );
-    const nextZimSum = toggled.filter((t) => t.checked).reduce((s, t) => s + t.gib, 0);
-    setExactInputValue((nextZimSum + aiWeightsGib + userNotesGib).toFixed(1));
+  const applyPrepperPreset = () => {
+    setDistributionMode('weighted');
+    const next: Record<string, TopicPriorityWeight> = {};
+    for (const t of allTopicEntries) {
+      next[t.key] = getPrepperRecommendedWeight(t.domain, t.topic);
+    }
+    setTopicWeights(next);
+    if (!collectionExceedsDeviceBudget && (manualFitPct === null || manualFitPct >= 95)) {
+      setManualFitPct(65);
+    }
+  };
+
+  const equalizeAllTopics = () => {
+    const next: Record<string, TopicPriorityWeight> = {};
+    for (const t of allTopicEntries) {
+      next[t.key] = 2;
+    }
+    setTopicWeights(next);
+  };
+
+  const setTopicWeight = (key: string, weight: TopicPriorityWeight) => {
+    setTopicWeights((prev) => ({ ...prev, [key]: weight }));
+  };
+
+  const setDomainWeight = (domain: string, weight: TopicPriorityWeight) => {
+    const group = domainGroups.find((g) => g.domain === domain);
+    if (!group) return;
+    setTopicWeights((prev) => {
+      const next = { ...prev };
+      for (const t of group.topics) {
+        next[t.key] = weight;
+      }
+      return next;
+    });
+  };
+
+  const keepOnlyDomain = (domain: string) => {
+    const next: Record<string, TopicPriorityWeight> = {};
+    for (const t of allTopicEntries) {
+      next[t.key] = t.domain === domain ? 4 : 0;
+    }
+    setDistributionMode('weighted');
+    setTopicWeights(next);
+    setManualFitPct(100);
+  };
+
+  const handleFitToDeviceStorage = () => {
+    setKeyedToDeviceFree(true);
+    setManualFitPct(null);
+  };
+
+  const handleConfirmApply = async () => {
+    setIsApplying(true);
+    const report = await applyDynDonSelection({
+      mode: 'resize',
+      targetZimIds: effectiveSourceIds,
+      keepDomains: keptDomains,
+      keepTopicKeys: keptTopicKeys,
+      topicRetentionMap: solveResult.topicRetentionMap,
+      distributionMode,
+      replaceSources,
+    });
+    setIsApplying(false);
+    if (report) {
+      setReviewModalOpen(false);
+    }
+  };
+
+  const circ = 301.59;
+  const retainedArc = Math.min(circ, Math.max(8, (solveResult.overallRetentionPct / 100) * circ));
+
+  const formatBudgetLabel = (gib: number, unlimited: boolean) => {
+    if (unlimited) return 'Unlimited';
+    if (gib >= 1024) return `${(gib / 1024).toFixed(2).replace(/\.00$/, '')} TiB (${gib} GiB)`;
+    return `${gib} GiB`;
   };
 
   return (
     <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-xl">
-      {/* Screen Heading & Savings Summary */}
+      {/* Screen Heading & Live Savings Summary */}
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
-          <span className="lg:hidden font-label text-label-sm text-secondary uppercase">DynDon Planner</span>
+          <span className="font-label text-label-sm text-secondary uppercase">
+            DynDon · Storage-Keyed Dynamic Downscaling
+          </span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-            <span className="lg:hidden">Resize collection</span>
-            <span className="hidden lg:inline">ZIM Editor</span>
+            Fit your library to your storage
           </h1>
           <p className="text-body-md text-on-surface-variant max-w-prose text-pretty">
-            <span className="lg:hidden">Set a storage budget or select specific topics to keep offline.</span>
-            <span className="hidden lg:inline">Add, prune, resize, or stitch ZIMs.</span>
+            Key your offline library directly to available device storage — then choose whether to
+            distribute space evenly across every subject or prioritize essential topics like
+            Medicine and Water at 100% depth.
           </p>
         </div>
 
-        <div className="hidden md:flex items-center gap-gutter-md bg-surface-container-low border border-outline-variant rounded-md px-gutter-lg py-gutter-md shrink-0">
-          <div className="flex flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm sm:gap-gutter-md bg-surface-container-low border border-outline-variant rounded-md px-gutter-lg py-gutter-md w-full lg:w-auto lg:shrink-0">
+          <div className="flex flex-col min-w-0">
             <span className="font-label text-label-sm text-on-surface-variant uppercase">
-              Collection footprint
+              Planned footprint
             </span>
-            <span className="font-mono text-mono-md text-on-surface tabular-nums">
-              <span className="text-outline line-through">{baselineTotalGib.toFixed(1)} GiB</span>
-              <span className="mx-gutter-xs text-outline" aria-hidden="true">
+            <span className="font-mono text-mono-md text-on-surface tabular-nums flex flex-wrap items-baseline gap-x-1">
+              <span className="text-outline line-through whitespace-nowrap">{formatBytes(totalSourceBytes)}</span>
+              <span className="text-outline" aria-hidden="true">
                 →
               </span>
-              <span className="text-primary font-semibold">{clampedTotal.toFixed(1)} GiB</span>
+              <span className="text-primary font-semibold whitespace-nowrap">{formatBytes(estimatedAfterBytes)}</span>
             </span>
           </div>
-          <span className="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm tabular-nums">
-            -{savedGib.toFixed(1)} GiB saved
+          <span className="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm tabular-nums whitespace-nowrap shrink-0">
+            -{formatBytes(estimatedRecoveredBytes)}
           </span>
         </div>
       </section>
 
-      {/* Visual Storage Allocation Map */}
-      <section
-        aria-label="Device storage allocation map"
-        className="hidden lg:flex bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex-col gap-gutter-lg"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-          <div className="flex items-center gap-gutter-sm">
-            <span className="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">
-              pie_chart
+      {/* Step 1: Key to Available Device Storage */}
+      <section className="bg-surface-container-low border border-primary/50 rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md">
+        <div className="flex flex-wrap items-start justify-between gap-gutter-md">
+          <div className="flex flex-col gap-1">
+            <span className="font-label text-label-sm text-primary uppercase font-semibold">
+              1. Keyed to Available Device Storage
             </span>
-            <h2 className="font-title text-title-md text-on-surface">Storage budget map</h2>
-            <span className="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-gutter-xs rounded-sm tabular-nums">
-              {budget.toFixed(1)} GiB budget
+            <h2 className="font-title text-title-md text-on-surface">
+              {keyedToDeviceFree
+                ? 'Automatically coupled to this device’s free space'
+                : 'Custom target storage budget'}
+            </h2>
+            <p className="text-body-sm text-on-surface-variant max-w-2xl">
+              Full English Wikipedia with images needs ~115 GiB; text-only needs ~55 GiB. DynDon
+              leaves a safety reserve free so your phone, tablet, or SD card never runs out of room.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-gutter-sm">
+            <button
+              type="button"
+              onClick={handleFitToDeviceStorage}
+              className={`inline-flex items-center gap-gutter-xs min-h-[40px] px-gutter-md rounded border font-label text-label-md font-semibold transition-colors ${
+                keyedToDeviceFree && manualFitPct === null
+                  ? 'bg-primary-container text-on-primary-container border-primary'
+                  : 'bg-surface-container text-on-surface border-outline-variant hover:border-primary'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                auto_fix_high
+              </span>
+              <span>Auto-Fit to Available Storage</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Live Storage Telemetry Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md font-mono text-mono-sm tabular-nums">
+          <div>
+            <span className="block text-outline uppercase text-[11px]">Device Free Space</span>
+            <span className="text-on-surface text-title-sm font-semibold">
+              {deviceStorage ? formatBytes(deviceStorage.freeBytes) : formatBudgetLabel(preferences.deviceBudgetGib, preferences.budgetUnlimited)}
             </span>
           </div>
-          <div className="flex items-center gap-gutter-md font-mono text-mono-sm tabular-nums">
-            <span className="text-on-surface-variant">
-              Allocated: <strong className="text-on-surface">{clampedTotal.toFixed(1)} GiB</strong>
+          <div>
+            <span className="block text-outline uppercase text-[11px]">Safety Reserve</span>
+            <div className="flex items-center gap-1 mt-0.5">
+              {([5, 10, 20] as const).map((pct) => (
+                <button
+                  key={pct}
+                  type="button"
+                  onClick={() => setSafetyReservePct(pct)}
+                  className={`px-1.5 py-0.5 rounded text-[11px] border ${
+                    safetyReservePct === pct
+                      ? 'bg-secondary-container text-primary border-primary font-semibold'
+                      : 'bg-surface-container text-on-surface-variant border-outline-variant'
+                  }`}
+                >
+                  {pct}%
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span className="block text-outline uppercase text-[11px]">Usable Library Budget</span>
+            <span className="text-primary text-title-sm font-semibold">
+              {formatBytes(usableBudgetBytes)}
             </span>
-            <span className="text-outline" aria-hidden="true">
-              ·
-            </span>
-            <span className="text-primary">
-              Headroom: <strong>{headerHeadroomGib.toFixed(1)} GiB</strong>
+          </div>
+          <div>
+            <span className="block text-outline uppercase text-[11px]">Fit Status</span>
+            <span
+              className={`text-title-sm font-semibold ${
+                collectionExceedsDeviceBudget ? 'text-tertiary' : 'text-primary'
+              }`}
+            >
+              {collectionExceedsDeviceBudget
+                ? `Auto-scaling to ${effectiveFitPct}%`
+                : manualFitPct !== null && manualFitPct < 100
+                ? `Target fit: ${manualFitPct}%`
+                : 'Fits at 100%'}
             </span>
           </div>
         </div>
 
-        {/* Multi-Segment Proportional Bar */}
+        {/* Budget Cap Presets + Slider */}
         <div className="flex flex-col gap-gutter-sm">
-          <div
-            className="relative w-full h-7 rounded-md bg-surface-container-lowest border border-outline-variant overflow-hidden flex p-0.5 gap-0.5"
-            role="img"
-            aria-label={`Proportional storage allocation: ${zimGib.toFixed(1)} GiB offline editions, ${aiWeightsGib.toFixed(1)} GiB local AI, ${userNotesGib.toFixed(1)} GiB user notes, ${scratchBufferGib.toFixed(1)} GiB scratch buffer`}
-          >
-            <div
-              className="h-full rounded-l-sm bg-primary-container transition-all duration-state-change"
-              style={{ width: `${Math.min(100, zimPct).toFixed(1)}%` }}
-              title={`Offline editions: ${zimGib.toFixed(1)} GiB`}
-            />
-            <div
-              className="h-full bg-secondary transition-all duration-state-change"
-              style={{ width: `${aiPct.toFixed(1)}%` }}
-              title={`Local AI runtime & weights: ${aiWeightsGib.toFixed(1)} GiB`}
-            />
-            <div
-              className="h-full bg-tertiary transition-all duration-state-change"
-              style={{ width: `${notesPct.toFixed(1)}%` }}
-              title={`User notes & works: ${userNotesGib.toFixed(1)} GiB`}
-            />
-            <div
-              className="h-full bg-surface-container-highest border border-dashed border-outline transition-all duration-state-change"
-              style={{ width: `${scratchPct.toFixed(1)}%` }}
-              title={`Peak scratch buffer: ${scratchBufferGib.toFixed(1)} GiB`}
-            />
-            <div className="h-full flex-1 rounded-r-sm bg-surface-container-lowest" />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-label text-label-sm text-on-surface-variant">
+              Max storage cap for offline books (phone, tablet, or SD card):
+            </span>
+            <span className="font-mono text-mono-sm text-primary font-semibold tabular-nums">
+              {formatBudgetLabel(preferences.deviceBudgetGib, preferences.budgetUnlimited)}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-gutter-xs">
+            {[
+              { label: '32 GiB Phone', gib: 32, unlimited: false },
+              { label: '64 GiB SD', gib: 64, unlimited: false },
+              { label: '128 GiB (Full Wiki)', gib: 128, unlimited: false },
+              { label: '256 GiB', gib: 256, unlimited: false },
+              { label: '512 GiB', gib: 512, unlimited: false },
+              { label: '1 TiB', gib: 1024, unlimited: false },
+              { label: '2 TiB', gib: 2048, unlimited: false },
+              { label: 'Unlimited', gib: preferences.deviceBudgetGib, unlimited: true },
+            ].map((preset) => {
+              const active = preset.unlimited
+                ? preferences.budgetUnlimited
+                : !preferences.budgetUnlimited && preferences.deviceBudgetGib === preset.gib;
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    setKeyedToDeviceFree(false);
+                    updatePreferences({
+                      deviceBudgetGib: preset.gib,
+                      budgetUnlimited: preset.unlimited,
+                    });
+                  }}
+                  className={`min-h-[34px] px-gutter-sm rounded border font-mono text-mono-sm transition-colors ${
+                    active
+                      ? 'bg-secondary-container text-primary border-primary font-semibold'
+                      : 'bg-surface-container text-on-surface-variant border-outline-variant hover:text-on-surface'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Legend */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-gutter-md pt-gutter-xs">
-            <div className="flex items-center gap-gutter-sm">
-              <span className="w-3 h-3 rounded-sm bg-primary-container shrink-0" />
-              <div className="min-w-0">
-                <span className="block font-label text-label-md text-on-surface">Offline editions</span>
-                <span className="block font-mono text-mono-sm text-on-surface-variant tabular-nums">
-                  {zimGib.toFixed(1)} GiB ({zimPct.toFixed(1)}%)
-                </span>
-              </div>
+          {!preferences.budgetUnlimited && (
+            <div className="flex items-center gap-gutter-md pt-1">
+              <input
+                type="range"
+                min={16}
+                max={2048}
+                step={16}
+                value={Math.min(2048, Math.max(16, preferences.deviceBudgetGib))}
+                onInput={(e) => {
+                  setKeyedToDeviceFree(false);
+                  updatePreferences({
+                    deviceBudgetGib: Number(e.currentTarget.value),
+                    budgetUnlimited: false,
+                  });
+                }}
+                onChange={(e) => {
+                  setKeyedToDeviceFree(false);
+                  updatePreferences({
+                    deviceBudgetGib: Number(e.target.value),
+                    budgetUnlimited: false,
+                  });
+                }}
+                className="flex-1 h-2 bg-surface-container-lowest rounded-full appearance-none cursor-pointer"
+              />
+              <input
+                type="number"
+                min={16}
+                max={16384}
+                step={16}
+                aria-label="Custom storage budget in GiB"
+                value={preferences.deviceBudgetGib}
+                onChange={(e) => {
+                  setKeyedToDeviceFree(false);
+                  const v = Math.max(16, Math.min(16384, Number(e.target.value) || 128));
+                  updatePreferences({ deviceBudgetGib: v, budgetUnlimited: false });
+                }}
+                className="w-24 min-h-[36px] px-gutter-sm rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-mono text-mono-sm text-right"
+              />
+              <span className="font-mono text-mono-sm text-outline">GiB</span>
             </div>
-            <div className="flex items-center gap-gutter-sm">
-              <span className="w-3 h-3 rounded-sm bg-secondary shrink-0" />
-              <div className="min-w-0">
-                <span className="block font-label text-label-md text-on-surface">Local AI weights</span>
-                <span className="block font-mono text-mono-sm text-on-surface-variant tabular-nums">
-                  {aiWeightsGib.toFixed(1)} GiB ({aiPct.toFixed(1)}%)
-                </span>
-              </div>
+          )}
+        </div>
+
+        {/* Target Footprint Fit Slider — lets you immediately dial exact target size for mounted books */}
+        <div className="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="block font-label text-label-md text-on-surface font-semibold">
+                Target collection fit ({effectiveFitPct}% of original size)
+              </span>
+              <span className="text-body-sm text-on-surface-variant">
+                {collectionExceedsDeviceBudget
+                  ? 'Automatically scaled to fit inside your available storage budget — drag to adjust further.'
+                  : 'Your current books fit inside your device budget. Drag left to shrink them smaller and see Uniform vs. Weighted-by-Topic allocation live.'}
+              </span>
             </div>
-            <div className="flex items-center gap-gutter-sm">
-              <span className="w-3 h-3 rounded-sm bg-tertiary shrink-0" />
-              <div className="min-w-0">
-                <span className="block font-label text-label-md text-on-surface">User notes</span>
-                <span className="block font-mono text-mono-sm text-on-surface-variant tabular-nums">
-                  {userNotesGib.toFixed(1)} GiB ({notesPct.toFixed(1)}%)
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center gap-gutter-sm">
-              <span className="w-3 h-3 rounded-sm bg-surface-container-highest border border-dashed border-outline shrink-0" />
-              <div className="min-w-0">
-                <span className="block font-label text-label-md text-on-surface">Scratch buffer</span>
-                <span className="block font-mono text-mono-sm text-on-surface-variant tabular-nums">
-                  {scratchBufferGib.toFixed(1)} GiB (peak)
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center gap-gutter-sm">
-              <span className="w-3 h-3 rounded-sm bg-surface-container-lowest border border-outline-variant shrink-0" />
-              <div className="min-w-0">
-                <span className="block font-label text-label-md text-on-surface">Free headroom</span>
-                <span className="block font-mono text-mono-sm text-primary tabular-nums">
-                  {headroomGib.toFixed(1)} GiB ({freePct.toFixed(1)}%)
-                </span>
-              </div>
-            </div>
+            <span className="font-mono text-mono-md text-primary tabular-nums font-semibold">
+              {formatBytes(estimatedAfterBytes)} / {formatBytes(totalSourceBytes)}
+            </span>
+          </div>
+          <div className="flex items-center gap-gutter-md min-h-[38px]">
+            <span className="font-mono text-mono-sm text-outline">20%</span>
+            <input
+              type="range"
+              min={20}
+              max={100}
+              step={5}
+              value={effectiveFitPct}
+              onInput={(e) => setManualFitPct(Number(e.currentTarget.value))}
+              onChange={(e) => setManualFitPct(Number(e.target.value))}
+              className="flex-1 h-2 bg-surface-container-lowest rounded-full appearance-none cursor-pointer"
+            />
+            <span className="font-mono text-mono-sm text-outline">100%</span>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-gutter-xs font-mono text-mono-sm text-outline">
+            <button type="button" onClick={() => setManualFitPct(35)} className="hover:text-primary">
+              Ultra-Compact (35%)
+            </button>
+            <button type="button" onClick={() => setManualFitPct(55)} className="hover:text-primary">
+              Travel Fit (55%)
+            </button>
+            <button type="button" onClick={() => setManualFitPct(75)} className="hover:text-primary">
+              Balanced (75%)
+            </button>
+            <button
+              type="button"
+              onClick={() => setManualFitPct(null)}
+              className="text-primary hover:underline"
+            >
+              Auto-Key ({collectionExceedsDeviceBudget ? 'Fit Free Space' : '100% Full'})
+            </button>
           </div>
         </div>
       </section>
 
+      {/* Pro Lite Banner if on Free Plan */}
+      {!isProActive && (
+        <div className="bg-surface-container border border-secondary/60 rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="flex flex-col gap-1">
+            <span className="font-mono text-mono-sm text-secondary uppercase">
+              Pro-Prepper Pro Lite Feature
+            </span>
+            <p className="text-body-sm text-on-surface">
+              Plan Uniform and Weighted-by-Topic storage allocations freely here. Writing a resized
+              offline book to disk is included with Pro-Prepper Pro Lite.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => openUpgradeModal('DynDon storage-keyed repacking is included in Pro-Prepper Pro Lite.')}
+            className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg font-semibold"
+          >
+            Unlock Pro Lite
+          </button>
+        </div>
+      )}
+
+      {/* Measured Storage Recovery Report (after a real DynDon run) */}
+      {lastDynDonReport && (
+        <section
+          aria-label="Last DynDon measured recovery report"
+          className="bg-surface-container-low border border-primary rounded-lg p-gutter-xl flex flex-col gap-gutter-md"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm">
+              <span className="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">
+                verified
+              </span>
+              <h2 className="font-title text-title-md text-on-surface">
+                Resized Offline Book Ready · {lastDynDonReport.outputZimId}
+              </h2>
+            </div>
+            <div className="flex items-center gap-gutter-xs">
+              {lastDynDonReport.distributionMode && (
+                <span className="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-0.5 rounded-sm uppercase">
+                  {lastDynDonReport.distributionMode === 'weighted'
+                    ? 'Weighted by Topic'
+                    : 'Uniform Distribution'}
+                </span>
+              )}
+              <span className="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-0.5 rounded-sm tabular-nums">
+                Saved {formatBytes(lastDynDonReport.recoveredBytes)}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-gutter-md bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md font-mono text-mono-sm tabular-nums">
+            <div>
+              <span className="block text-outline uppercase">Before</span>
+              <span className="text-on-surface text-title-md">
+                {formatBytes(lastDynDonReport.beforeBytes)}
+              </span>
+            </div>
+            <div>
+              <span className="block text-outline uppercase">After</span>
+              <span className="text-primary text-title-md">
+                {formatBytes(lastDynDonReport.afterBytes)}
+              </span>
+            </div>
+            <div>
+              <span className="block text-outline uppercase">Articles Kept</span>
+              <span className="text-on-surface text-title-md">
+                {lastDynDonReport.retainedArticleCount} kept · {lastDynDonReport.excludedArticleCount}{' '}
+                trimmed
+              </span>
+            </div>
+            <div>
+              <span className="block text-outline uppercase">Your Note Links</span>
+              <span className="text-secondary text-title-md">
+                {lastDynDonReport.survivingNoteAnchors} preserved
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-gutter-sm">
+            <button
+              type="button"
+              onClick={() => navigate('R05', { zimId: lastDynDonReport.outputZimId })}
+              className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-md font-semibold"
+            >
+              Open Resized Book in Reader
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('R06')}
+              className="min-h-[40px] px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high font-label text-label-md"
+            >
+              Check Saved Notes
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* Primary 12-Col Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-        {/* Mobile Live Storage Summary (shown above controls on mobile, matching D01 Mobile) */}
-        <article className="lg:hidden bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
-          <div className="flex items-center justify-between">
-            <span className="font-title text-title-md text-on-surface">Storage plan</span>
-            <span
-              className={`font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-sm ${
-                fitsBudget ? 'text-primary bg-success-container' : 'text-tertiary bg-tertiary-container'
-              }`}
-            >
-              {fitsBudget ? 'FITS BUDGET' : 'OVER BUDGET'}
-            </span>
-          </div>
-          <div className="grid grid-cols-3 gap-gutter-sm bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md">
-            <div>
-              <span className="block text-label-sm text-outline uppercase">Budget</span>
-              <span className="font-mono text-label-lg text-on-surface tabular-nums">
-                {budget.toFixed(1)} GiB
-              </span>
-            </div>
-            <div>
-              <span className="block text-label-sm text-outline uppercase">Final</span>
-              <span className="font-mono text-label-lg text-primary tabular-nums">
-                {clampedTotal.toFixed(1)} GiB
-              </span>
-            </div>
-            <div>
-              <span className="block text-label-sm text-outline uppercase">Peak</span>
-              <span className="font-mono text-label-lg text-on-surface tabular-nums">
-                {peakGib.toFixed(1)} GiB
-              </span>
-            </div>
-          </div>
-        </article>
-
-        {/* Primary Column: Scope & Topic Recipe (7 cols) */}
-        <div className="lg:col-span-7 flex flex-col gap-gutter-xl">
+        {/* Left Column: Distribution Strategy, Source Books & Topic Depth Table (7 cols) */}
+        <div className="lg:col-span-7 min-w-0 flex flex-col gap-gutter-xl">
+          {/* Step 2: Uniform Distribution vs Weighted by Topic */}
           <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg">
-            <h2 className="hidden lg:block font-title text-title-md text-on-surface">
-              Scope &amp; storage budget
-            </h2>
+            <div className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-sm text-primary uppercase font-semibold">
+                2. Distribution Mode
+              </span>
+              <h2 className="font-title text-title-md text-on-surface">
+                How should DynDon distribute your available storage?
+              </h2>
+            </div>
 
-            {/* Source ZIMs to Stitch */}
-            <div className="hidden sm:flex flex-col gap-gutter-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md" role="radiogroup" aria-label="Storage distribution mode">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={distributionMode === 'uniform'}
+                onClick={() => handleSelectDistributionMode('uniform')}
+                className={`flex flex-col items-start gap-gutter-xs p-gutter-lg rounded-md border text-left transition-all ${
+                  distributionMode === 'uniform'
+                    ? 'border-primary bg-secondary-container ring-2 ring-primary/40'
+                    : 'border-outline-variant bg-surface-container hover:border-primary/60'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full">
+                  <span className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-on-surface font-semibold">
+                    <span className="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">
+                      balance
+                    </span>
+                    <span>Uniform Distribution</span>
+                  </span>
+                  {distributionMode === 'uniform' && (
+                    <span className="font-mono text-[11px] text-primary bg-success-container px-1.5 py-0.5 rounded-sm">
+                      ACTIVE
+                    </span>
+                  )}
+                </div>
+                <p className="text-body-sm text-on-surface-variant">
+                  Share space evenly across every included topic so every subject stays at the same
+                  detail level while fitting your device storage.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                role="radio"
+                aria-checked={distributionMode === 'weighted'}
+                onClick={() => handleSelectDistributionMode('weighted')}
+                className={`flex flex-col items-start gap-gutter-xs p-gutter-lg rounded-md border text-left transition-all ${
+                  distributionMode === 'weighted'
+                    ? 'border-primary bg-secondary-container ring-2 ring-primary/40'
+                    : 'border-outline-variant bg-surface-container hover:border-primary/60'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full">
+                  <span className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-on-surface font-semibold">
+                    <span className="material-symbols-outlined text-secondary text-[20px]" aria-hidden="true">
+                      tune
+                    </span>
+                    <span>Weighted by Topic</span>
+                  </span>
+                  {distributionMode === 'weighted' && (
+                    <span className="font-mono text-[11px] text-primary bg-success-container px-1.5 py-0.5 rounded-sm">
+                      ACTIVE
+                    </span>
+                  )}
+                </div>
+                <p className="text-body-sm text-on-surface-variant">
+                  Protect essential subjects (like Medicine &amp; Water) at 100% depth first, and
+                  scale lower-priority topics down to fit the remaining space.
+                </p>
+              </button>
+            </div>
+
+            {/* Source Books Selector */}
+            <div className="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-outline-variant">
               <div className="flex items-center justify-between gap-gutter-md">
-                <span className="font-label text-label-md text-on-surface">Source ZIMs to stitch</span>
+                <span className="font-label text-label-md text-on-surface">
+                  Offline books included in this plan
+                </span>
                 <span className="font-mono text-mono-sm text-primary tabular-nums">
-                  {dyndonSourceZims.length} of {archives.length} selected
+                  {effectiveSourceIds.length} of {archives.length} selected
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs">
                 {archives.map((archive) => {
-                  const checked = dyndonSourceZims.includes(archive.id);
+                  const checked = effectiveSourceIds.includes(archive.id);
                   return (
                     <label
                       key={archive.id}
-                      className="flex items-center justify-between gap-gutter-sm px-gutter-md min-h-[40px] rounded bg-surface-container-lowest border border-outline-variant cursor-pointer hover:bg-surface-container transition-colors duration-state-change"
+                      className="flex items-center justify-between gap-gutter-sm px-gutter-md min-h-[44px] rounded bg-surface-container-lowest border border-outline-variant cursor-pointer hover:bg-surface-container transition-colors"
                     >
                       <span className="flex items-center gap-gutter-sm min-w-0">
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleDyndonSourceZim(archive.id)}
-                          className="rounded border-outline text-primary-container bg-surface-container focus:ring-primary shrink-0 accent-[#34E0D4]"
+                          className="rounded border-outline shrink-0 accent-[#34E0D4]"
                         />
-                        <span
-                          className={`text-body-sm truncate ${
-                            checked ? 'text-on-surface' : 'text-on-surface-variant'
-                          }`}
-                        >
+                        <span className="text-body-sm text-on-surface truncate">
                           {archive.shortLabel}
                         </span>
                       </span>
-                      <span
-                        className={`font-mono text-mono-sm tabular-nums shrink-0 ${
-                          checked ? 'text-on-surface-variant' : 'text-outline'
-                        }`}
-                      >
-                        {archive.sizeGib.toFixed(1)}G
+                      <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums shrink-0">
+                        {formatBytes(archive.sizeBytes)}
                       </span>
                     </label>
                   );
@@ -307,326 +849,367 @@ export const DynDonView: React.FC = () => {
               </div>
             </div>
 
-            {/* Scope Switch */}
-            <div
-              className="grid grid-cols-2 gap-gutter-xs bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xs"
-              role="tablist"
-              aria-label="Resize scope"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={dyndonScope === 'whole'}
-                onClick={() => setDyndonScope('whole')}
-                className={`min-h-[40px] px-gutter-md rounded font-label text-label-md transition-colors duration-state-change ${
-                  dyndonScope === 'whole'
-                    ? 'bg-secondary-container text-on-surface border border-outline-variant font-semibold'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                Whole collection
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={dyndonScope === 'selected'}
-                onClick={() => setDyndonScope('selected')}
-                className={`min-h-[40px] px-gutter-md rounded font-label text-label-md transition-colors duration-state-change ${
-                  dyndonScope === 'selected'
-                    ? 'bg-secondary-container text-on-surface border border-outline-variant font-semibold'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                Selected domains &amp; topics
-              </button>
-            </div>
+            {/* Step 3: Per-Domain & Per-Topic Allocation Controls */}
+            <div className="flex flex-col gap-gutter-md pt-gutter-sm border-t border-outline-variant">
+              <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div>
+                  <span className="block font-label text-label-sm text-primary uppercase font-semibold">
+                    3. Topic Space Allocation
+                  </span>
+                  <h3 className="font-title text-title-md text-on-surface">
+                    {distributionMode === 'uniform'
+                      ? 'Uniform depth across all included topics'
+                      : 'Priority weights by domain & topic'}
+                  </h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-gutter-xs">
+                  {distributionMode === 'weighted' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={applyPrepperPreset}
+                        className="min-h-[32px] px-gutter-sm rounded bg-secondary-container text-primary border border-primary/50 hover:border-primary font-label text-label-sm font-semibold"
+                      >
+                        Prioritize Medicine &amp; Water
+                      </button>
+                      <button
+                        type="button"
+                        onClick={equalizeAllTopics}
+                        className="min-h-[32px] px-gutter-sm rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface font-label text-label-sm"
+                      >
+                        Reset equal
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
 
-            {/* Retention Slider */}
-            <label className="flex flex-col gap-gutter-sm bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
-              <div className="flex items-center justify-between gap-gutter-md">
-                <span className="font-label text-label-md text-on-surface">Target retention</span>
-                <span className="font-mono text-mono-md text-primary tabular-nums">
-                  {retentionPct}% · {clampedTotal.toFixed(1)} GiB
-                </span>
-              </div>
-              <div className="flex items-center gap-gutter-md min-h-[44px]">
-                <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums">10%</span>
-                <input
-                  type="range"
-                  min={10}
-                  max={100}
-                  step={1}
-                  value={retentionPct}
-                  onChange={(e) => handleSliderChange(Number(e.target.value))}
-                  className="w-full h-2 bg-surface-container-lowest rounded-full appearance-none cursor-pointer"
-                />
-                <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums">100%</span>
-              </div>
-              <div className="hidden sm:flex justify-between font-mono text-mono-sm text-outline tabular-nums px-gutter-xs">
-                <button type="button" onClick={() => handleSliderChange(35)} className="hover:text-primary">
-                  Minimal
-                </button>
-                <button type="button" onClick={() => handleSliderChange(50)} className="hover:text-primary">
-                  Compact (50%)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSliderChange(68)}
-                  className="text-primary hover:underline"
-                >
-                  Balanced (68%)
-                </button>
-                <button type="button" onClick={() => handleSliderChange(100)} className="hover:text-primary">
-                  Full
-                </button>
-              </div>
-            </label>
+              {domainGroups.map((group, gIdx) => {
+                const summary = domainSummaries[gIdx];
+                const domainActive = !summary?.allOff;
 
-            {/* Topic Recipe Checklist */}
-            <div className="flex flex-col gap-gutter-sm">
-              <div className="flex items-center justify-between gap-gutter-md">
-                <span className="font-label text-label-md text-on-surface">
-                  Topic recipe · Aviation &amp; Navigation
-                </span>
-                <span className="font-mono text-mono-sm text-primary tabular-nums">
-                  {checkedTopicCount} of {dyndonTopics.length} selected = {zimGib.toFixed(1)} GiB
-                </span>
-              </div>
-              <div className="bg-surface-container-lowest border border-outline-variant rounded-md divide-y divide-outline-variant">
-                {dyndonTopics.map((topic) => {
-                  const share = zimGib > 0 ? Math.round((topic.gib / zimGib) * 100) : 0;
-                  return (
-                    <label
-                      key={topic.id}
-                      className="flex items-center justify-between gap-gutter-md min-h-[44px] px-gutter-md cursor-pointer hover:bg-surface-container transition-colors duration-state-change"
-                    >
-                      <div className="flex items-center gap-gutter-md">
+                return (
+                  <div
+                    key={group.domain}
+                    className={`border rounded-md overflow-hidden ${
+                      domainActive
+                        ? 'border-outline-variant bg-surface-container-lowest'
+                        : 'border-outline-variant/50 bg-surface-container-lowest/50 opacity-75'
+                    }`}
+                  >
+                    {/* Domain Header Row */}
+                    <div className="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm bg-surface-container border-b border-outline-variant">
+                      <label className="flex items-center gap-gutter-sm cursor-pointer min-h-[34px]">
                         <input
                           type="checkbox"
-                          checked={topic.checked}
-                          onChange={() => handleTopicToggle(topic.id)}
-                          className="rounded border-outline text-primary-container bg-surface-container focus:ring-primary accent-[#34E0D4]"
+                          checked={domainActive}
+                          onChange={() => setDomainWeight(group.domain, domainActive ? 0 : 2)}
+                          className="rounded border-outline accent-[#34E0D4] w-4 h-4"
                         />
                         <span
-                          className={`text-body-md ${
-                            topic.checked ? 'text-on-surface' : 'text-on-surface-variant'
-                          }`}
-                        >
-                          {topic.name}
+                          className={`w-2.5 h-2.5 rounded-full shrink-0 ${summary?.colorClass ?? 'bg-primary'}`}
+                          aria-hidden="true"
+                        />
+                        <span className="font-label text-label-lg text-on-surface font-semibold">
+                          {group.domain}
                         </span>
-                      </div>
-                      <span
-                        className={`font-mono text-mono-sm tabular-nums ${
-                          topic.checked ? 'text-on-surface-variant' : 'text-tertiary'
-                        }`}
+                        <span className="font-mono text-mono-sm text-primary tabular-nums">
+                          {summary?.pct ?? 0}% depth
+                        </span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => keepOnlyDomain(group.domain)}
+                        className="min-h-[30px] px-gutter-sm rounded bg-secondary-container text-primary border border-outline-variant hover:border-primary font-mono text-mono-sm"
                       >
-                        {topic.checked ? `${topic.gib.toFixed(1)} GiB · ${share}%` : `${topic.gib.toFixed(1)} GiB omitted`}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
+                        Keep only this domain
+                      </button>
+                    </div>
+
+                    {/* Nested Topics */}
+                    <div className="divide-y divide-outline-variant">
+                      {group.topics.map((topic) => {
+                        const alloc = allocationByKey.get(topic.key);
+                        const weight = topicWeights[topic.key] ?? 2;
+                        const pct = alloc?.retentionPct ?? 0;
+                        const tier = alloc?.depthTier ?? 'Excluded';
+                        const isIncluded = weight > 0 && pct > 0;
+
+                        return (
+                          <div
+                            key={topic.key}
+                            className="flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm hover:bg-surface-container/60 transition-colors"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                              <div className="flex items-center gap-gutter-sm min-w-0">
+                                {distributionMode === 'uniform' && (
+                                  <input
+                                    type="checkbox"
+                                    checked={weight > 0}
+                                    onChange={() => setTopicWeight(topic.key, weight > 0 ? 0 : 2)}
+                                    className="rounded border-outline accent-[#34E0D4]"
+                                  />
+                                )}
+                                <span
+                                  className={`text-body-md font-medium ${
+                                    isIncluded ? 'text-on-surface' : 'text-on-surface-variant line-through'
+                                  }`}
+                                >
+                                  {topic.topic}
+                                </span>
+                                <span
+                                  className={`font-mono text-[11px] px-1.5 py-0.5 rounded-sm ${
+                                    pct >= 90
+                                      ? 'text-primary bg-success-container'
+                                      : pct >= 30
+                                      ? 'text-secondary bg-secondary-container'
+                                      : pct > 0
+                                      ? 'text-tertiary bg-tertiary-container'
+                                      : 'text-outline bg-surface-container'
+                                  }`}
+                                >
+                                  {pct}% · {tier}
+                                </span>
+                              </div>
+
+                              <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                                {isIncluded
+                                  ? `${formatBytes(alloc?.allocatedBytes ?? 0)} / ${formatBytes(topic.byteLength)}`
+                                  : 'Excluded'}
+                              </span>
+                            </div>
+
+                            {/* Live Allocation Depth Bar */}
+                            <div className="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+                              <div
+                                className={`h-full transition-all duration-150 ${
+                                  pct >= 90
+                                    ? 'bg-primary'
+                                    : pct >= 35
+                                    ? 'bg-secondary'
+                                    : 'bg-tertiary'
+                                }`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+
+                            {/* Weighted-by-Topic Priority Selector */}
+                            {distributionMode === 'weighted' && (
+                              <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                                <span className="font-label text-[11px] text-outline mr-1">
+                                  Priority:
+                                </span>
+                                {PRIORITY_LEVELS.map((lvl) => {
+                                  const selected = weight === lvl;
+                                  return (
+                                    <button
+                                      key={lvl}
+                                      type="button"
+                                      onClick={() => setTopicWeight(topic.key, lvl)}
+                                      className={`px-2 py-0.5 rounded text-[11px] font-label border transition-colors ${
+                                        selected
+                                          ? lvl === 4
+                                            ? 'bg-success-container text-primary border-primary font-semibold'
+                                            : lvl === 0
+                                            ? 'bg-tertiary-container text-tertiary border-tertiary font-semibold'
+                                            : 'bg-secondary-container text-primary border-primary font-semibold'
+                                          : 'bg-surface-container text-on-surface-variant border-outline-variant hover:text-on-surface'
+                                      }`}
+                                    >
+                                      {PRIORITY_LABELS[lvl]}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
-            {/* Exact GiB Override & Media Detail Policy */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-md text-on-surface">Exact target (GiB)</span>
-                <input
-                  type="text"
-                  value={exactInputValue}
-                  onChange={(e) => handleExactChange(e.target.value)}
-                  className="w-full min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-mono text-mono-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
-                />
-              </label>
+            {/* Media Detail Policy */}
+            <label className="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-outline-variant">
+              <span className="font-label text-label-md text-on-surface">Images &amp; diagrams policy</span>
+              <select
+                value={preferences.mediaDetailPolicy}
+                onChange={(e) =>
+                  updatePreferences({
+                    mediaDetailPolicy: e.target.value as
+                      | 'diagrams-compress-photos'
+                      | 'full'
+                      | 'diagrams-only',
+                  })
+                }
+                className="w-full min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary focus:outline-none"
+              >
+                <option value="diagrams-compress-photos">Keep diagrams sharp, compress photos</option>
+                <option value="full">Keep full-resolution images &amp; diagrams</option>
+                <option value="diagrams-only">Text &amp; diagrams only (smallest file size)</option>
+              </select>
+            </label>
 
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-md text-on-surface">Media detail policy</span>
-                <select
-                  value={preferences.mediaDetailPolicy}
-                  onChange={(e) =>
-                    updatePreferences({
-                      mediaDetailPolicy: e.target.value as
-                        | 'diagrams-compress-photos'
-                        | 'full'
-                        | 'diagrams-only',
-                    })
-                  }
-                  className="w-full min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
-                >
-                  <option value="diagrams-compress-photos">Keep diagrams, compress photos</option>
-                  <option value="full">Full media resolution</option>
-                  <option value="diagrams-only">Text &amp; diagrams only</option>
-                </select>
-              </label>
-            </div>
-
-            {/* Mobile Primary CTA inside section */}
             <button
               type="button"
               onClick={() => setReviewModalOpen(true)}
-              className="lg:hidden w-full inline-flex items-center justify-center min-h-[44px] px-gutter-lg rounded bg-primary-container text-on-primary-container font-label text-label-lg font-semibold"
+              disabled={keptTopicKeys.length === 0}
+              className="lg:hidden w-full inline-flex items-center justify-center min-h-[44px] px-gutter-lg rounded bg-primary-container text-on-primary-container font-label text-label-lg font-semibold disabled:opacity-40"
             >
-              Review &amp; apply plan
+              Review &amp; repack offline book
             </button>
           </section>
         </div>
 
-        {/* Secondary Column: Visual Storage Donut & Review (5 cols) */}
-        <div className="hidden lg:flex lg:col-span-5 flex-col gap-gutter-xl">
-          <article className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
+        {/* Right Column: Visual Storage Budget Breakdown & Repack Action (5 cols) */}
+        <div className="lg:col-span-5 min-w-0 flex flex-col gap-gutter-xl lg:sticky lg:top-[76px]">
+          <article className="min-w-0 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg">
             <header className="flex items-start justify-between gap-gutter-md">
               <div>
-                <h2 className="font-title text-title-md text-on-surface">Shared storage plan</h2>
+                <h2 className="font-title text-title-md text-on-surface">
+                  Storage allocation forecast
+                </h2>
                 <p className="text-body-sm text-on-surface-variant">
-                  Protects local AI weights &amp; user notes
+                  {distributionMode === 'uniform'
+                    ? 'Uniform depth across all included subjects'
+                    : 'Priority-weighted depth by topic'}
                 </p>
               </div>
-              <span
-                className={`font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-sm shrink-0 ${
-                  fitsBudget
-                    ? 'text-primary bg-success-container'
-                    : 'text-tertiary bg-tertiary-container'
-                }`}
-              >
-                {fitsBudget ? 'FITS BUDGET' : 'OVER BUDGET'}
+              <span className="font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-sm text-primary bg-success-container shrink-0 tabular-nums">
+                {solveResult.overallRetentionPct}% KEPT
               </span>
             </header>
 
-            {/* SVG Donut Chart + Key Metrics */}
+            {/* Stacked Domain Share Bar */}
+            <div className="flex flex-col gap-gutter-xs">
+              <div className="flex items-center justify-between text-[12px] font-label text-on-surface-variant">
+                <span>Space distribution by domain</span>
+                <span className="font-mono text-mono-sm tabular-nums">
+                  {formatBytes(estimatedAfterBytes)} planned
+                </span>
+              </div>
+              <div className="w-full h-4 rounded-md bg-surface-container-lowest border border-outline-variant overflow-hidden flex">
+                {domainSummaries.map((d) => {
+                  const sharePct =
+                    solveResult.sourceTotalBytes > 0
+                      ? (d.allocBytes / solveResult.sourceTotalBytes) * 100
+                      : 0;
+                  if (sharePct <= 0) return null;
+                  return (
+                    <div
+                      key={d.domain}
+                      className={`${d.colorClass} h-full transition-all duration-150`}
+                      style={{ width: `${sharePct}%` }}
+                      title={`${d.domain}: ${d.pct}% depth (${formatBytes(d.allocBytes)})`}
+                    />
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1">
+                {domainSummaries.map((d) => (
+                  <span
+                    key={d.domain}
+                    className="inline-flex items-center gap-1.5 font-mono text-[11px] text-on-surface-variant tabular-nums"
+                  >
+                    <span className={`w-2 h-2 rounded-full ${d.colorClass}`} />
+                    <span>
+                      {d.domain}: <strong className="text-on-surface">{d.pct}%</strong>
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Retention Ring + Byte Metrics */}
             <div className="flex flex-col sm:flex-row items-center gap-gutter-lg bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg">
-              <div className="relative w-[132px] h-[132px] shrink-0 flex items-center justify-center">
+              <div className="relative w-[124px] h-[124px] shrink-0 flex items-center justify-center">
                 <svg
                   viewBox="0 0 120 120"
                   className="w-full h-full -rotate-90"
                   role="img"
-                  aria-label={`Storage ring: ${clampedTotal.toFixed(1)} GiB planned of ${budget.toFixed(1)} GiB budget`}
+                  aria-label={`Retention ring: ${solveResult.overallRetentionPct}% of content retained`}
                 >
-                  <circle cx="60" cy="60" r="48" fill="none" stroke="#1E2438" strokeWidth="14" />
+                  <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(148,163,184,0.18)" strokeWidth="14" />
                   <circle
                     cx="60"
                     cy="60"
                     r="48"
                     fill="none"
-                    stroke="#34E0D4"
+                    stroke="var(--color-primary)"
                     strokeWidth="14"
-                    strokeDasharray={`${zimArc.toFixed(1)} ${circ}`}
+                    strokeDasharray={`${retainedArc.toFixed(1)} ${circ}`}
                     strokeDashoffset="0"
-                  />
-                  <circle
-                    cx="60"
-                    cy="60"
-                    r="48"
-                    fill="none"
-                    stroke="#BCC3FF"
-                    strokeWidth="14"
-                    strokeDasharray={`${aiArc.toFixed(1)} ${circ}`}
-                    strokeDashoffset={(-zimArc).toFixed(1)}
-                  />
-                  <circle
-                    cx="60"
-                    cy="60"
-                    r="48"
-                    fill="none"
-                    stroke="#FFC47C"
-                    strokeWidth="14"
-                    strokeDasharray={`${notesArc.toFixed(1)} ${circ}`}
-                    strokeDashoffset={(-(zimArc + aiArc)).toFixed(1)}
                   />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                   <span className="font-mono text-headline-sm text-on-surface tabular-nums">
-                    {clampedTotal.toFixed(1)}
+                    {solveResult.overallRetentionPct}%
                   </span>
-                  <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums">
-                    GiB / {budget.toFixed(1)}
-                  </span>
+                  <span className="font-mono text-mono-sm text-on-surface-variant">retained</span>
                 </div>
               </div>
 
               <div className="flex-1 w-full grid grid-cols-1 gap-gutter-sm">
                 <div className="flex items-center justify-between border-b border-outline-variant pb-gutter-xs">
-                  <span className="text-label-sm text-on-surface-variant uppercase">Budget</span>
+                  <span className="text-label-sm text-on-surface-variant uppercase">Original size</span>
                   <span className="font-mono text-title-md text-on-surface tabular-nums">
-                    {budget.toFixed(1)} GiB
+                    {formatBytes(totalSourceBytes)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between border-b border-outline-variant pb-gutter-xs">
-                  <span className="text-label-sm text-on-surface-variant uppercase">Final</span>
+                  <span className="text-label-sm text-on-surface-variant uppercase">Resized output</span>
                   <span className="font-mono text-title-md text-primary tabular-nums">
-                    {clampedTotal.toFixed(1)} GiB
+                    {formatBytes(estimatedAfterBytes)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-label-sm text-on-surface-variant uppercase">Peak</span>
-                  <span className="font-mono text-title-md text-on-surface tabular-nums">
-                    {peakGib.toFixed(1)} GiB
+                  <span className="text-label-sm text-on-surface-variant uppercase">Space saved</span>
+                  <span className="font-mono text-title-md text-secondary tabular-nums">
+                    {formatBytes(estimatedRecoveredBytes)}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-gutter-sm">
-                  <span className="w-2.5 h-2.5 rounded-full bg-primary-container inline-block" />
-                  <span>Offline editions ({checkedTopicCount} topics)</span>
-                </span>
-                <span className="font-mono text-on-surface tabular-nums">{zimGib.toFixed(1)} GiB</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-gutter-sm">
-                  <span className="w-2.5 h-2.5 rounded-full bg-secondary inline-block" />
-                  <span>Local AI runtime &amp; weights</span>
-                </span>
-                <span className="font-mono text-on-surface tabular-nums">
-                  {aiWeightsGib.toFixed(1)} GiB
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-gutter-sm">
-                  <span className="w-2.5 h-2.5 rounded-full bg-tertiary inline-block" />
-                  <span>User notes &amp; works</span>
-                </span>
-                <span className="font-mono text-on-surface tabular-nums">
-                  {userNotesGib.toFixed(1)} GiB
-                </span>
-              </div>
-              <div className="flex items-center justify-between pt-gutter-xs border-t border-outline-variant text-on-surface-variant">
-                <span>Reserved scratch buffer (peak)</span>
-                <span className="font-mono tabular-nums">{scratchBufferGib.toFixed(1)} GiB</span>
-              </div>
-            </div>
+            <p className="text-body-sm text-on-surface-variant">
+              Safety cautions and your personal highlights &amp; anchored notes are always preserved
+              even when topics are scaled down to Core Summaries or Quick-Ref depth.
+            </p>
 
             <footer className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
               <button
                 type="button"
+                disabled={keptTopicKeys.length === 0}
                 onClick={() => setReviewModalOpen(true)}
-                className="w-full inline-flex items-center justify-center min-h-[44px] px-gutter-xl rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors duration-state-change font-label text-label-lg font-semibold"
+                className="w-full inline-flex items-center justify-center min-h-[44px] px-gutter-xl rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors font-label text-label-lg font-semibold disabled:opacity-40"
               >
-                Review &amp; apply plan
+                Review &amp; repack offline book
               </button>
               <button
                 type="button"
                 onClick={() => navigate('D08')}
-                className="w-full inline-flex items-center justify-center min-h-[44px] px-gutter-xl rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change font-label text-label-lg"
+                className="w-full inline-flex items-center justify-center min-h-[44px] px-gutter-xl rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors font-label text-label-lg"
               >
-                Stitch &amp; export ZIM
+                Create standalone excerpt / stitch
               </button>
             </footer>
           </article>
         </div>
       </div>
 
-      {/* D03 · Review & Apply Plan Modal */}
+      {/* Review & Apply Repack Modal */}
       {reviewModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-gutter-lg bg-black/70 backdrop-blur-xs">
-          <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl max-w-lg w-full flex flex-col gap-gutter-lg">
+          <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl max-w-lg w-full flex flex-col gap-gutter-lg max-h-[90vh] overflow-y-auto">
             <header className="flex items-start justify-between gap-gutter-md">
               <div className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm text-primary uppercase">D03 · Review Plan</span>
+                <span className="font-label text-label-sm text-primary uppercase">
+                  Confirm Storage-Keyed Resize
+                </span>
                 <h2 className="font-headline text-headline-sm text-on-surface">
-                  Apply DynDon storage plan
+                  Build resized offline book
                 </h2>
               </div>
               <button
@@ -642,31 +1225,59 @@ export const DynDonView: React.FC = () => {
             </header>
 
             <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm font-mono text-mono-sm tabular-nums">
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant">Scope mode</span>
-                <span className="text-on-surface">
-                  {dyndonScope === 'whole' ? 'Whole collection' : `${checkedTopicCount} selected topics`}
+              <div className="flex justify-between gap-2">
+                <span className="text-on-surface-variant">Distribution mode</span>
+                <span className="text-primary font-semibold">
+                  {distributionMode === 'weighted' ? 'Weighted by Topic' : 'Uniform Distribution'}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant">Target retention</span>
-                <span className="text-primary">{retentionPct}%</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-on-surface-variant">Kept topics / articles</span>
+                <span className="text-on-surface">
+                  {keptTopicKeys.length} topics · ~{estimatedRetainedArticleCount} articles
+                </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant">Offline editions size</span>
-                <span className="text-on-surface">{zimGib.toFixed(1)} GiB</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-on-surface-variant">Original size</span>
+                <span className="text-on-surface">{formatBytes(totalSourceBytes)}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant">Protected AI + Notes</span>
-                <span className="text-secondary">{(aiWeightsGib + userNotesGib).toFixed(1)} GiB</span>
-              </div>
-              <div className="flex justify-between pt-gutter-xs border-t border-outline-variant">
-                <span className="text-on-surface-variant">Peak scratch footprint</span>
-                <span className={fitsBudget ? 'text-primary' : 'text-tertiary'}>
-                  {peakGib.toFixed(1)} GiB / {budget.toFixed(1)} GiB budget
+              <div className="flex justify-between gap-2 pt-gutter-xs border-t border-outline-variant">
+                <span className="text-on-surface-variant">Estimated space saved</span>
+                <span className="text-primary font-semibold">
+                  {formatBytes(estimatedRecoveredBytes)} ({solveResult.overallRetentionPct}% kept)
                 </span>
               </div>
             </div>
+
+            <div className="flex flex-col gap-1 max-h-40 overflow-y-auto bg-surface-container border border-outline-variant rounded-md p-gutter-md">
+              <span className="font-label text-label-sm text-outline uppercase">
+                Solved Per-Topic Depth
+              </span>
+              {solveResult.allocations.map((a) => (
+                <div
+                  key={a.key}
+                  className="flex items-center justify-between text-body-sm font-mono tabular-nums"
+                >
+                  <span className="text-on-surface truncate pr-2">{a.topic}</span>
+                  <span className={a.retentionPct > 0 ? 'text-primary shrink-0' : 'text-outline shrink-0'}>
+                    {a.retentionPct}% · {a.depthTier}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <label className="flex items-start gap-gutter-sm cursor-pointer">
+              <input
+                type="checkbox"
+                checked={replaceSources}
+                onChange={(e) => setReplaceSources(e.target.checked)}
+                className="mt-1 rounded border-outline accent-[#34E0D4]"
+              />
+              <span className="text-body-sm text-on-surface-variant">
+                Replace the original saved file on this device so trimmed content frees up storage
+                space right away.
+              </span>
+            </label>
 
             <div className="flex flex-wrap items-center justify-end gap-gutter-sm">
               <button
@@ -678,14 +1289,11 @@ export const DynDonView: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  applyDynDonPlan('resize');
-                  setReviewModalOpen(false);
-                  navigate('R01');
-                }}
-                className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg font-semibold"
+                disabled={isApplying}
+                onClick={handleConfirmApply}
+                className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg font-semibold disabled:opacity-50"
               >
-                Apply &amp; open Library
+                {isApplying ? 'Resizing book...' : 'Build & save resized book'}
               </button>
             </div>
           </div>

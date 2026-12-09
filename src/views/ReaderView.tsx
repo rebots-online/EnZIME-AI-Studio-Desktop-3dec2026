@@ -1,6 +1,22 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useEnzime } from '../context/EnzimeContext';
-import { ArticleBlock, CitationStation, NoteCaptureKind } from '../types/enzime';
+import { SynthesisRunResult, useEnzime } from '../context/EnzimeContext';
+import { useOnlineStatus } from '../hooks/usePWAInstall';
+import { tokenizeForKaraoke, useReadAloudKaraoke } from '../hooks/useReadAloudKaraoke';
+import { KOKORO_VOICES } from '../lib/kokoroClient';
+import {
+  AnchoredNote,
+  ArticleBlock,
+  CitationStation,
+  HighlightColorId,
+  NoteCaptureKind,
+} from '../types/enzime';
+
+const HIGHLIGHT_COLORS: Array<{ id: HighlightColorId; label: string; swatch: string }> = [
+  { id: 'yellow', label: 'Yellow marker', swatch: '#FACC15' },
+  { id: 'teal', label: 'Cyan marker', swatch: '#34E0D4' },
+  { id: 'amber', label: 'Amber marker', swatch: '#F59E0B' },
+  { id: 'rose', label: 'Rose marker', swatch: '#FB7185' },
+];
 
 const MiniSketchPad: React.FC<{
   initialDataUrl?: string;
@@ -21,7 +37,6 @@ const MiniSketchPad: React.FC<{
       img.onload = () => ctx.drawImage(img, 0, 0);
       img.src = initialDataUrl;
     } else {
-      // Draw subtle grid guides
       ctx.strokeStyle = '#1E2438';
       ctx.lineWidth = 1;
       for (let x = 24; x < canvas.width; x += 24) {
@@ -82,7 +97,7 @@ const MiniSketchPad: React.FC<{
         className="w-full h-[110px] rounded border border-outline-variant touch-none cursor-crosshair"
       />
       <div className="flex items-center justify-between text-mono-sm font-mono text-outline">
-        <span>Draw directly on field sketchpad</span>
+        <span>Saved automatically offline</span>
         <button
           type="button"
           onClick={() => {
@@ -103,6 +118,198 @@ const MiniSketchPad: React.FC<{
   );
 };
 
+const VoiceRecorderWidget: React.FC<{
+  voiceDataUrl?: string;
+  onSave: (dataUrl: string, duration: string) => void;
+}> = ({ voiceDataUrl, onSave }) => {
+  const [recording, setRecording] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const startMsRef = useRef<number>(0);
+
+  const toggleRecording = async () => {
+    setError(null);
+    if (recording && recorderRef.current) {
+      recorderRef.current.stop();
+      setRecording(false);
+      return;
+    }
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setError('Microphone recording is not available in this browser.');
+        return;
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      chunksRef.current = [];
+      startMsRef.current = Date.now();
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunksRef.current.push(ev.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        const secs = Math.max(1, Math.round((Date.now() - startMsRef.current) / 1000));
+        const dur = `0:${String(secs).padStart(2, '0')}`;
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          if (typeof reader.result === 'string') {
+            onSave(reader.result, dur);
+          }
+        };
+        reader.readAsDataURL(blob);
+      };
+      recorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+    } catch {
+      setError('Microphone access was denied or unavailable.');
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-gutter-xs mt-1 bg-surface-container-lowest border border-outline-variant rounded p-gutter-sm">
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={toggleRecording}
+          className={`inline-flex items-center gap-1 min-h-[34px] px-gutter-md rounded font-label text-label-sm font-semibold ${
+            recording
+              ? 'bg-error-container text-on-error-container'
+              : 'bg-secondary-container text-primary border border-outline-variant'
+          }`}
+        >
+          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+            {recording ? 'stop_circle' : 'mic'}
+          </span>
+          <span>
+            {recording ? 'Stop & Save Recording' : voiceDataUrl ? 'Re-record Memo' : 'Record Voice Memo'}
+          </span>
+        </button>
+        {recording && <span className="font-mono text-mono-sm text-tertiary">Recording...</span>}
+      </div>
+      {error && <span className="font-mono text-mono-sm text-tertiary">{error}</span>}
+      {voiceDataUrl && <audio controls src={voiceDataUrl} className="w-full h-8" />}
+    </div>
+  );
+};
+
+interface PendingSelection {
+  text: string;
+  block: ArticleBlock;
+  x: number;
+  y: number;
+  mode: 'floating' | 'context';
+}
+
+function renderKaraokeContent(
+  text: string,
+  activeWordIndex: number,
+  glowEnabled: boolean,
+  onJumpToWord: (wordIdx: number) => void
+): React.ReactNode {
+  const tokens = tokenizeForKaraoke(text);
+  return tokens.map((tok, i) => {
+    if (!tok.isWord) return <React.Fragment key={`ws-${i}`}>{tok.text}</React.Fragment>;
+    const isCurrent = tok.wordIdx === activeWordIndex;
+    const isSpoken = tok.wordIdx < activeWordIndex;
+    return (
+      <span
+        key={`kw-${tok.wordIdx}`}
+        data-karaoke-active={isCurrent ? 'true' : undefined}
+        onClick={(e) => {
+          e.stopPropagation();
+          onJumpToWord(tok.wordIdx);
+        }}
+        title="Click to read from this word"
+        className={`karaoke-word cursor-pointer ${
+          isCurrent
+            ? glowEnabled
+              ? 'karaoke-word-active'
+              : 'karaoke-word-active-subtle'
+            : isSpoken
+            ? 'karaoke-word-spoken'
+            : ''
+        }`}
+      >
+        {tok.text}
+      </span>
+    );
+  });
+}
+
+/**
+ * Splits a block's plain text into segments with hand-drawn marker-pen highlights
+ * for any anchored notes attached to exact phrases inside that block.
+ */
+function renderHighlightedContent(
+  text: string,
+  blockNotes: AnchoredNote[],
+  activeNoteId: string | null,
+  onSelectNote: (noteId: string) => void
+): React.ReactNode {
+  const quoteNotes = blockNotes.filter((n) => n.quoteText && n.quoteText.trim().length > 0);
+  if (quoteNotes.length === 0) return text;
+
+  type MatchSpan = { start: number; end: number; note: AnchoredNote };
+  const matches: MatchSpan[] = [];
+  const lowerText = text.toLowerCase();
+
+  for (const note of quoteNotes) {
+    const q = note.quoteText!.trim();
+    const idx = lowerText.indexOf(q.toLowerCase());
+    if (idx !== -1) {
+      matches.push({ start: idx, end: idx + q.length, note });
+    }
+  }
+
+  if (matches.length === 0) return text;
+
+  matches.sort((a, b) => a.start - b.start);
+  const nonOverlapping: MatchSpan[] = [];
+  let cursor = 0;
+  for (const m of matches) {
+    if (m.start >= cursor) {
+      nonOverlapping.push(m);
+      cursor = m.end;
+    }
+  }
+
+  const parts: React.ReactNode[] = [];
+  let pos = 0;
+  for (const m of nonOverlapping) {
+    if (m.start > pos) {
+      parts.push(<React.Fragment key={`t-${pos}`}>{text.slice(pos, m.start)}</React.Fragment>);
+    }
+    const color = m.note.highlightColor || 'yellow';
+    const isActive = activeNoteId === m.note.id;
+    parts.push(
+      <mark
+        key={`m-${m.note.id}-${m.start}`}
+        data-highlight-note-id={m.note.id}
+        onClick={(e) => {
+          const sel = window.getSelection();
+          if (sel && !sel.isCollapsed) return;
+          e.stopPropagation();
+          onSelectNote(m.note.id);
+        }}
+        title="Click to jump to this note"
+        className={`marker-highlight marker-highlight-${color} ${
+          isActive ? 'marker-highlight-active' : ''
+        }`}
+      >
+        {text.slice(m.start, m.end)}
+      </mark>
+    );
+    pos = m.end;
+  }
+  if (pos < text.length) {
+    parts.push(<React.Fragment key={`t-end-${pos}`}>{text.slice(pos)}</React.Fragment>);
+  }
+  return parts;
+}
+
 export const ReaderView: React.FC = () => {
   const {
     navigate,
@@ -113,39 +320,57 @@ export const ReaderView: React.FC = () => {
     activeArticleId,
     setActiveArticleId,
     setActiveZimId,
+    pendingScrollAnchor,
+    clearPendingScrollAnchor,
+    pendingFocusNoteId,
+    clearPendingFocusNoteId,
     scrollToLocalAiFlag,
     clearScrollToLocalAiFlag,
     toggleBookmark,
     addOrFocusNote,
     updateNoteContent,
     deleteNote,
+    chatbotEnabled,
+    runSynthesis,
     preferences,
     updatePreferences,
-    setDyndonSourceZims,
+    entitlement,
+    isProActive,
+    richTasteTestUsed,
+    openUpgradeModal,
     showToast,
   } = useEnzime();
+
+  const isOnline = useOnlineStatus();
 
   const currentArticleIndex = Math.max(
     0,
     articles.findIndex((a) => a.id === activeArticleId)
   );
   const article = articles[currentArticleIndex] ?? articles[0];
-  const currentArchive = archives.find((z) => z.id === article.zimId) ?? archives[0];
-  const isBookmarked = bookmarkedArticleIds.includes(article.id);
+  const currentArchive = archives.find((z) => z.id === article?.zimId) ?? archives[0];
+  const isBookmarked = article ? bookmarkedArticleIds.includes(article.id) : false;
 
-  const [activeTool, setActiveTool] = useState<NoteCaptureKind>('type');
+  const [activeMarkerColor, setActiveMarkerColor] = useState<HighlightColorId>('yellow');
+  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null);
+  const [highlightedAnchor, setHighlightedAnchor] = useState<string | null>(null);
+  const [readAloudOpen, setReadAloudOpen] = useState(false);
+  const [karaokeBeam, setKaraokeBeam] = useState<{
+    visible: boolean;
+    x: number;
+    y: number;
+    w: number;
+  }>({ visible: false, x: 0, y: 0, w: 0 });
+
+  // Synthesis state (only rendered when chatbotEnabled is true)
   const [currentStep, setCurrentStep] = useState(0);
-  const [isWalking, setIsWalking] = useState(false);
-  const [localQuery, setLocalQuery] = useState('');
-  const [customSynthesis, setCustomSynthesis] = useState<{
-    prompt: string;
-    latencyLabel: string;
-    answer: string;
-    stations: CitationStation[];
-  } | null>(null);
-  const [focusedNoteId, setFocusedNoteId] = useState<string | null>(null);
+  const [queryInput, setQueryInput] = useState('');
+  const [isSynthesizing, setIsSynthesizing] = useState(false);
+  const [synthesisResult, setSynthesisResult] = useState<SynthesisRunResult | null>(null);
 
   const mainRef = useRef<HTMLDivElement>(null);
+  const readingCanvasRef = useRef<HTMLDivElement>(null);
   const localAiRef = useRef<HTMLElement>(null);
   const tetherBaseRef = useRef<SVGPathElement>(null);
   const tetherBeamRef = useRef<SVGPathElement>(null);
@@ -153,31 +378,158 @@ export const ReaderView: React.FC = () => {
   const dotEndRef = useRef<SVGCircleElement>(null);
   const noteEditorRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-  const activeSynthesis = customSynthesis
-    ? {
-        prompt: customSynthesis.prompt,
-        latencyLabel: customSynthesis.latencyLabel,
-        stations: customSynthesis.stations,
-      }
-    : {
-        prompt: article.synthesis.prompt,
-        latencyLabel: article.synthesis.latencyLabel,
-        stations: article.synthesis.stations,
-      };
+  // Built-in Kokoro-82M Neural Read-Aloud Engine + Karaoke Glowing Moving Marker
+  const ttsKokoroVoice = preferences.ttsKokoroVoice || 'af_heart';
+  const ttsRate = preferences.ttsRate ?? 1.0;
+  const ttsVolume = preferences.ttsVolume ?? 1.0;
+  const ttsContinuous = preferences.ttsContinuous ?? true;
+  const ttsKaraokeGlow = preferences.ttsKaraokeGlow ?? true;
+  const ttsAutoScroll = preferences.ttsAutoScroll ?? true;
+  const autoPlayNextArticleRef = useRef(false);
 
-  const activeStation =
-    activeSynthesis.stations[currentStep % Math.max(1, activeSynthesis.stations.length)] ??
-    activeSynthesis.stations[0];
-  const activeCiteId = preferences.localAiEnabled ? activeStation?.citeId : undefined;
+  const handleContinuousArticleFinished = useCallback(() => {
+    if (!article || articles.length <= 1) {
+      showToast('Finished reading article.');
+      return;
+    }
+    const nextIdx = currentArticleIndex + 1;
+    if (nextIdx >= articles.length) {
+      showToast('Finished reading all articles in your library.');
+      return;
+    }
+    const nextArt = articles[nextIdx];
+    autoPlayNextArticleRef.current = true;
+    setReadAloudOpen(true);
+    setActiveZimId(nextArt.zimId);
+    setActiveArticleId(nextArt.id);
+    setPendingSelection(null);
+    showToast(`Continuous Read-Aloud: advancing to ${nextArt.title}`);
+  }, [article, articles, currentArticleIndex, setActiveArticleId, setActiveZimId, showToast]);
 
-  // Reset step & custom synthesis when switching articles
+  const tts = useReadAloudKaraoke({
+    articleId: article?.id ?? '',
+    blocks: article?.blocks ?? [],
+    kokoroVoice: ttsKokoroVoice,
+    rate: ttsRate,
+    volume: ttsVolume,
+    continuous: ttsContinuous,
+    onArticleFinished: handleContinuousArticleFinished,
+  });
+
+  // Seamless continuous read-aloud handoff when advancing to the next article
   useEffect(() => {
-    setCurrentStep(0);
-    setIsWalking(false);
-    setCustomSynthesis(null);
-  }, [article.id]);
+    if (!autoPlayNextArticleRef.current || !article?.id) return;
+    autoPlayNextArticleRef.current = false;
+    const timer = window.setTimeout(() => {
+      tts.startFromBlock(0, 0);
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [article?.id, tts.startFromBlock]);
 
-  // Handle jump-to-local-ai from Home
+  // Glide the glowing moving marker beam beneath the actively spoken word + auto-scroll
+  useLayoutEffect(() => {
+    const canvas = readingCanvasRef.current;
+    if (!canvas || (!tts.isPlaying && !tts.isPaused) || tts.activeBlockIndex < 0) {
+      setKaraokeBeam((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+
+    const activeWordEl = canvas.querySelector('[data-karaoke-active="true"]') as HTMLElement | null;
+    if (!activeWordEl) {
+      setKaraokeBeam((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+
+    const canvasRect = canvas.getBoundingClientRect();
+    const wordRect = activeWordEl.getBoundingClientRect();
+    setKaraokeBeam({
+      visible: true,
+      x: wordRect.left - canvasRect.left,
+      y: wordRect.bottom - canvasRect.top + 2,
+      w: Math.max(18, wordRect.width),
+    });
+
+    if (ttsAutoScroll && tts.isPlaying) {
+      const vh = window.innerHeight || 800;
+      if (wordRect.top < 110 || wordRect.bottom > vh - 110) {
+        activeWordEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }, [tts.isPlaying, tts.isPaused, tts.activeBlockIndex, tts.activeWordIndex, ttsAutoScroll, preferences.readerFontSizePx]);
+
+  // Match notes anchored to this article OR relocated via fingerprint after a DynDon resize
+  const articleNotes = useMemo(() => {
+    if (!article) return [];
+    const blockAnchors = new Set(article.blocks.map((b) => b.semanticAnchor));
+    const blockFps = new Set(article.blocks.map((b) => b.anchorFingerprint).filter(Boolean));
+    return notes.filter(
+      (n) =>
+        n.articleId === article.id ||
+        blockAnchors.has(n.semanticAnchor) ||
+        (n.anchorFingerprint && blockFps.has(n.anchorFingerprint))
+    );
+  }, [notes, article]);
+
+  const activeNote = useMemo(() => {
+    if (selectedNoteId) {
+      const found = articleNotes.find((n) => n.id === selectedNoteId);
+      if (found) return found;
+    }
+    return articleNotes[0] ?? null;
+  }, [articleNotes, selectedNoteId]);
+
+  const activeStations: CitationStation[] = useMemo(() => {
+    if (synthesisResult?.stations?.length) return synthesisResult.stations;
+    return article?.synthesis.stations ?? [];
+  }, [synthesisResult, article]);
+
+  // Dismiss floating/context menu on Escape or click outside
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPendingSelection(null);
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-selection-popover="true"]')) return;
+      setPendingSelection(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('mousedown', onPointerDown);
+    };
+  }, []);
+
+  // Deterministic passage scroll-into-view when jumping from NotesView
+  useEffect(() => {
+    if (!pendingScrollAnchor || !mainRef.current) return;
+    const escaped = pendingScrollAnchor.replace(/"/g, '\\"');
+    const el = mainRef.current.querySelector(
+      `[data-semantic-anchor="${escaped}"]`
+    ) as HTMLElement | null;
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setHighlightedAnchor(pendingScrollAnchor);
+      const timer = window.setTimeout(() => setHighlightedAnchor(null), 3200);
+      clearPendingScrollAnchor();
+      return () => window.clearTimeout(timer);
+    }
+    clearPendingScrollAnchor();
+  }, [pendingScrollAnchor, article?.id, clearPendingScrollAnchor]);
+
+  // Focus specific note card when jumping from NotesView
+  useEffect(() => {
+    if (!pendingFocusNoteId) return;
+    setSelectedNoteId(pendingFocusNoteId);
+    const el = noteEditorRefs.current[pendingFocusNoteId];
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.focus();
+    }
+    clearPendingFocusNoteId();
+  }, [pendingFocusNoteId, notes, article?.id, clearPendingFocusNoteId]);
+
   useEffect(() => {
     if (scrollToLocalAiFlag && localAiRef.current) {
       localAiRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -185,36 +537,47 @@ export const ReaderView: React.FC = () => {
     }
   }, [scrollToLocalAiFlag, clearScrollToLocalAiFlag]);
 
-  // Walk auto-stepper
-  useEffect(() => {
-    if (!isWalking || !preferences.localAiEnabled) return;
-    const len = activeSynthesis.stations.length || 1;
-    const timer = setInterval(() => {
-      setCurrentStep((prev) => (prev + 1) % len);
-    }, 2000);
-    return () => clearInterval(timer);
-  }, [isWalking, preferences.localAiEnabled, activeSynthesis.stations.length]);
-
-  // Update animated SVG Bezier Tether connecting active cite-span to active station
+  // Animated SVG Bezier Tether Arrow connecting the hand-drawn highlight to its anchored Margin Note
   const updateTether = useCallback(() => {
     const mainEl = mainRef.current;
-    if (!mainEl || !activeCiteId || !preferences.localAiEnabled) return;
+    if (!mainEl || !activeNote || !tetherBaseRef.current || !tetherBeamRef.current) {
+      if (tetherBaseRef.current) tetherBaseRef.current.setAttribute('d', '');
+      if (tetherBeamRef.current) tetherBeamRef.current.setAttribute('d', '');
+      return;
+    }
 
-    const citeEl = mainEl.querySelector(`[data-cite-id="${activeCiteId}"]`) as HTMLElement | null;
-    const stationEl = mainEl.querySelector(
-      `[data-station-index="${currentStep}"]`
+    const escapedNoteId = activeNote.id.replace(/"/g, '\\"');
+    const escapedAnchor = activeNote.semanticAnchor.replace(/"/g, '\\"');
+
+    const sourceEl =
+      (mainEl.querySelector(`[data-highlight-note-id="${escapedNoteId}"]`) as HTMLElement | null) ||
+      (mainEl.querySelector(`[data-semantic-anchor="${escapedAnchor}"]`) as HTMLElement | null);
+
+    const targetEl = mainEl.querySelector(
+      `[data-margin-note-id="${escapedNoteId}"]`
     ) as HTMLElement | null;
 
-    if (!citeEl || !stationEl || !tetherBaseRef.current || !tetherBeamRef.current) return;
+    if (!sourceEl || !targetEl) {
+      tetherBaseRef.current.setAttribute('d', '');
+      tetherBeamRef.current.setAttribute('d', '');
+      return;
+    }
 
     const mRect = mainEl.getBoundingClientRect();
-    const cRect = citeEl.getBoundingClientRect();
-    const sRect = stationEl.getBoundingClientRect();
+    const sRect = sourceEl.getBoundingClientRect();
+    const tRect = targetEl.getBoundingClientRect();
 
-    const x1 = Math.round(cRect.right - mRect.left + 6);
-    const y1 = Math.round(cRect.top + cRect.height / 2 - mRect.top);
-    const x2 = Math.round(sRect.left - mRect.left - 8);
-    const y2 = Math.round(sRect.top + sRect.height / 2 - mRect.top);
+    // Only draw horizontal tether on desktop two-column layout
+    if (tRect.left <= sRect.right - 20) {
+      tetherBaseRef.current.setAttribute('d', '');
+      tetherBeamRef.current.setAttribute('d', '');
+      return;
+    }
+
+    const x1 = Math.round(sRect.right - mRect.left + 6);
+    const y1 = Math.round(sRect.top + Math.min(sRect.height / 2, 24) - mRect.top);
+    const x2 = Math.round(tRect.left - mRect.left - 10);
+    const y2 = Math.round(tRect.top + Math.min(tRect.height / 2, 34) - mRect.top);
     const cx = Math.round((x1 + x2) / 2);
     const d = `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`;
 
@@ -228,143 +591,156 @@ export const ReaderView: React.FC = () => {
       dotEndRef.current.setAttribute('cx', String(x2));
       dotEndRef.current.setAttribute('cy', String(y2));
     }
-  }, [activeCiteId, currentStep, preferences.localAiEnabled]);
+  }, [activeNote]);
 
   useLayoutEffect(() => {
     const raf = requestAnimationFrame(updateTether);
     window.addEventListener('resize', updateTether);
+    window.addEventListener('scroll', updateTether, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', updateTether);
+      window.removeEventListener('scroll', updateTether);
     };
-  }, [updateTether, notes, preferences.readerFontSizePx, preferences.diagramZoomPercent]);
+  }, [updateTether, articleNotes, preferences.readerFontSizePx, article?.id]);
 
-  // Focus newly created note
-  useEffect(() => {
-    if (!focusedNoteId) return;
-    const el = noteEditorRefs.current[focusedNoteId];
-    if (el) {
-      el.focus();
-      setFocusedNoteId(null);
+  if (!article) {
+    return (
+      <div className="px-gutter-lg py-section max-w-[1200px] mx-auto text-center flex flex-col items-center gap-gutter-md">
+        <h1 className="font-headline text-headline-md text-on-surface">No offline books open yet</h1>
+        <p className="text-body-md text-on-surface-variant">
+          Download a book from the catalog or open a .zim file from your device to start reading.
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate('R02')}
+          className="min-h-[44px] px-gutter-xl rounded bg-primary-container text-on-primary-container font-label text-label-lg font-semibold"
+        >
+          Get ZIM Content
+        </button>
+      </div>
+    );
+  }
+
+  // Capture text selection cleanly on mouseup WITHOUT clearing or stealing focus!
+  const handleBlockMouseUp = (block: ArticleBlock) => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+      return;
     }
-  }, [focusedNoteId, notes]);
+    const text = sel.toString().trim();
+    if (text.length < 2) return;
 
-  const articleNotes = useMemo(
-    () => notes.filter((n) => n.articleId === article.id),
-    [notes, article.id]
-  );
+    const range = sel.getRangeAt(0);
+    const rect = range.getBoundingClientRect();
+    const x = Math.max(180, Math.min(window.innerWidth - 180, rect.left + rect.width / 2));
+    const y = Math.max(76, rect.top - 12);
 
-  const handleExecCommand = (cmd: string) => {
-    document.execCommand(cmd, false, cmd === 'hiliteColor' ? '#1E2438' : undefined);
+    setPendingSelection({
+      text,
+      block,
+      x,
+      y,
+      mode: 'floating',
+    });
   };
 
-  const handleCanvasBlockClick = (block: ArticleBlock) => {
+  // Native-feeling right-click context menu on selected text or any passage
+  const handleBlockContextMenu = (e: React.MouseEvent, block: ArticleBlock) => {
+    e.preventDefault();
+    const sel = window.getSelection();
+    const selectedText = sel && !sel.isCollapsed ? sel.toString().trim() : '';
+    const fallbackText =
+      selectedText.length >= 2
+        ? selectedText
+        : block.content.slice(0, 64).trim();
+
+    const x = Math.max(16, Math.min(window.innerWidth - 250, e.clientX));
+    const y = Math.max(64, Math.min(window.innerHeight - 280, e.clientY));
+
+    setPendingSelection({
+      text: fallbackText,
+      block,
+      x,
+      y,
+      mode: 'context',
+    });
+  };
+
+  const createAnchoredItem = (
+    block: ArticleBlock,
+    kind: NoteCaptureKind,
+    quoteText?: string,
+    color: HighlightColorId = activeMarkerColor,
+    highlightOnly = false
+  ) => {
     const noteId = addOrFocusNote({
       articleId: article.id,
       semanticAnchor: block.semanticAnchor,
       semanticLabel: block.semanticLabel,
-      kind: activeTool,
+      anchorFingerprint: block.anchorFingerprint,
+      quoteText: quoteText?.trim() || undefined,
+      highlightColor: color,
+      kind,
+      badges: highlightOnly ? ['Highlight'] : undefined,
+      htmlContent: highlightOnly
+        ? quoteText
+          ? `Highlighted: "${quoteText}"`
+          : 'Highlighted passage'
+        : undefined,
     });
-    setFocusedNoteId(noteId);
+
+    setPendingSelection(null);
+    window.getSelection()?.removeAllRanges();
+
+    if (noteId) {
+      setSelectedNoteId(noteId);
+      if (!highlightOnly && kind === 'type') {
+        requestAnimationFrame(() => {
+          const el = noteEditorRefs.current[noteId];
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.focus();
+          }
+        });
+      } else {
+        showToast(
+          highlightOnly
+            ? 'Passage highlighted with marker pen'
+            : kind === 'voice'
+            ? 'Voice memo anchored — tap Record in the margin'
+            : kind === 'draw'
+            ? 'Sketch pad anchored to highlighted passage'
+            : 'Photo slot anchored to highlighted passage'
+        );
+      }
+    }
   };
 
-  const handleWriteAiNoteToPassage = () => {
-    const targetCite = activeStation?.citeId ?? 'cite-1';
-    const targetBlock =
-      article.blocks.find((b) => b.citations?.some((c) => c.citeId === targetCite)) ??
-      article.blocks[0];
-    if (!targetBlock) return;
-    const noteId = addOrFocusNote({
-      articleId: article.id,
-      semanticAnchor: targetBlock.semanticAnchor,
-      semanticLabel: targetBlock.semanticLabel,
-      kind: 'type',
-      isAiGenerated: true,
-      badges: ['Cited'],
-      htmlContent: activeStation?.aiNoteText ?? 'Synthesized offline citation note.',
-    });
-    setFocusedNoteId(noteId);
-    showToast(`Anchored AI note to "${targetBlock.semanticLabel}"`);
+  const handlePhotoUpload = (noteId: string, file: File) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        updateNoteContent(noteId, { photoDataUrl: reader.result });
+        showToast('Attached photo to your note');
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
-  const handleLocalQuerySubmit = (e: React.FormEvent) => {
+  const handleSynthesisSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const q = localQuery.trim();
-    if (!q) {
-      setCustomSynthesis(null);
-      return;
-    }
-
-    const keywords = q
-      .toLowerCase()
-      .split(/\s+/)
-      .filter((w) => w.length > 2);
-
-    // Find best matching blocks in current article first, then fallback to stations
-    const matchedStations = article.synthesis.stations.filter((st) =>
-      keywords.some(
-        (kw) =>
-          st.title.toLowerCase().includes(kw) ||
-          st.aiNoteText.toLowerCase().includes(kw) ||
-          st.sourceRef.toLowerCase().includes(kw)
-      )
-    );
-
-    const usedStations = matchedStations.length > 0 ? matchedStations : article.synthesis.stations;
-    const crossArticles = articles.filter(
-      (a) =>
-        a.id !== article.id &&
-        keywords.some(
-          (kw) =>
-            a.title.toLowerCase().includes(kw) ||
-            a.blocks.some((b) => b.content.toLowerCase().includes(kw))
-        )
-    );
-
-    const extraRef =
-      crossArticles.length > 0
-        ? ` Cross-referenced with ${crossArticles[0].zimId} ("${crossArticles[0].title}").`
-        : '';
-
-    setCustomSynthesis({
-      prompt: q,
-      latencyLabel: '1.1s · 16.4 tok/s',
-      answer: `${usedStations.map((s, idx) => `${s.aiNoteText} [${idx + 1}]`).join(' ')}${extraRef}`,
-      stations: usedStations.map((s, idx) => ({ ...s, stepIndex: idx })),
+    const q = queryInput.trim();
+    if (!chatbotEnabled || !q) return;
+    setIsSynthesizing(true);
+    const result = await runSynthesis({
+      question: q,
+      currentArticleId: article.id,
     });
+    setIsSynthesizing(false);
+    setSynthesisResult(result);
     setCurrentStep(0);
-    setLocalQuery('');
-  };
-
-  const renderBlockContent = (block: ArticleBlock) => {
-    if (!block.citations || block.citations.length === 0) {
-      return block.content;
-    }
-
-    // Replace {{cite-x}} placeholders with interactive <mark> spans
-    const parts = block.content.split(/(\{\{cite-\d+\}\})/g);
-    return parts.map((part, idx) => {
-      const match = part.match(/^\{\{(cite-\d+)\}\}$/);
-      if (!match) return <React.Fragment key={idx}>{part}</React.Fragment>;
-      const citeId = match[1];
-      const span = block.citations!.find((c) => c.citeId === citeId);
-      if (!span) return null;
-      const isCitedActive = activeCiteId === citeId;
-      return (
-        <mark
-          key={citeId}
-          data-cite-id={citeId}
-          onClick={(e) => {
-            e.stopPropagation();
-            const foundIdx = activeSynthesis.stations.findIndex((s) => s.citeId === citeId);
-            if (foundIdx >= 0) setCurrentStep(foundIdx);
-          }}
-          className={`cite-span cursor-pointer ${isCitedActive ? 'cite-active' : ''}`}
-        >
-          {span.text}
-        </mark>
-      );
-    });
+    if (result.ok) setQueryInput('');
   };
 
   const goPrevArticle = () => {
@@ -372,6 +748,7 @@ export const ReaderView: React.FC = () => {
     const prevArt = articles[prevIdx];
     setActiveZimId(prevArt.zimId);
     setActiveArticleId(prevArt.id);
+    setPendingSelection(null);
   };
 
   const goNextArticle = () => {
@@ -379,25 +756,7 @@ export const ReaderView: React.FC = () => {
     const nextArt = articles[nextIdx];
     setActiveZimId(nextArt.zimId);
     setActiveArticleId(nextArt.id);
-  };
-
-  const colorClasses = (token: 'primary' | 'secondary' | 'tertiary') => {
-    if (token === 'secondary') {
-      return {
-        dot: 'bg-secondary text-surface-container-lowest',
-        text: 'text-secondary',
-      };
-    }
-    if (token === 'tertiary') {
-      return {
-        dot: 'bg-tertiary text-surface-container-lowest',
-        text: 'text-tertiary',
-      };
-    }
-    return {
-      dot: 'bg-primary-container text-on-primary-container',
-      text: 'text-primary',
-    };
+    setPendingSelection(null);
   };
 
   return (
@@ -406,8 +765,8 @@ export const ReaderView: React.FC = () => {
       id="reader-main"
       className="relative px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1200px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start"
     >
-      {/* Animated SVG Tether Connecting Cited Passage to Sidebar Subway Step */}
-      {preferences.localAiEnabled && activeCiteId && (
+      {/* Animated SVG Bezier Tether Arrow from Highlighted Passage -> Active Note Card */}
+      {activeNote && (
         <svg
           id="citation-tether-svg"
           className="hidden lg:block pointer-events-none absolute inset-0 w-full h-full z-10 overflow-visible"
@@ -415,32 +774,307 @@ export const ReaderView: React.FC = () => {
         >
           <defs>
             <filter id="tether-glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="2.5" result="blur" />
+              <feGaussianBlur stdDeviation="2.2" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
+            <marker
+              id="tether-arrowhead"
+              markerWidth="10"
+              markerHeight="8"
+              refX="8"
+              refY="4"
+              orient="auto"
+            >
+              <polygon points="0 0, 10 4, 0 8" fill="var(--color-primary)" />
+            </marker>
           </defs>
           <path
             ref={tetherBaseRef}
-            d="M 520 430 C 610 430, 640 385, 725 385"
+            d=""
             fill="none"
-            stroke="rgba(86, 240, 228, 0.22)"
-            strokeWidth="2"
+            stroke="var(--color-primary)"
+            strokeOpacity="0.22"
+            strokeWidth="2.5"
           />
           <path
             ref={tetherBeamRef}
-            d="M 520 430 C 610 430, 640 385, 725 385"
+            d=""
             fill="none"
-            stroke="#56F0E4"
-            strokeWidth="2"
+            stroke="var(--color-primary)"
+            strokeWidth="2.2"
+            markerEnd="url(#tether-arrowhead)"
             className="tether-beam"
             filter="url(#tether-glow)"
           />
-          <circle ref={dotStartRef} cx="520" cy="430" r="4" fill="#56F0E4" filter="url(#tether-glow)" />
-          <circle ref={dotEndRef} cx="725" cy="385" r="4" fill="#56F0E4" filter="url(#tether-glow)" />
+          <circle
+            ref={dotStartRef}
+            cx="0"
+            cy="0"
+            r="4.5"
+            fill="var(--color-primary)"
+            filter="url(#tether-glow)"
+          />
+          <circle ref={dotEndRef} cx="0" cy="0" r="0" fill="var(--color-primary)" />
         </svg>
+      )}
+
+      {/* Floating Selection Highlighter Bar (appears above selected text without clearing selection) */}
+      {pendingSelection && pendingSelection.mode === 'floating' && (
+        <div
+          data-selection-popover="true"
+          style={{
+            position: 'fixed',
+            left: `${pendingSelection.x}px`,
+            top: `${pendingSelection.y}px`,
+            transform: 'translate(-50%, -100%)',
+          }}
+          className="z-50 bg-surface-container-high border border-primary rounded-lg shadow-xl px-2 py-1.5 flex flex-wrap items-center gap-1.5"
+        >
+          <div className="flex items-center gap-1 pr-1.5 border-r border-outline-variant">
+            {HIGHLIGHT_COLORS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                title={c.label}
+                aria-label={c.label}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  setActiveMarkerColor(c.id);
+                }}
+                className={`w-5 h-5 rounded-full border-2 transition-transform ${
+                  activeMarkerColor === c.id ? 'border-white scale-110' : 'border-transparent opacity-80'
+                }`}
+                style={{ backgroundColor: c.swatch }}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              createAnchoredItem(
+                pendingSelection.block,
+                'type',
+                pendingSelection.text,
+                activeMarkerColor,
+                true
+              );
+            }}
+            className="inline-flex items-center gap-1 min-h-[32px] px-2.5 rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-sm font-semibold"
+          >
+            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+              ink_highlighter
+            </span>
+            <span>Highlight</span>
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              createAnchoredItem(
+                pendingSelection.block,
+                'type',
+                pendingSelection.text,
+                activeMarkerColor
+              );
+            }}
+            className="inline-flex items-center gap-1 min-h-[32px] px-2.5 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary font-label text-label-sm"
+          >
+            <span className="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">
+              edit_note
+            </span>
+            <span>Note</span>
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              createAnchoredItem(
+                pendingSelection.block,
+                'voice',
+                pendingSelection.text,
+                activeMarkerColor
+              );
+            }}
+            className="inline-flex items-center gap-1 min-h-[32px] px-2.5 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary font-label text-label-sm"
+          >
+            <span className="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">
+              mic
+            </span>
+            <span>Voice</span>
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              createAnchoredItem(
+                pendingSelection.block,
+                'draw',
+                pendingSelection.text,
+                activeMarkerColor
+              );
+            }}
+            className="inline-flex items-center gap-1 min-h-[32px] px-2.5 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary font-label text-label-sm"
+          >
+            <span className="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">
+              draw
+            </span>
+            <span>Sketch</span>
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              createAnchoredItem(
+                pendingSelection.block,
+                'snap',
+                pendingSelection.text,
+                activeMarkerColor
+              );
+            }}
+            className="inline-flex items-center gap-1 min-h-[32px] px-2.5 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary font-label text-label-sm"
+          >
+            <span className="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">
+              photo_camera
+            </span>
+            <span>Photo</span>
+          </button>
+        </div>
+      )}
+
+      {/* Right-Click Context Menu for Selected Text / Passage */}
+      {pendingSelection && pendingSelection.mode === 'context' && (
+        <div
+          data-selection-popover="true"
+          role="menu"
+          style={{
+            position: 'fixed',
+            left: `${pendingSelection.x}px`,
+            top: `${pendingSelection.y}px`,
+          }}
+          className="z-50 w-[236px] bg-surface-container-high border border-primary rounded-lg shadow-2xl p-1.5 flex flex-col gap-0.5"
+        >
+          <div className="px-2.5 py-1.5 border-b border-outline-variant flex items-center justify-between gap-2">
+            <span className="font-label text-label-sm text-primary uppercase font-semibold">
+              Anchor to selection
+            </span>
+            <div className="flex items-center gap-1">
+              {HIGHLIGHT_COLORS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  title={c.label}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setActiveMarkerColor(c.id);
+                  }}
+                  className={`w-4 h-4 rounded-full border ${
+                    activeMarkerColor === c.id ? 'border-white scale-110' : 'border-transparent'
+                  }`}
+                  style={{ backgroundColor: c.swatch }}
+                />
+              ))}
+            </div>
+          </div>
+
+          {(
+            [
+              {
+                icon: 'ink_highlighter',
+                label: 'Highlight with marker pen',
+                action: () =>
+                  createAnchoredItem(
+                    pendingSelection.block,
+                    'type',
+                    pendingSelection.text,
+                    activeMarkerColor,
+                    true
+                  ),
+              },
+              {
+                icon: 'edit_note',
+                label: 'Add note to selection',
+                action: () =>
+                  createAnchoredItem(
+                    pendingSelection.block,
+                    'type',
+                    pendingSelection.text,
+                    activeMarkerColor
+                  ),
+              },
+              {
+                icon: 'mic',
+                label: 'Record voice memo here',
+                action: () =>
+                  createAnchoredItem(
+                    pendingSelection.block,
+                    'voice',
+                    pendingSelection.text,
+                    activeMarkerColor
+                  ),
+              },
+              {
+                icon: 'draw',
+                label: 'Attach hand sketch',
+                action: () =>
+                  createAnchoredItem(
+                    pendingSelection.block,
+                    'draw',
+                    pendingSelection.text,
+                    activeMarkerColor
+                  ),
+              },
+              {
+                icon: 'photo_camera',
+                label: 'Attach photo',
+                action: () =>
+                  createAnchoredItem(
+                    pendingSelection.block,
+                    'snap',
+                    pendingSelection.text,
+                    activeMarkerColor
+                  ),
+              },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              role="menuitem"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                item.action();
+              }}
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left text-body-sm text-on-surface hover:bg-secondary-container transition-colors"
+            >
+              <span className="material-symbols-outlined text-[17px] text-primary" aria-hidden="true">
+                {item.icon}
+              </span>
+              <span>{item.label}</span>
+            </button>
+          ))}
+
+          <div className="border-t border-outline-variant my-0.5" />
+          <button
+            type="button"
+            role="menuitem"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              navigator.clipboard?.writeText(pendingSelection.text).catch(() => {});
+              setPendingSelection(null);
+              showToast('Copied selected text');
+            }}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left text-body-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
+          >
+            <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+              content_copy
+            </span>
+            <span>Copy text</span>
+          </button>
+        </div>
       )}
 
       {/* Article Reading Surface (7 cols) */}
@@ -448,11 +1082,11 @@ export const ReaderView: React.FC = () => {
         {/* Article Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
           <div className="flex items-center gap-gutter-sm flex-wrap">
-            <span className="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm">
-              {currentArchive?.filename ?? article.zimId}
+            <span className="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm break-words">
+              {currentArchive?.title ?? 'Offline Book'}
             </span>
             <select
-              aria-label="Select article in offline archive"
+              aria-label="Choose article"
               value={article.id}
               onChange={(e) => {
                 const chosen = articles.find((a) => a.id === e.target.value);
@@ -461,7 +1095,7 @@ export const ReaderView: React.FC = () => {
                   setActiveArticleId(chosen.id);
                 }
               }}
-              className="hidden sm:inline-block min-h-[36px] px-gutter-sm rounded bg-surface-container text-on-surface-variant border border-outline-variant text-body-sm focus:border-primary focus:outline-none max-w-[230px]"
+              className="min-h-[36px] px-gutter-sm rounded bg-surface-container text-on-surface border border-outline-variant text-body-sm focus:border-primary focus:outline-none max-w-[260px]"
             >
               {articles.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -471,7 +1105,35 @@ export const ReaderView: React.FC = () => {
             </select>
           </div>
 
-          <div className="flex items-center gap-gutter-xs">
+          <div className="flex items-center gap-gutter-xs flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                if (!readAloudOpen) {
+                  setReadAloudOpen(true);
+                  if (!tts.isPlaying && !tts.isPaused) {
+                    tts.startFromBlock(0, 0);
+                  }
+                } else if (tts.isPlaying || tts.isPaused) {
+                  tts.togglePlayPause();
+                } else {
+                  setReadAloudOpen(false);
+                }
+              }}
+              aria-pressed={tts.isPlaying}
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[36px] px-gutter-md rounded border font-label text-label-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                tts.isPlaying
+                  ? 'bg-primary-container text-on-primary-container border-primary'
+                  : readAloudOpen
+                  ? 'bg-secondary-container text-primary border-primary'
+                  : 'bg-surface-container text-on-surface border-outline-variant hover:border-primary'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                {tts.isPlaying ? 'graphic_eq' : 'volume_up'}
+              </span>
+              <span>{tts.isPlaying ? 'Pause Audio' : 'Read Aloud'}</span>
+            </button>
             <button
               type="button"
               onClick={() =>
@@ -488,7 +1150,7 @@ export const ReaderView: React.FC = () => {
               type="button"
               onClick={() =>
                 updatePreferences({
-                  readerFontSizePx: Math.min(22, preferences.readerFontSizePx + 1),
+                  readerFontSizePx: Math.min(24, preferences.readerFontSizePx + 1),
                 })
               }
               aria-label="Increase text size"
@@ -519,270 +1181,415 @@ export const ReaderView: React.FC = () => {
           </div>
         </div>
 
-        {/* Notes Formatting Toolbar (Desktop & Tablet) */}
-        <section
-          aria-label="Notes Formatting"
-          className="hidden sm:flex bg-surface-container border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex-col gap-gutter-sm"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-            <div className="flex items-center gap-gutter-sm">
-              <span className="font-label text-label-sm text-on-surface uppercase">Notes Formatting</span>
-              <span className="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-0.5 rounded-sm">
-                Click canvas to add · reflow-safe
-              </span>
-            </div>
-            <span className="font-mono text-mono-sm text-outline">Anchored to meaning</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-gutter-xs">
-            <div
-              className="flex items-center gap-1 pr-gutter-sm border-r border-outline-variant"
-              role="group"
-              aria-label="Text formatting"
-            >
-              {[
-                { cmd: 'bold', icon: 'format_bold', label: 'Bold' },
-                { cmd: 'italic', icon: 'format_italic', label: 'Italic' },
-                { cmd: 'underline', icon: 'format_underlined', label: 'Underline' },
-                { cmd: 'insertUnorderedList', icon: 'format_list_bulleted', label: 'Bulleted list' },
-                { cmd: 'insertOrderedList', icon: 'format_list_numbered', label: 'Numbered list' },
-                { cmd: 'hiliteColor', icon: 'ink_highlighter', label: 'Highlight text' },
-              ].map((item) => (
+        {/* Built-in Kokoro-82M Neural Read-Aloud & Continuous Karaoke Control Bar */}
+        {readAloudOpen && (
+          <div className="bg-surface-container border border-primary/50 rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div className="flex items-center gap-1.5">
                 <button
-                  key={item.cmd}
                   type="button"
-                  title={item.label}
-                  aria-label={item.label}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    handleExecCommand(item.cmd);
-                  }}
-                  className="inline-flex items-center justify-center w-[32px] h-[32px] rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface"
+                  onClick={tts.prevBlock}
+                  aria-label="Previous passage"
+                  title="Previous passage"
+                  className="inline-flex items-center justify-center w-[34px] h-[34px] rounded bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-primary"
                 >
-                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                    {item.icon}
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    skip_previous
                   </span>
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={tts.togglePlayPause}
+                  aria-label={tts.isPlaying ? 'Pause reading' : 'Play reading'}
+                  className="inline-flex items-center justify-center gap-1 min-h-[34px] px-gutter-md rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-sm font-semibold"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    {tts.isSynthesizing
+                      ? 'hourglass_top'
+                      : tts.isPlaying
+                      ? 'pause'
+                      : 'play_arrow'}
+                  </span>
+                  <span>
+                    {tts.isSynthesizing
+                      ? tts.kokoroStatus.state === 'loading'
+                        ? `Loading ${tts.kokoroStatus.progress}%`
+                        : 'Synthesizing…'
+                      : tts.isPlaying
+                      ? 'Pause'
+                      : tts.isPaused
+                      ? 'Resume'
+                      : 'Play'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={tts.nextBlock}
+                  aria-label="Next passage"
+                  title="Next passage"
+                  className="inline-flex items-center justify-center w-[34px] h-[34px] rounded bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-primary"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    skip_next
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    tts.stop();
+                    setReadAloudOpen(false);
+                  }}
+                  aria-label="Stop and close Read Aloud"
+                  title="Stop"
+                  className="inline-flex items-center justify-center w-[34px] h-[34px] rounded bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-tertiary"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    stop
+                  </span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-gutter-xs">
+                {/* Kokoro-82M Neural Voice Picker */}
+                <select
+                  aria-label="Choose Kokoro neural voice"
+                  value={ttsKokoroVoice}
+                  onChange={(e) => {
+                    updatePreferences({ ttsKokoroVoice: e.target.value, ttsEngine: 'kokoro' });
+                    if (tts.isPlaying && tts.activeBlockIndex >= 0) {
+                      window.setTimeout(
+                        () => tts.startFromBlock(tts.activeBlockIndex, Math.max(0, tts.activeWordIndex)),
+                        20
+                      );
+                    }
+                  }}
+                  className="min-h-[34px] px-2 rounded bg-surface-container-lowest border border-outline-variant text-[12px] text-on-surface max-w-[195px]"
+                >
+                  {KOKORO_VOICES.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      Kokoro · {v.label} ({v.accent} {v.gender})
+                    </option>
+                  ))}
+                </select>
+
+                {/* Speed Selector */}
+                <select
+                  aria-label="Reading speed"
+                  value={String(ttsRate)}
+                  onChange={(e) => {
+                    const nextRate = Number(e.target.value);
+                    updatePreferences({ ttsRate: nextRate });
+                    if (tts.isPlaying && tts.activeBlockIndex >= 0) {
+                      window.setTimeout(
+                        () => tts.startFromBlock(tts.activeBlockIndex, Math.max(0, tts.activeWordIndex)),
+                        20
+                      );
+                    }
+                  }}
+                  className="min-h-[34px] px-2 rounded bg-surface-container-lowest border border-outline-variant font-mono text-[12px] text-on-surface"
+                >
+                  {[0.75, 1.0, 1.25, 1.5, 1.75, 2.0].map((spd) => (
+                    <option key={spd} value={String(spd)}>
+                      {spd}× speed
+                    </option>
+                  ))}
+                </select>
+
+                {/* Live Volume Slider */}
+                <label className="inline-flex items-center gap-1.5 min-h-[34px] px-2 rounded bg-surface-container-lowest border border-outline-variant">
+                  <span
+                    className="material-symbols-outlined text-[15px] text-primary"
+                    aria-hidden="true"
+                  >
+                    {ttsVolume === 0 ? 'volume_off' : ttsVolume < 0.5 ? 'volume_down' : 'volume_up'}
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    aria-label="Read aloud volume"
+                    value={Math.round(ttsVolume * 100)}
+                    onChange={(e) =>
+                      updatePreferences({ ttsVolume: Number(e.target.value) / 100 })
+                    }
+                    className="w-16 h-1.5 accent-primary cursor-pointer"
+                  />
+                </label>
+
+                {/* Continuous Play Toggle (auto-advance through paragraphs & into next article) */}
+                <button
+                  type="button"
+                  onClick={() => updatePreferences({ ttsContinuous: !ttsContinuous })}
+                  aria-pressed={ttsContinuous}
+                  title="Automatically read continuously across paragraphs and advance into the next article"
+                  className={`inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded border font-label text-label-sm whitespace-nowrap ${
+                    ttsContinuous
+                      ? 'bg-secondary-container text-primary border-primary'
+                      : 'bg-surface-container-low text-on-surface-variant border-outline-variant'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    playlist_play
+                  </span>
+                  <span>Continuous</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => updatePreferences({ ttsKaraokeGlow: !ttsKaraokeGlow })}
+                  aria-pressed={ttsKaraokeGlow}
+                  title="Toggle glowing karaoke word marker"
+                  className={`inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded border font-label text-label-sm whitespace-nowrap ${
+                    ttsKaraokeGlow
+                      ? 'bg-secondary-container text-primary border-primary'
+                      : 'bg-surface-container-low text-on-surface-variant border-outline-variant'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    flare
+                  </span>
+                  <span>Karaoke</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => updatePreferences({ ttsAutoScroll: !ttsAutoScroll })}
+                  aria-pressed={ttsAutoScroll}
+                  title="Keep spoken text scrolled into view"
+                  className={`inline-flex items-center gap-1 min-h-[34px] px-2 rounded border font-label text-label-sm whitespace-nowrap ${
+                    ttsAutoScroll
+                      ? 'bg-secondary-container text-primary border-primary'
+                      : 'bg-surface-container-low text-on-surface-variant border-outline-variant'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    vertical_align_center
+                  </span>
+                  <span>Follow</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigate('S01')}
+                  title="Open full Voice & Audio settings in Preferences"
+                  className="inline-flex items-center justify-center w-[34px] h-[34px] rounded bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary"
+                  aria-label="Open Voice & Audio settings"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    tune
+                  </span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Insert note media">
-              {(
-                [
-                  ['type', 'edit', 'Type'],
-                  ['draw', 'draw', 'Draw'],
-                  ['voice', 'mic', 'Voice'],
-                  ['video', 'videocam', 'Video'],
-                  ['snap', 'photo_camera', 'Snap'],
-                  ['image', 'image', 'Insert pic'],
-                ] as Array<[NoteCaptureKind, string, string]>
-              ).map(([kind, icon, label]) => {
-                const active = activeTool === kind;
-                return (
-                  <button
-                    key={kind}
-                    type="button"
-                    onClick={() => setActiveTool(kind)}
-                    className={`inline-flex items-center gap-1 h-[32px] px-gutter-sm rounded border text-label-sm transition-colors ${
-                      active
-                        ? 'bg-secondary-container text-on-surface border-outline-variant'
-                        : 'bg-surface-container-low text-on-surface-variant border-outline-variant hover:bg-surface-container-high hover:text-on-surface'
-                    }`}
-                  >
-                    <span
-                      className={`material-symbols-outlined text-[15px] ${active ? 'text-primary' : ''}`}
-                      aria-hidden="true"
-                    >
-                      {icon}
-                    </span>
-                    <span className="whitespace-nowrap">{label}</span>
-                  </button>
-                );
-              })}
+            {/* Kokoro-82M first-run offline model download progress bar */}
+            {tts.kokoroStatus.state === 'loading' && (
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center justify-between text-[12px] font-mono text-primary">
+                  <span>{tts.kokoroStatus.detail}</span>
+                  <span className="tabular-nums">{tts.kokoroStatus.progress}%</span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-surface-container-lowest overflow-hidden">
+                  <div
+                    className="h-full bg-primary transition-all duration-200"
+                    style={{ width: `${Math.max(4, tts.kokoroStatus.progress)}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {tts.audioError && (
+              <div className="flex items-center justify-between gap-2 text-[12px] text-tertiary bg-surface-container-lowest border border-tertiary/40 rounded px-2.5 py-1.5">
+                <span>{tts.audioError}</span>
+                <button
+                  type="button"
+                  onClick={() => tts.startFromBlock(Math.max(0, tts.activeBlockIndex), 0)}
+                  className="font-label text-label-sm text-primary hover:underline shrink-0"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-on-surface-variant">
+              <span>
+                Kokoro-82M Neural Voice
+                {tts.kokoroStatus.device ? ` (${tts.kokoroStatus.device.toUpperCase()})` : ''} ·{' '}
+                {ttsContinuous ? 'Continuous across articles' : 'Single article'} · Click any word to jump
+              </span>
+              <span className="font-mono tabular-nums text-primary">
+                {tts.activeBlockIndex >= 0
+                  ? `Passage ${tts.activeBlockIndex + 1}/${article.blocks.length} · Word ${Math.max(
+                      1,
+                      tts.activeWordIndex + 1
+                    )}/${Math.max(1, tts.totalWordsInBlock)}`
+                  : 'Ready to read'}
+              </span>
             </div>
           </div>
-        </section>
+        )}
 
-        {/* Long-Form Editorial Content (Click Anywhere to Add Meaning-Anchored Notes) */}
+        {/* Simple, Intuitive Highlighter & Note Instruction Bar */}
+        <div className="bg-surface-container border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div className="flex items-center gap-gutter-sm text-body-sm text-on-surface-variant">
+            <span className="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">
+              ink_highlighter
+            </span>
+            <span>
+              <strong className="text-on-surface">Select any text</strong> or{' '}
+              <strong className="text-on-surface">right-click</strong> to highlight and attach a
+              note, voice memo, or sketch.
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="font-label text-label-sm text-outline">Marker:</span>
+            {HIGHLIGHT_COLORS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                title={c.label}
+                aria-label={c.label}
+                onClick={() => setActiveMarkerColor(c.id)}
+                className={`w-4 h-4 rounded-full border-2 transition-transform ${
+                  activeMarkerColor === c.id ? 'border-on-surface scale-110' : 'border-transparent opacity-75'
+                }`}
+                style={{ backgroundColor: c.swatch }}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Long-Form Editorial Content */}
         <div
+          ref={readingCanvasRef}
           id="reading-canvas"
-          className={`${
-            preferences.localAiEnabled ? 'citation-focus-active' : ''
-          } flex flex-col gap-gutter-lg max-w-prose`}
+          className="relative flex flex-col gap-gutter-lg max-w-prose select-text"
           style={{ fontSize: `${preferences.readerFontSizePx}px` }}
         >
+          {/* Gliding Karaoke Luminous Moving Marker Beam */}
+          {karaokeBeam.visible && ttsKaraokeGlow && (
+            <div
+              aria-hidden="true"
+              className="karaoke-moving-beam"
+              style={{
+                width: `${karaokeBeam.w}px`,
+                transform: `translate3d(${karaokeBeam.x}px, ${karaokeBeam.y}px, 0)`,
+                opacity: tts.isPlaying ? 1 : 0.45,
+              }}
+            />
+          )}
+
           <div className="flex flex-col gap-gutter-sm">
-            <span className="font-label text-label-sm text-outline uppercase">{article.kicker}</span>
+            <span className="font-label text-label-sm text-outline uppercase">
+              {article.domain} · {article.topic}
+            </span>
             <h1 className="font-editorial text-headline-lg-mobile lg:text-editorial-lg text-on-surface text-balance">
               {article.title}
             </h1>
           </div>
 
-          {article.blocks.map((block) => {
-            const isCitedBlock = Boolean(
-              activeCiteId && block.citations?.some((c) => c.citeId === activeCiteId)
-            );
+          {article.blocks.map((block, blockIdx) => {
+            const isJumpedTarget = highlightedAnchor === block.semanticAnchor;
+            const isKaraokeBlock =
+              (tts.isPlaying || tts.isPaused) && tts.activeBlockIndex === blockIdx;
             const attachedNotes = articleNotes.filter(
-              (n) => n.semanticAnchor === block.semanticAnchor
+              (n) =>
+                n.semanticAnchor === block.semanticAnchor ||
+                (n.anchorFingerprint && n.anchorFingerprint === block.anchorFingerprint)
+            );
+            const hasActiveNote = Boolean(
+              activeNote && attachedNotes.some((n) => n.id === activeNote.id)
             );
 
+            const renderBlockBody = () =>
+              isKaraokeBlock
+                ? renderKaraokeContent(
+                    block.content,
+                    tts.activeWordIndex,
+                    ttsKaraokeGlow,
+                    (wIdx) => {
+                      setReadAloudOpen(true);
+                      tts.startFromBlock(blockIdx, wIdx);
+                    }
+                  )
+                : renderHighlightedContent(
+                    block.content,
+                    attachedNotes,
+                    activeNote?.id ?? null,
+                    (id) => setSelectedNoteId(id)
+                  );
+
             return (
-              <React.Fragment key={block.id}>
+              <div key={block.id} className="group relative">
+                {/* Quiet hover button to start Read-Aloud right from this passage */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReadAloudOpen(true);
+                    tts.startFromBlock(blockIdx, 0);
+                  }}
+                  title="Read aloud from here"
+                  aria-label={`Read aloud from ${block.semanticLabel}`}
+                  className={`absolute -right-2 top-1 z-10 inline-flex items-center justify-center w-7 h-7 rounded bg-surface-container border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-opacity ${
+                    isKaraokeBlock ? 'opacity-100 text-primary border-primary' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    {isKaraokeBlock && tts.isPlaying ? 'graphic_eq' : 'volume_up'}
+                  </span>
+                </button>
+
                 {block.type === 'heading' ? (
-                  <h2 className="font-headline text-headline-sm text-on-surface pt-gutter-sm">
-                    {block.content}
+                  <h2
+                    data-semantic-anchor={block.semanticAnchor}
+                    className={`font-headline text-headline-sm text-on-surface pt-gutter-sm rounded px-gutter-sm -mx-gutter-sm ${
+                      isKaraokeBlock ? 'karaoke-block-active py-1' : ''
+                    }`}
+                  >
+                    {renderBlockBody()}
                   </h2>
                 ) : block.type === 'caution' ? (
                   <div
-                    onClick={() => handleCanvasBlockClick(block)}
+                    data-semantic-anchor={block.semanticAnchor}
+                    onMouseUp={() => handleBlockMouseUp(block)}
+                    onContextMenu={(e) => handleBlockContextMenu(e, block)}
                     className={`canvas-block ${
-                      isCitedBlock ? 'is-cited-block' : ''
-                    } bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-xs cursor-text hover:border-primary transition-colors duration-state-change`}
+                      isKaraokeBlock
+                        ? 'karaoke-block-active border-primary'
+                        : isJumpedTarget || hasActiveNote
+                        ? 'border-primary'
+                        : 'border-outline-variant'
+                    } bg-surface-container border rounded-md p-gutter-lg flex flex-col gap-gutter-xs transition-all`}
                   >
                     <span className="font-label text-label-sm text-tertiary uppercase">
                       {block.semanticLabel}
                     </span>
-                    <p className="text-body-sm text-on-surface text-pretty">
-                      {renderBlockContent(block)}
+                    <p
+                      className="text-on-surface text-pretty"
+                      style={{ fontSize: `${Math.max(14, preferences.readerFontSizePx - 1)}px`, lineHeight: '1.6' }}
+                    >
+                      {renderBlockBody()}
                     </p>
                   </div>
-                ) : block.type === 'diagram' ? (
-                  <figure
-                    onClick={() => handleCanvasBlockClick(block)}
-                    className="canvas-block bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm cursor-text hover:border-primary transition-colors"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-mono-sm text-primary uppercase">
-                        Offline Vector Diagram · {preferences.diagramZoomPercent}%
-                      </span>
-                      <span className="font-mono text-mono-sm text-outline">ZIM Asset</span>
-                    </div>
-                    <div className="overflow-x-auto flex justify-center py-gutter-sm bg-surface-container rounded border border-outline-variant">
-                      <svg
-                        viewBox="0 0 360 110"
-                        className="transition-transform duration-150 origin-center"
-                        style={{
-                          width: `${Math.round((320 * preferences.diagramZoomPercent) / 100)}px`,
-                          height: 'auto',
-                        }}
-                        role="img"
-                        aria-label={block.content}
-                      >
-                        {/* Syringe Barrel */}
-                        <rect x="16" y="34" width="110" height="32" rx="4" fill="#171C2C" stroke="#BCC3FF" strokeWidth="1.5" />
-                        <line x1="36" y1="34" x2="36" y2="44" stroke="#858CA8" strokeWidth="1" />
-                        <line x1="56" y1="34" x2="56" y2="44" stroke="#858CA8" strokeWidth="1" />
-                        <line x1="76" y1="34" x2="76" y2="44" stroke="#858CA8" strokeWidth="1" />
-                        <line x1="96" y1="34" x2="96" y2="44" stroke="#858CA8" strokeWidth="1" />
-                        <text x="40" y="55" fill="#F4F6FF" fontSize="10" fontFamily="JetBrains Mono">
-                          60 mL
-                        </text>
-                        {/* 18G Tip */}
-                        <polygon points="126,42 152,47 152,53 126,58" fill="#34E0D4" />
-                        <text x="122" y="25" fill="#5EFDF0" fontSize="9" fontFamily="JetBrains Mono">
-                          18G Tip
-                        </text>
-                        {/* Laminar Jet Stream */}
-                        <line x1="154" y1="50" x2="255" y2="50" stroke="#5EFDF0" strokeWidth="2.5" strokeDasharray="5 4" />
-                        <text x="178" y="40" fill="#5EFDF0" fontSize="9" fontFamily="JetBrains Mono">
-                          5–8 PSI · 2 cm
-                        </text>
-                        {/* Tissue Bed */}
-                        <path d="M 260 22 Q 274 50 260 78 L 340 78 L 340 22 Z" fill="#282E50" stroke="#FFC47C" strokeWidth="1.5" />
-                        <text x="275" y="53" fill="#FFC47C" fontSize="9" fontFamily="JetBrains Mono">
-                          Wound Bed
-                        </text>
-                      </svg>
-                    </div>
-                    <figcaption className="font-mono text-mono-sm text-on-surface-variant">
-                      {block.diagramCaption}
-                    </figcaption>
-                  </figure>
                 ) : (
                   <p
-                    onClick={() => handleCanvasBlockClick(block)}
-                    style={{ fontSize: `${preferences.readerFontSizePx}px`, lineHeight: '1.65' }}
+                    data-semantic-anchor={block.semanticAnchor}
+                    onMouseUp={() => handleBlockMouseUp(block)}
+                    onContextMenu={(e) => handleBlockContextMenu(e, block)}
+                    style={{ fontSize: `${preferences.readerFontSizePx}px`, lineHeight: '1.68' }}
                     className={`canvas-block ${
-                      isCitedBlock ? 'is-cited-block' : ''
-                    } font-editorial text-on-surface-variant text-pretty cursor-text rounded py-gutter-xs px-gutter-xs -mx-gutter-xs hover:bg-surface-container transition-colors duration-state-change`}
+                      isKaraokeBlock
+                        ? 'karaoke-block-active'
+                        : isJumpedTarget
+                        ? 'ring-2 ring-primary bg-secondary-container/30'
+                        : ''
+                    } font-editorial text-on-surface-variant text-pretty rounded py-gutter-xs px-gutter-sm -mx-gutter-sm transition-colors`}
                   >
-                    {renderBlockContent(block)}
+                    {renderBlockBody()}
                   </p>
                 )}
-
-                {/* Inline Meaning-Anchored Notes (Reflow with Parent Passage) */}
-                {attachedNotes.map((note) => (
-                  <aside
-                    key={note.id}
-                    data-note-anchor={note.semanticAnchor}
-                    className={`bg-surface-container border ${
-                      note.isAiGenerated ? 'border-primary' : 'border-outline-variant'
-                    } border-l-2 border-l-primary rounded-r-md p-gutter-md flex flex-col gap-gutter-xs`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
-                      <span className="font-mono text-mono-sm text-primary flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                          {note.isAiGenerated ? 'smart_toy' : 'link'}
-                        </span>
-                        <span>
-                          {note.isAiGenerated
-                            ? `AI DOM note · ${note.semanticLabel}`
-                            : `Meaning anchor: ${note.semanticLabel}`}
-                        </span>
-                      </span>
-                      <div className="flex items-center gap-1 font-mono text-mono-sm text-secondary">
-                        {note.badges.map((badge) => (
-                          <span
-                            key={badge}
-                            className={`px-gutter-xs py-0.5 rounded-sm ${
-                              note.isAiGenerated
-                                ? 'text-primary bg-success-container'
-                                : 'bg-secondary-container'
-                            }`}
-                          >
-                            {badge}
-                          </span>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() => deleteNote(note.id)}
-                          aria-label="Remove note"
-                          className="ml-1 text-outline hover:text-tertiary p-0.5"
-                        >
-                          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                            close
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div
-                      ref={(el) => {
-                        noteEditorRefs.current[note.id] = el;
-                      }}
-                      contentEditable
-                      suppressContentEditableWarning
-                      role="textbox"
-                      aria-label={`Inline note anchored to ${note.semanticLabel}`}
-                      onBlur={(e) =>
-                        updateNoteContent(note.id, {
-                          htmlContent: e.currentTarget.textContent ?? note.htmlContent,
-                        })
-                      }
-                      className="text-body-sm text-on-surface focus:outline-none"
-                    >
-                      {note.htmlContent}
-                    </div>
-
-                    {note.kind === 'draw' && (
-                      <MiniSketchPad
-                        initialDataUrl={note.sketchDataUrl}
-                        onSave={(url) => updateNoteContent(note.id, { sketchDataUrl: url })}
-                      />
-                    )}
-                  </aside>
-                ))}
-              </React.Fragment>
+              </div>
             );
           })}
         </div>
@@ -817,278 +1624,283 @@ export const ReaderView: React.FC = () => {
         </footer>
       </article>
 
-      {/* Secondary Column: Local AI & Article Tools (5 cols) */}
-      <div className="lg:col-span-5 flex flex-col gap-gutter-xl">
-        {/* Local Practical Assistant */}
+      {/* Secondary Column: Anchored Margin Notes & Highlights (5 cols) */}
+      <div className="lg:col-span-5 flex flex-col gap-gutter-lg">
         <section
-          ref={localAiRef}
-          id="local-ai"
-          data-dom-access="read-write"
-          className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg"
+          aria-label="Anchored notes and highlights for this article"
+          className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md"
         >
-          <header className="flex items-start justify-between gap-gutter-md">
-            <div className="flex flex-col gap-gutter-xs">
-              <div className="flex items-center gap-gutter-sm">
-                <span className="font-label text-label-sm text-primary uppercase">Local AI · On-Device</span>
-                <span className="font-mono text-mono-sm text-primary bg-success-container px-gutter-xs py-0.5 rounded-sm">
-                  DOM R/W
-                </span>
-              </div>
-              <h2 className="font-title text-title-md text-on-surface">Synthesize with your library</h2>
+          <header className="flex items-start justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-md">
+            <div className="flex flex-col gap-0.5">
+              <span className="font-label text-label-sm text-primary uppercase">
+                Attached to This Article
+              </span>
+              <h2 className="font-title text-title-md text-on-surface">
+                Highlights, Notes &amp; Recordings ({articleNotes.length})
+              </h2>
             </div>
-
-            <button
-              type="button"
-              role="switch"
-              aria-checked={preferences.localAiEnabled}
-              aria-label="Local AI active"
-              onClick={() => updatePreferences({ localAiEnabled: !preferences.localAiEnabled })}
-              className={`relative inline-flex items-center w-[44px] h-[24px] rounded-full shrink-0 transition-colors ${
-                preferences.localAiEnabled ? 'bg-primary-container' : 'bg-surface-container-highest'
-              }`}
-            >
-              <span
-                className={`inline-block w-4 h-4 rounded-full transition-transform ${
-                  preferences.localAiEnabled
-                    ? 'bg-on-primary-container translate-x-[22px]'
-                    : 'bg-outline translate-x-[4px]'
-                }`}
-              />
-            </button>
+            {!isProActive && !currentArchive?.isStarterPack && (
+              <button
+                type="button"
+                onClick={() => openUpgradeModal()}
+                className="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-0.5 rounded-sm hover:opacity-90 shrink-0"
+              >
+                {richTasteTestUsed}/{entitlement.richTasteTestLimit} rich notes
+              </button>
+            )}
           </header>
 
-          {preferences.localAiEnabled ? (
-            <>
-              <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
-                <div className="flex items-center justify-between">
-                  <span className="font-label text-label-sm text-outline uppercase">Prompt</span>
-                  {customSynthesis && (
-                    <button
-                      type="button"
-                      onClick={() => setCustomSynthesis(null)}
-                      className="font-mono text-mono-sm text-secondary hover:text-primary"
-                    >
-                      Reset default
-                    </button>
-                  )}
-                </div>
-                <p className="text-body-md text-on-surface">{activeSynthesis.prompt}</p>
-              </div>
+          {/* Quick-add buttons for the current article */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                ['type', 'edit_note', 'Add Note'],
+                ['voice', 'mic', 'Voice Memo'],
+                ['draw', 'draw', 'Sketch'],
+                ['snap', 'photo_camera', 'Photo'],
+              ] as Array<[NoteCaptureKind, string, string]>
+            ).map(([kind, icon, label]) => (
+              <button
+                key={kind}
+                type="button"
+                onClick={() => {
+                  const firstPara =
+                    article.blocks.find((b) => b.type === 'paragraph') ?? article.blocks[0];
+                  if (firstPara) createAnchoredItem(firstPara, kind, undefined, activeMarkerColor);
+                }}
+                className="inline-flex items-center gap-1 min-h-[34px] px-gutter-sm rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:border-primary hover:text-on-surface font-label text-label-sm transition-colors"
+              >
+                <span className="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">
+                  {icon}
+                </span>
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
 
-              <div className="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
-                <div className="flex items-center justify-between">
-                  <span className="font-label text-label-sm text-primary uppercase">Cited local synthesis</span>
-                  <span className="font-mono text-mono-sm text-outline tabular-nums">
-                    {activeSynthesis.latencyLabel}
-                  </span>
-                </div>
-
-                {customSynthesis ? (
-                  <p className="text-body-sm text-on-surface-variant text-pretty">
-                    {customSynthesis.answer}
-                  </p>
-                ) : (
-                  <p className="text-body-sm text-on-surface-variant text-pretty">
-                    {article.synthesis.responseParts.map((part, i) =>
-                      part.citeStep !== undefined ? (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => setCurrentStep(part.citeStep!)}
-                          className={`font-mono text-mono-sm underline mx-0.5 ${
-                            part.colorToken === 'secondary'
-                              ? 'text-secondary'
-                              : part.colorToken === 'tertiary'
-                              ? 'text-tertiary'
-                              : 'text-primary'
-                          }`}
-                        >
-                          {part.text}
-                        </button>
-                      ) : (
-                        <React.Fragment key={i}>{part.text}</React.Fragment>
-                      )
-                    )}
-                  </p>
-                )}
-
-                {/* Mini Schematic Subway Map for Citation Reasoning */}
-                <div
-                  className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm"
-                  aria-label="Citation reasoning subway map"
-                >
-                  <div className="flex items-center justify-between gap-gutter-sm">
-                    <span className="font-mono text-mono-sm text-primary tabular-nums">
-                      Route · Step {currentStep + 1}/{activeSynthesis.stations.length}
-                    </span>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCurrentStep(
-                            (prev) =>
-                              (prev - 1 + activeSynthesis.stations.length) %
-                              activeSynthesis.stations.length
-                          )
-                        }
-                        aria-label="Previous citation step"
-                        className="inline-flex items-center justify-center w-[28px] h-[28px] rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface"
-                      >
-                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                          chevron_left
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCurrentStep((prev) => (prev + 1) % activeSynthesis.stations.length)
-                        }
-                        aria-label="Next citation step"
-                        className="inline-flex items-center justify-center w-[28px] h-[28px] rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface"
-                      >
-                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                          chevron_right
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setIsWalking((w) => !w)}
-                        className="inline-flex items-center gap-1 h-[28px] px-gutter-sm rounded bg-secondary-container text-on-surface border border-outline-variant hover:bg-surface-container-high font-label text-label-sm"
-                      >
-                        <span className="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">
-                          {isWalking ? 'pause' : 'play_arrow'}
-                        </span>
-                        <span>{isWalking ? 'Pause' : 'Walk'}</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Subway Track & Stations */}
-                  <div className="relative pl-6 flex flex-col gap-gutter-sm">
-                    <div
-                      className="absolute left-3 top-3 bottom-3 border-l-2 border-outline-variant"
-                      aria-hidden="true"
-                    />
-
-                    {activeSynthesis.stations.map((station, idx) => {
-                      const isActive = idx === currentStep;
-                      const colors = colorClasses(station.colorToken);
-                      return (
-                        <button
-                          key={station.citeId + idx}
-                          type="button"
-                          data-station-index={idx}
-                          onClick={() => setCurrentStep(idx)}
-                          aria-current={isActive ? 'step' : undefined}
-                          className={`relative flex items-start justify-between gap-gutter-sm text-left rounded px-gutter-sm py-1.5 transition-colors duration-state-change border ${
-                            isActive
-                              ? 'bg-surface-container border-primary'
-                              : 'hover:bg-surface-container border-outline-variant'
-                          }`}
-                        >
-                          <span
-                            className={`absolute -left-[22px] top-2.5 w-4 h-4 rounded-full font-mono text-[10px] font-bold flex items-center justify-center ring-2 ring-surface-container-lowest ${colors.dot}`}
-                          >
-                            {idx + 1}
-                          </span>
-                          <div className="min-w-0">
-                            <span className="block font-label text-label-sm text-on-surface">
-                              {station.title}
-                            </span>
-                            <span className={`block font-mono text-mono-sm ${colors.text}`}>
-                              {station.sourceRef}
-                            </span>
-                          </div>
-                          <span
-                            className={`material-symbols-outlined text-[16px] shrink-0 mt-0.5 ${
-                              isActive ? 'text-primary' : 'text-outline'
-                            }`}
-                            aria-hidden="true"
-                          >
-                            {isActive ? 'my_location' : 'arrow_forward'}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex items-center justify-between pt-gutter-xs border-t border-outline-variant">
-                    <span className="font-mono text-mono-sm text-outline">DOM write ready</span>
-                    <button
-                      type="button"
-                      onClick={handleWriteAiNoteToPassage}
-                      className="inline-flex items-center gap-1 h-[28px] px-gutter-sm rounded bg-surface-container text-primary border border-outline-variant hover:bg-surface-container-high font-label text-label-sm"
-                    >
-                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                        edit_note
-                      </span>
-                      <span>Write note to passage</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </>
+          {articleNotes.length === 0 ? (
+            <div className="bg-surface-container-lowest border border-dashed border-outline-variant rounded-md p-gutter-lg text-center flex flex-col items-center gap-gutter-xs">
+              <span className="material-symbols-outlined text-primary text-[28px]" aria-hidden="true">
+                ink_highlighter
+              </span>
+              <p className="text-body-sm text-on-surface font-medium">
+                No highlights or notes on this article yet
+              </p>
+              <p className="text-body-sm text-on-surface-variant">
+                Drag across any sentence on the left — or right-click a paragraph — to highlight it
+                with a marker pen and attach a note or voice recording.
+              </p>
+            </div>
           ) : (
-            <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md text-body-sm text-on-surface-variant">
-              Local AI citation focus is paused. Toggle the switch above to resume on-device ZIM synthesis.
+            <div className="flex flex-col gap-gutter-md">
+              {articleNotes.map((note) => {
+                const isSelected = activeNote?.id === note.id;
+                const color = note.highlightColor || 'yellow';
+                return (
+                  <aside
+                    key={note.id}
+                    data-margin-note-id={note.id}
+                    onClick={() => setSelectedNoteId(note.id)}
+                    className={`bg-surface-container border rounded-md p-gutter-md flex flex-col gap-gutter-xs cursor-pointer transition-all ${
+                      isSelected
+                        ? 'border-primary ring-1 ring-primary shadow-md'
+                        : 'border-outline-variant hover:border-primary/50'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
+                      <span className="font-mono text-mono-sm text-primary flex items-center gap-1">
+                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                          {note.kind === 'voice'
+                            ? 'mic'
+                            : note.kind === 'draw'
+                            ? 'draw'
+                            : note.kind === 'snap'
+                            ? 'photo_camera'
+                            : 'ink_highlighter'}
+                        </span>
+                        <span className="truncate max-w-[180px]">{note.semanticLabel}</span>
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {note.badges.map((badge) => (
+                          <span
+                            key={badge}
+                            className="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-xs py-0.5 rounded-sm"
+                          >
+                            {badge}
+                          </span>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deleteNote(note.id);
+                          }}
+                          aria-label="Delete note"
+                          className="ml-1 text-outline hover:text-tertiary p-0.5"
+                        >
+                          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                            close
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {note.quoteText && (
+                      <div className="text-body-sm italic text-on-surface py-1">
+                        <span className={`marker-highlight marker-highlight-${color}`}>
+                          &ldquo;{note.quoteText}&rdquo;
+                        </span>
+                      </div>
+                    )}
+
+                    <div
+                      ref={(el) => {
+                        noteEditorRefs.current[note.id] = el;
+                      }}
+                      contentEditable
+                      suppressContentEditableWarning
+                      role="textbox"
+                      aria-label={`Note for ${note.semanticLabel}`}
+                      onClick={(e) => e.stopPropagation()}
+                      onFocus={() => setSelectedNoteId(note.id)}
+                      onBlur={(e) =>
+                        updateNoteContent(note.id, {
+                          htmlContent: e.currentTarget.textContent ?? note.htmlContent,
+                        })
+                      }
+                      className="bg-surface-container-lowest border border-outline-variant rounded px-gutter-sm py-gutter-xs text-body-sm text-on-surface focus:border-primary focus:outline-none min-h-[34px]"
+                    >
+                      {note.htmlContent}
+                    </div>
+
+                    {note.kind === 'draw' && (
+                      <div onClick={(e) => e.stopPropagation()}>
+                        <MiniSketchPad
+                          initialDataUrl={note.sketchDataUrl}
+                          onSave={(url) => updateNoteContent(note.id, { sketchDataUrl: url })}
+                        />
+                      </div>
+                    )}
+
+                    {note.kind === 'voice' && (
+                      <div onClick={(e) => e.stopPropagation()}>
+                        <VoiceRecorderWidget
+                          voiceDataUrl={note.voiceDataUrl}
+                          onSave={(url, duration) =>
+                            updateNoteContent(note.id, {
+                              voiceDataUrl: url,
+                              voiceDuration: duration,
+                              badges: [`Voice ${duration}`],
+                            })
+                          }
+                        />
+                      </div>
+                    )}
+
+                    {(note.kind === 'snap' || note.kind === 'image') && (
+                      <div
+                        className="flex flex-col gap-gutter-xs mt-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <label className="inline-flex items-center gap-1 w-fit min-h-[34px] px-gutter-md rounded bg-secondary-container text-primary border border-outline-variant cursor-pointer font-label text-label-sm">
+                          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                            photo_camera
+                          </span>
+                          <span>{note.photoDataUrl ? 'Replace Photo' : 'Attach Photo'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handlePhotoUpload(note.id, f);
+                            }}
+                          />
+                        </label>
+                        {note.photoDataUrl && (
+                          <img
+                            src={note.photoDataUrl}
+                            alt={`Attachment for ${note.semanticLabel}`}
+                            className="max-h-48 w-auto rounded border border-outline-variant object-contain bg-surface-container-lowest"
+                          />
+                        )}
+                      </div>
+                    )}
+                  </aside>
+                );
+              })}
             </div>
           )}
-
-          <form onSubmit={handleLocalQuerySubmit} className="flex items-center gap-gutter-sm">
-            <input
-              type="text"
-              value={localQuery}
-              onChange={(e) => setLocalQuery(e.target.value)}
-              placeholder="Ask across installed ZIMs..."
-              className="flex-1 min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
-            />
-            <button
-              type="submit"
-              aria-label="Send local query"
-              className="inline-flex items-center justify-center w-[44px] h-[44px] rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors"
-            >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                arrow_upward
-              </span>
-            </button>
-          </form>
         </section>
 
-        {/* Media & Reading Controls */}
-        <section className="hidden lg:flex bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex-col gap-gutter-md">
-          <h2 className="font-title text-title-md text-on-surface">Work with this article</h2>
-          <label className="flex flex-col gap-gutter-xs">
-            <div className="flex items-center justify-between">
-              <span className="font-label text-label-md text-on-surface">Diagram zoom</span>
-              <span className="font-mono text-mono-md text-primary tabular-nums">
-                {preferences.diagramZoomPercent}%
-              </span>
-            </div>
-            <input
-              type="range"
-              min={75}
-              max={200}
-              value={preferences.diagramZoomPercent}
-              onChange={(e) =>
-                updatePreferences({ diagramZoomPercent: Number(e.target.value) })
-              }
-              className="w-full h-2 bg-surface-container-lowest rounded-full appearance-none cursor-pointer"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() => {
-              setDyndonSourceZims([article.zimId]);
-              navigate('D01', { zimId: article.zimId });
-            }}
-            className="flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-md py-gutter-sm hover:bg-surface-container-high transition-colors text-left"
+        {/* Grounded Synthesis Panel (quietly omitted unless explicitly enabled via env flag) */}
+        {chatbotEnabled && (
+          <section
+            ref={localAiRef}
+            id="local-ai"
+            className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md"
           >
-            <span className="font-label text-label-lg text-on-surface">Open in DynDon to adjust depth</span>
-            <span className="material-symbols-outlined text-on-surface-variant text-[18px]" aria-hidden="true">
-              chevron_right
-            </span>
-          </button>
-        </section>
+            <header className="flex items-center justify-between gap-gutter-sm">
+              <h2 className="font-title text-title-md text-on-surface">
+                Ask Across Books &amp; Notes
+              </h2>
+              <span className="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-xs py-0.5 rounded-sm">
+                {isOnline ? 'Online' : 'Offline'}
+              </span>
+            </header>
+            <form onSubmit={handleSynthesisSubmit} className="flex items-center gap-gutter-sm">
+              <input
+                type="text"
+                value={queryInput}
+                onChange={(e) => setQueryInput(e.target.value)}
+                placeholder="Ask a question using this article and your notes..."
+                className="flex-1 min-h-[42px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={isSynthesizing}
+                className="inline-flex items-center justify-center min-w-[42px] h-[42px] px-gutter-md rounded bg-primary-container text-on-primary-container hover:bg-primary"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  {isSynthesizing ? 'hourglass_top' : 'send'}
+                </span>
+              </button>
+            </form>
+            {synthesisResult && synthesisResult.ok && (
+              <div className="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+                <p className="text-body-sm text-on-surface">{synthesisResult.answer}</p>
+                {activeStations.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeStations.map((st, idx) => (
+                      <button
+                        key={`${st.citeId}-${idx}`}
+                        type="button"
+                        onClick={() => {
+                          setCurrentStep(idx);
+                          if (st.articleId) {
+                            navigate('R05', {
+                              articleId: st.articleId,
+                              semanticAnchor: st.semanticAnchor,
+                              focusNoteId: st.sourceKind === 'personal_note' ? st.sourceId : undefined,
+                            });
+                          }
+                        }}
+                        className={`px-2 py-1 rounded text-mono-sm font-mono border ${
+                          currentStep === idx
+                            ? 'bg-secondary-container text-primary border-primary'
+                            : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant'
+                        }`}
+                      >
+                        [{idx + 1}] {st.title}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useEnzime } from '../context/EnzimeContext';
+import { useOnlineStatus } from '../hooks/usePWAInstall';
+import { formatBytes } from '../lib/storageDb';
 
 export const HomeView: React.FC = () => {
   const {
@@ -9,318 +11,237 @@ export const HomeView: React.FC = () => {
     notes,
     bookmarkedArticleIds,
     activeArticleId,
-    totalZimUsedGib,
+    activeTheme,
+    totalZimBytes,
     preferences,
-    storageLocations,
   } = useEnzime();
+
+  const isOnline = useOnlineStatus();
+  const [moreToolsOpen, setMoreToolsOpen] = useState(false);
 
   const currentArticle = articles.find((a) => a.id === activeArticleId) ?? articles[0];
   const currentArchive = archives.find((z) => z.id === currentArticle?.zimId) ?? archives[0];
-  const activeStorage = storageLocations.find((l) => l.isActive) ?? storageLocations[0];
-  const freeGib = Math.max(0, preferences.totalDriveGib - totalZimUsedGib);
+
+  const budgetLabel = preferences.budgetUnlimited
+    ? 'Unlimited'
+    : preferences.deviceBudgetGib >= 1024
+    ? `${(preferences.deviceBudgetGib / 1024).toFixed(1).replace(/\.0$/, '')} TiB`
+    : `${preferences.deviceBudgetGib} GiB`;
 
   return (
-    <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-xl lg:gap-section">
-      {/* Screen Heading */}
-      <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
-        <div className="flex flex-col gap-gutter-xs">
-          <div className="flex items-center justify-between gap-gutter-sm lg:justify-start">
-            <span className="font-label text-label-sm text-primary uppercase">Start</span>
-            <span className="lg:hidden font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm tabular-nums">
-              OFFLINE READY
-            </span>
+    <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1040px] w-full mx-auto flex flex-col gap-gutter-xl">
+      {/* Calm Header & Quick Search Bar */}
+      <section className="flex flex-col gap-gutter-md">
+        <div className="flex flex-wrap items-end justify-between gap-gutter-md">
+          <div className="flex flex-col gap-1">
+            <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+              Your Offline Library
+            </h1>
+            <div className="flex flex-wrap items-center gap-2 text-body-sm text-on-surface-variant tabular-nums">
+              <span>{archives.length} {archives.length === 1 ? 'book' : 'books'} saved</span>
+              <span aria-hidden="true">·</span>
+              <span>{formatBytes(totalZimBytes)} used</span>
+              <span aria-hidden="true">·</span>
+              <span>{notes.length} {notes.length === 1 ? 'note' : 'notes'}</span>
+              <span aria-hidden="true">·</span>
+              <span className={isOnline ? 'text-primary' : 'text-tertiary'}>
+                {isOnline ? 'Ready offline' : 'Offline mode'}
+              </span>
+            </div>
           </div>
-          <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
-            Home
-          </h1>
-          <p className="text-body-md text-on-surface-variant max-w-prose text-pretty">
-            Resume your last reading session, open an installed ZIM archive, or resize your offline collection.
-          </p>
+
+          <button
+            type="button"
+            onClick={() => navigate('R02')}
+            className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg font-semibold transition-colors whitespace-nowrap shrink-0"
+          >
+            <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
+              cloud_download
+            </span>
+            <span>Get Books</span>
+          </button>
         </div>
 
+        {/* One-Click Search Trigger */}
         <button
           type="button"
-          onClick={() => navigate('D07')}
-          className="hidden md:flex items-center gap-gutter-md bg-surface-container-low border border-outline-variant hover:border-primary rounded-md px-gutter-lg py-gutter-md shrink-0 text-left transition-colors duration-state-change"
+          onClick={() => navigate('R04')}
+          className="w-full min-h-[48px] px-gutter-lg rounded-md bg-surface-container-low border border-outline-variant hover:border-primary flex items-center justify-between gap-gutter-md text-left transition-colors"
         >
-          <div className="flex flex-col">
-            <span className="font-label text-label-sm text-outline uppercase">Device storage</span>
-            <span className="font-mono text-mono-md text-on-surface tabular-nums">
-              {totalZimUsedGib.toFixed(1)} / {preferences.totalDriveGib.toFixed(1)} GiB used
+          <span className="flex items-center gap-gutter-sm text-on-surface-variant">
+            <span className="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">
+              search
             </span>
-          </div>
-          <span className="font-mono text-mono-sm text-primary bg-success-container px-gutter-sm py-gutter-xs rounded-sm tabular-nums">
-            {freeGib.toFixed(1)} GiB free
+            <span className="text-body-md">
+              Search {articles.length} offline articles and {notes.length} personal notes...
+            </span>
           </span>
+          <span className="hidden sm:inline font-mono text-mono-sm text-outline">Search</span>
         </button>
       </section>
 
-      {/* Primary 12-Col Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-        {/* Primary Column (7 cols) */}
-        <div className="lg:col-span-7 flex flex-col gap-gutter-xl">
-          {/* Reading Desk Card */}
-          <article className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-lg">
-            <header className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-gutter-xs lg:gap-gutter-md">
-              <div className="flex flex-col gap-gutter-xs">
-                <div className="flex items-center justify-between gap-gutter-sm">
-                  <span className="font-label text-label-sm text-primary uppercase">Reading desk</span>
-                  <span className="lg:hidden font-mono text-mono-sm text-on-secondary-container bg-secondary-container px-gutter-sm py-gutter-xs rounded-sm shrink-0 tabular-nums">
-                    {currentArticle?.readProgressPercent ?? 64}% read
-                  </span>
-                </div>
-                <h2 className="font-headline text-headline-sm lg:text-headline-md text-on-surface">
-                  {currentArticle?.title ?? 'Field wound irrigation & dressing'}
-                </h2>
-                <p className="font-mono text-body-sm text-on-surface-variant tabular-nums">
-                  {currentArchive?.title ?? 'Wikipedia · Medical & First Aid'} ·{' '}
-                  {currentArticle?.lastReadLabel ?? '14m ago'}
-                </p>
+      {/* Primary Focal Anchor: Continue Reading */}
+      <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg">
+        <div className="flex items-start gap-gutter-lg min-w-0">
+          <div className="hidden sm:flex w-14 h-16 rounded-md bg-surface-container border border-outline-variant items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-primary text-[28px]" aria-hidden="true">
+              menu_book
+            </span>
+          </div>
+          <div className="flex flex-col gap-1 min-w-0">
+            <span className="font-label text-label-sm text-primary font-semibold">
+              Continue Reading
+            </span>
+            <h2 className="font-headline text-headline-sm lg:text-headline-md text-on-surface truncate">
+              {currentArticle?.title ?? 'Open a book to start reading'}
+            </h2>
+            <div className="flex flex-wrap items-center gap-2 text-body-sm text-on-surface-variant">
+              <span>{currentArchive?.title ?? 'Offline Library'}</span>
+              {currentArticle?.topic && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{currentArticle.topic}</span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
+          <button
+            type="button"
+            onClick={() =>
+              navigate('R05', {
+                zimId: currentArchive?.id,
+                articleId: currentArticle?.id,
+              })
+            }
+            className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-md font-semibold whitespace-nowrap shrink-0"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              play_arrow
+            </span>
+            <span>Open Reader</span>
+          </button>
+        </div>
+      </section>
+
+      {/* Clean Visual 4-Tile Navigation Grid */}
+      <section aria-label="Main destinations" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+        {(
+          [
+            {
+              route: 'R01' as const,
+              icon: 'local_library',
+              title: 'My Library',
+              meta: `${archives.length} saved · ${formatBytes(totalZimBytes)}`,
+              tone: 'text-primary',
+            },
+            {
+              route: 'R02' as const,
+              icon: 'public',
+              title: 'Browse Catalogs',
+              meta: 'Wikipedia, Medical, Family & More',
+              tone: 'text-secondary',
+            },
+            {
+              route: 'D01' as const,
+              icon: 'tune',
+              title: 'Fit to Storage',
+              meta: `DynDon · ${budgetLabel} target`,
+              tone: 'text-primary',
+            },
+            {
+              route: 'R06' as const,
+              icon: 'edit_note',
+              title: 'Notes & Highlights',
+              meta: `${notes.length} notes · ${bookmarkedArticleIds.length} bookmarks`,
+              tone: 'text-tertiary',
+            },
+          ] as const
+        ).map((tile) => (
+          <button
+            key={tile.route}
+            type="button"
+            onClick={() => navigate(tile.route)}
+            className="group bg-surface-container-low border border-outline-variant hover:border-primary rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-lg text-left transition-all"
+          >
+            <div className="flex items-center justify-between w-full">
+              <div className="w-10 h-10 rounded-md bg-surface-container flex items-center justify-center">
+                <span className={`material-symbols-outlined text-[22px] ${tile.tone}`} aria-hidden="true">
+                  {tile.icon}
+                </span>
               </div>
-              <span className="hidden lg:inline-block font-mono text-mono-sm text-on-secondary-container bg-secondary-container px-gutter-sm py-gutter-xs rounded-sm shrink-0 tabular-nums">
-                {currentArticle?.readProgressPercent ?? 64}% read
+              <span
+                className="material-symbols-outlined text-outline group-hover:text-primary text-[18px] transition-colors"
+                aria-hidden="true"
+              >
+                arrow_forward
               </span>
-            </header>
-
-            <p className="hidden lg:block text-body-md text-on-surface-variant text-pretty">
-              Your reading position, zoomed diagrams, and anchored passage notes stay saved locally with this edition.
-            </p>
-
-            <footer className="flex flex-wrap items-center gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
-              <button
-                type="button"
-                onClick={() =>
-                  navigate('R05', {
-                    zimId: currentArchive?.id,
-                    articleId: currentArticle?.id,
-                  })
-                }
-                className="w-full lg:w-auto inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors duration-state-change"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  menu_book
-                </span>
-                <span className="font-label text-label-lg font-semibold">Resume reading</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('R01')}
-                className="hidden lg:inline-flex items-center justify-center min-h-[44px] px-gutter-lg py-gutter-sm rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors duration-state-change"
-              >
-                <span className="font-label text-label-lg">Open Library</span>
-              </button>
-            </footer>
-          </article>
-
-          {/* Knowledge Workspace */}
-          <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md">
-            <div className="flex items-center justify-between gap-gutter-md">
-              <div>
-                <h2 className="font-title text-title-md text-on-surface">Knowledge workspace</h2>
-                <p className="hidden lg:block text-body-sm text-on-surface-variant">
-                  Jump directly to saved annotations, bookmarks, or offline search.
-                </p>
-              </div>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm lg:gap-gutter-md">
-              <button
-                type="button"
-                onClick={() => navigate('R06')}
-                className="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-md lg:px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change text-left"
-              >
-                <div className="flex items-center gap-gutter-md min-w-0">
-                  <span className="material-symbols-outlined text-primary text-[20px] shrink-0" aria-hidden="true">
-                    edit_note
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="font-label text-label-lg text-on-surface">Notes &amp; highlights</h3>
-                    <p className="text-body-sm text-on-surface-variant tabular-nums">
-                      {notes.length} anchored {notes.length === 1 ? 'passage' : 'passages'}
-                    </p>
-                  </div>
-                </div>
-                <span
-                  className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0"
-                  aria-hidden="true"
-                >
-                  chevron_right
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('R08')}
-                className="hidden sm:flex group items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change text-left"
-              >
-                <div className="flex items-center gap-gutter-md min-w-0">
-                  <span className="material-symbols-outlined text-secondary text-[20px] shrink-0" aria-hidden="true">
-                    bookmarks
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="font-label text-label-lg text-on-surface">Bookmarks &amp; history</h3>
-                    <p className="text-body-sm text-on-surface-variant tabular-nums">
-                      {bookmarkedArticleIds.length} saved {bookmarkedArticleIds.length === 1 ? 'article' : 'articles'}
-                    </p>
-                  </div>
-                </div>
-                <span
-                  className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0"
-                  aria-hidden="true"
-                >
-                  chevron_right
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('R04')}
-                className="hidden sm:flex group items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change text-left"
-              >
-                <div className="flex items-center gap-gutter-md min-w-0">
-                  <span className="material-symbols-outlined text-primary text-[20px] shrink-0" aria-hidden="true">
-                    search
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="font-label text-label-lg text-on-surface">Search all archives</h3>
-                    <p className="text-body-sm text-on-surface-variant">Full-text local index</p>
-                  </div>
-                </div>
-                <span
-                  className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0"
-                  aria-hidden="true"
-                >
-                  chevron_right
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('R05', { scrollToLocalAi: true })}
-                className="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-md lg:px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change text-left"
-              >
-                <div className="flex items-center gap-gutter-md min-w-0">
-                  <span className="material-symbols-outlined text-secondary text-[20px] shrink-0" aria-hidden="true">
-                    auto_awesome
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="font-label text-label-lg text-on-surface">Local AI synthesis</h3>
-                    <p className="text-body-sm text-on-surface-variant">Cite across installed ZIMs</p>
-                  </div>
-                </div>
-                <span
-                  className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0"
-                  aria-hidden="true"
-                >
-                  chevron_right
-                </span>
-              </button>
+            <div className="flex flex-col gap-0.5">
+              <h3 className="font-title text-title-md text-on-surface">{tile.title}</h3>
+              <p className="text-body-sm text-on-surface-variant tabular-nums">{tile.meta}</p>
             </div>
-          </section>
-        </div>
+          </button>
+        ))}
+      </section>
 
-        {/* Secondary Column (5 cols) */}
-        <div className="lg:col-span-5 flex flex-col gap-gutter-xl">
-          {/* Shape an Offline Edition (DynDon) */}
-          <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md">
-            <div className="flex flex-col gap-gutter-xs">
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <span className="hidden lg:inline font-label text-label-sm text-secondary uppercase">DynDon Planner</span>
-                <span className="lg:hidden font-title text-title-md text-on-surface">Shape offline edition</span>
-                <span className="lg:hidden font-mono text-mono-sm text-outline tabular-nums">
-                  {totalZimUsedGib.toFixed(1)} / {preferences.totalDriveGib.toFixed(1)} GiB
-                </span>
-              </div>
-              <h2 className="hidden lg:block font-title text-title-md text-on-surface">Shape an offline edition</h2>
-              <p className="hidden lg:block text-body-sm text-on-surface-variant text-pretty">
-                Set one storage budget for your whole collection, or select specific domains and topics to keep.
-              </p>
-            </div>
+      {/* Foldable More Tools Drawer (Keeps Main Menu Calm & Uncluttered) */}
+      <section className="border-t border-outline-variant pt-gutter-md flex flex-col gap-gutter-md">
+        <button
+          type="button"
+          onClick={() => setMoreToolsOpen((prev) => !prev)}
+          aria-expanded={moreToolsOpen}
+          className="flex items-center justify-between gap-gutter-md py-1 text-left group"
+        >
+          <div className="flex items-center gap-gutter-sm">
+            <span className="font-title text-title-md text-on-surface group-hover:text-primary transition-colors">
+              More Tools &amp; Customization
+            </span>
+            <span className="text-body-sm text-outline">
+              Themes ({activeTheme.name}), Local Files, Storage &amp; Settings
+            </span>
+          </div>
+          <span className="material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">
+            {moreToolsOpen ? 'expand_less' : 'expand_more'}
+          </span>
+        </button>
 
-            <div className="flex flex-col gap-gutter-sm">
+        {moreToolsOpen && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
+            {(
+              [
+                { route: 'T01' as const, icon: 'palette', title: 'Theme Studio', desc: '14+ themes, customize, share & export' },
+                { route: 'R03' as const, icon: 'upload_file', title: 'Open Downloaded Book', desc: 'Load an offline book already on your device' },
+                { route: 'R08' as const, icon: 'bookmarks', title: 'Bookmarks & History', desc: 'Jump back to saved reading spots' },
+                { route: 'D07' as const, icon: 'hard_drive', title: 'Storage Locations', desc: 'Device, mba.robin shared & SD card' },
+                { route: 'D08' as const, icon: 'content_cut', title: 'Custom Excerpt', desc: 'Create a smaller shareable offline book' },
+                { route: 'S01' as const, icon: 'settings', title: 'Account & Preferences', desc: 'Typography, storage cap & plan' },
+              ] as const
+            ).map((item) => (
               <button
+                key={item.route}
                 type="button"
-                onClick={() => navigate('D01')}
-                className="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-md lg:px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change text-left"
+                onClick={() => navigate(item.route)}
+                className="flex items-center gap-gutter-md px-gutter-md py-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:border-primary text-left transition-colors"
               >
+                <span className="material-symbols-outlined text-primary text-[20px] shrink-0" aria-hidden="true">
+                  {item.icon}
+                </span>
                 <div className="min-w-0">
-                  <h3 className="font-label text-label-lg text-on-surface">Resize collection</h3>
-                  <p className="text-body-sm text-on-surface-variant">Scale ZIMs to fit device space</p>
+                  <span className="block font-label text-label-md text-on-surface font-medium truncate">
+                    {item.title}
+                  </span>
+                  <span className="block text-[12px] text-on-surface-variant truncate">
+                    {item.desc}
+                  </span>
                 </div>
-                <span
-                  className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0"
-                  aria-hidden="true"
-                >
-                  chevron_right
-                </span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('D08')}
-                className="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-md lg:px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change text-left"
-              >
-                <div className="min-w-0">
-                  <h3 className="font-label text-label-lg text-on-surface">Create excerpt ZIM</h3>
-                  <p className="text-body-sm text-on-surface-variant">Export a standalone topic archive</p>
-                </div>
-                <span
-                  className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0"
-                  aria-hidden="true"
-                >
-                  chevron_right
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('D07')}
-                className="hidden lg:flex group items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change text-left"
-              >
-                <div className="min-w-0">
-                  <h3 className="font-label text-label-lg text-on-surface">Storage locations</h3>
-                  <p className="text-body-sm text-on-surface-variant tabular-nums">
-                    {activeStorage?.kind ?? 'Internal SSD'} · {freeGib.toFixed(1)} GiB available
-                  </p>
-                </div>
-                <span
-                  className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0"
-                  aria-hidden="true"
-                >
-                  chevron_right
-                </span>
-              </button>
-            </div>
-          </section>
-
-          {/* First Steps / Setup */}
-          <section className="hidden lg:flex bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex-col gap-gutter-md">
-            <h2 className="font-title text-title-md text-on-surface">Device setup &amp; guidance</h2>
-            <div className="flex flex-col gap-gutter-sm">
-              <button
-                type="button"
-                onClick={() => navigate('X02')}
-                className="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm min-h-[44px] rounded bg-surface-container hover:bg-surface-container-high border border-outline-variant transition-colors duration-state-change text-left"
-              >
-                <span className="font-label text-label-lg text-on-surface">Verify offline readiness</span>
-                <span className="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">
-                  verified
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('S03')}
-                className="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm min-h-[44px] rounded bg-surface-container hover:bg-surface-container-high border border-outline-variant transition-colors duration-state-change text-left"
-              >
-                <span className="font-label text-label-lg text-on-surface">Open offline field guide</span>
-                <span className="material-symbols-outlined text-on-surface-variant text-[18px]" aria-hidden="true">
-                  chevron_right
-                </span>
-              </button>
-            </div>
-          </section>
-        </div>
-      </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 };

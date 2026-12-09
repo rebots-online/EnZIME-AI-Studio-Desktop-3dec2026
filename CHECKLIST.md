@@ -1,0 +1,104 @@
+# EnZIME v5 — Assignable Implementation & GTM Checklist (`CHECKLIST.md`)
+
+```yaml
+Project:          EnZIME v5 (Pro-Prepper Pro Lite)
+Document:         CHECKLIST.md
+Version:          5.0.0-rc1
+Date:             2026-12-08
+Status:           Active Execution (Phase 0 Published)
+Source Revisions:
+  - EnZIME v5 UI Repo (AI Studio):  branch `main` -> normalized to `origin/master`
+  - EnZIME v4 Engine Repo:          https://github.com/rebots-online/EnZIME-v4
+                                    branch `master` @ 25764bae0a9d52d53dd94c9681bdc4ea9e7291bf (v1.29.08988)
+  - Vendored AnZimmermanLib:        vendor.anzimmerman.c73245e (commit b1d44d4, key fix c73245e)
+  - Vendored Tauri 2:               vendor.tauri.v2.11.1 (commit e5ae5b93cdd310045191cc0526f253140ad64b87)
+  - Vendored wllama3:               vendor.wllama.3.5.1 (commit 766d28e03eeac044fe055327d06b83d3f9b84544)
+Dependencies:     DOCS/ARCHITECTURE.md (v5.0.0-rc1)
+Assignment Rule:  Every item below is independently assignable and specifies what the coder changes,
+                  which existing EnZIME-v4 component is reused, and how the operator verifies it in the built app.
+```
+
+---
+
+## Phase 0 — Repository Normalization & Baseline Publication
+
+- [x] **CHK-00 · Pin Revisions, Normalize `origin/master` Policy & Publish `DOCS/ARCHITECTURE.md` + `CHECKLIST.md`** *(Gate: Pre-36h · Deps: None)*
+  - **What the coder changes:** Publish `DOCS/ARCHITECTURE.md` and `CHECKLIST.md` with pinned `EnZIME-v4@25764ba` SHAs, vendor lock versions, and explicit `main` -> `origin/master` branch normalization policy.
+  - **Existing v4 component reused:** `VENDOR/VENDOR-LOCK.md`, `version.json`, `DOCS/ARCHITECTURE.md`.
+  - **Operator verification in built app:** Confirm `DOCS/ARCHITECTURE.md` and `CHECKLIST.md` exist at repo root with pinned SHAs and clean build passes (`npm run build && npm run lint`).
+
+---
+
+## Milestone 1 — T+36h Pro-Prepper Lite Core (Offline Workflow, Dual Browse Library, DynDon & Annotations)
+
+- [x] **CHK-01 · Offline-Ready Shell, Self-Hosted Assets & Bundled Starter `.zim`** *(Milestone: 36h · Deps: CHK-00)*
+  - **What the coder changes:** Bundle starter real binary `.zim` archive (built with ZIM spec header + directory entries + articles), configure `vite-plugin-pwa` with Workbox precaching, manifest, PNG/maskable icons, and remove fake hardcoded latency/checksum strings.
+  - **Existing v4 component reused:** `VENDOR/AnZIMmermanLib-src` (ZIM v6 binary layout), `apps/reader/src-tauri/tauri.conf.json`.
+  - **Operator verification in built app:** Native: first launch in airplane mode shows starter `.zim` in Library with zero broken assets. PWA: load once online -> install -> go offline -> cold restart -> shell and starter `.zim` load cleanly.
+
+- [x] **CHK-02 · Wire v5 Library, Import & Reader to Real `.zim` Engine (`AnZimmermanLib` / Clean-Room Parser)** *(Milestone: 36h · Deps: CHK-00 · Web/PWA engine complete; native Tauri Rust bridge pending native CI)*
+  - **What the coder changes:** Implement real `.zim` binary parser (uint16 mimetype + parameterLen per `c73245e`, directory URL/title index, cluster blob reader, DOMPurify HTML sanitization) behind `ZimEngineAdapter` (delegating to Tauri `crates/zim-anzimmerman` when native, IndexedDB + browser binary parser on PWA); replace fake local import with real `.zim` file picker + Web Crypto streaming SHA-256 verification; wire real `Delete ZIM` reclamation.
+  - **Existing v4 component reused:** `crates/zim-anzimmerman` (`header.rs`, `directory.rs`, `cluster.rs`, `sanitize.rs`), `ipc::pack_list`, `ipc::reader_open`, `ipc::reader_article`, `shared_storage.rs`.
+  - **Operator verification in built app:** Open Archive Import (`R03`), pick a real `.zim` file from disk -> real byte size, entry count, and SHA-256 appear -> open it from Library (`R01`) -> navigate articles in Reader (`R05`).
+
+- [x] **CHK-03 · Persistent Passage-Anchored Notes & Offline Round-Trip (M1 First Proof)** *(Milestone: 36h · Deps: CHK-02)*
+  - **What the coder changes:** Persist mounted archives, notes, sketches, voice recordings (`MediaRecorder`), photo attachments, bookmarks, and history in IndexedDB (PWA) / SQLite (Tauri); attach deterministic semantic passage anchors (`heading_slug + text_fingerprint`) to every rendered block; replace deprecated `document.execCommand` with modern range formatting; wire clicking any note in `NotesView` (`R06`) to open the exact article and scroll/highlight its anchored passage.
+  - **Existing v4 component reused:** `crates/storage-sqlite::annotations`, `crates/annotations`, `crates/object-store`, `ipc/annotations.rs`, v4 `InkCanvas`/`VoiceRecorder`/`PhotoCapture`.
+  - **Operator verification in built app:** From Library open a real `.zim` -> navigate to an article -> attach a note to a specific passage -> close app -> reopen in airplane mode -> open Notes (`R06`) -> click saved note -> Reader reopens that exact passage with highlight focus.
+
+- [x] **CHK-04 · Dual Browse Library: Kiwix Library + EnZIME Library** *(Milestone: 36h · Deps: CHK-02)*
+  - **What the coder changes:** Add server proxy routes `GET /api/catalog/kiwix` (OPDS feed + `.meta4` Metalink mirror/digest resolver with SSRF allowlist) and `GET /api/catalog/enzime` (EnZIME JSON library + downloadable verified `.zim` payloads); upgrade `CatalogsView` (`R02`) with **Kiwix Library** and **EnZIME Library** source tabs, search/language filters, exact size/digest display, download progress, SHA-256 verification, and offline mount.
+  - **Existing v4 component reused:** `crates/catalog-openzim` (`kiwix.rs`, `enzime_json.rs`), `crates/transfer-http`, `ipc::catalog_search`, `ipc::install_*`, `ipc::job_list`.
+  - **Operator verification in built app:** Open Browse Library (`R02`), switch between **Kiwix Library** and **EnZIME Library**, download an item from each, confirm SHA-256 verification completes, switch offline, and open both in Reader.
+
+- [x] **CHK-05 · DynDon Global, Per-Domain & Per-Topic Depth Controls + Byte Recovery** *(Milestone: 36h · Deps: CHK-02)*
+  - **What the coder changes:** Upgrade `DynDonView` (`D01`), `ExcerptBuilderView` (`D08`), and `StorageLocationsView` (`D07`) with **global** budget + media detail controls, **per-domain** include/exclude toggles (supporting single-domain retention), and **per-topic** depth selection; repack real filtered/stitched `.zim` blobs in IndexedDB / `crates/dyndon`; measure and display actual `beforeBytes -> afterBytes` and bytes recovered; exclude omitted domains/topics from Reader and Search.
+  - **Existing v4 component reused:** `crates/dyndon` (`cluster_fit.rs`, `manifest.rs`), `crates/zim-cluster-cache` (`disk/plan.rs`, `disk/selection.rs`), `ipc/dyndon/*`, `ipc::storage_roots_list`.
+  - **Operator verification in built app:** Open DynDon (`D01`), select one domain and a subset of its topics, apply resize -> note actual recovered bytes displayed -> reopen resulting archive offline -> confirm retained topics open cleanly and excluded topics do not appear in Reader or Search.
+
+- [x] **CHK-06 · Separate DynDon Resize Anchor-Survival Verification** *(Milestone: 36h · Deps: CHK-03, CHK-05)*
+  - **What the coder changes:** Implement cross-edition semantic anchor re-resolution (`semanticAnchor` + fingerprint matching) when opening notes after a DynDon resize/stitch; display an explicit *"Anchored passage excluded in resized edition"* state with full preserved note content when a note's topic was omitted.
+  - **Existing v4 component reused:** `crates/annotations`, `crates/storage-sqlite::annotations`, `crates/zim-cluster-cache::disk::catalog`.
+  - **Operator verification in built app:** After CHK-03, run a DynDon resize keeping the annotated topic -> reopen offline -> click saved note -> confirm it re-attaches to the passage; run a second resize excluding that topic -> confirm note stays readable/editable/exportable with excluded-passage notice.
+
+- [x] **CHK-07 · Real Offline Search, Bookmarks, History & Readiness Checks** *(Milestone: 36h · Deps: CHK-02, CHK-03)*
+  - **What the coder changes:** Wire `SearchView` (`R04`), `BookmarksView` (`R08`), `HomeView` (`X01`), and `ReadinessView` (`X02`) to live IndexedDB/SQLite records and mounted `.zim` entries; fix `bio-2` -> `cite-2` citation mismatch; remove all hardcoded mock metrics.
+  - **Existing v4 component reused:** `ipc::reader_search_titles`, `ipc::home_snapshot`, `ipc::readiness_get`, `crates/storage-sqlite::query`.
+  - **Operator verification in built app:** Search a keyword across 2 mounted ZIMs offline -> open result -> bookmark it -> cold restart offline -> verify bookmark, history, and Readiness checks reflect actual stored archives and notes.
+
+---
+
+## Milestone 2 — T+48h Working Hosted Inference
+
+- [x] **CHK-08 · Hosted Gemini Synthesis Proxy (`POST /api/synthesis`), Cost-Plus Metering & Dual-Source Citations (Roughed In · Disconnected for v1.0 GA)** *(Milestone: 48h · Deps: CHK-03, CHK-07)*
+  - **What the coder changes:** Keep Express `POST /api/synthesis` (`@google/genai`, `ENZIME_HOSTED_MODEL || 'gemini-4-hydrogen'`, full cost-plus `1.35×` token metering, HTTP 402 zero-subsidy guard) and the Reader/Research dual-source citation UI **roughed in and disconnected by default for v1.0 GA** (`ENZIME_ENABLE_HOSTED_SYNTHESIS=false`, `VITE_ENABLE_SYNTHESIS_CHATBOT=false`) so v1.0 ships with zero inference exposure.
+  - **Existing v4 component reused:** `crates/retrieval`, `crates/application::ask`, v5 `ReaderView` SVG citation tether & `ResearchView`.
+  - **Operator verification in built app:** In v1.0 default build, confirm `POST /api/synthesis` returns `HTTP 503` (`disabledForV1: true`) and Reader/Research/Upgrade UI clearly show the chatbot as roughed-in/disconnected with zero credit charges. To run the 48h engineering verification, flip both flags to `true`, top up credits, and confirm dual-source citations + cost-plus deduction.
+
+---
+
+## Milestone 3 — T+72h Working On-Device Inference Proof
+
+- [ ] **CHK-09 · On-Device Inference Provider Slot (`VENDOR/wllama3` / `crates/inference-wllama`)** *(Milestone: 72h · Deps: CHK-08 · Web provider slot complete; native Rust/wllama3 GGUF wiring pending Tauri build)*
+  - **What the coder changes:** Abstract synthesis behind `SynthesisProvider` (`hosted_gemini` | `offline_extractive` | `on_device_wllama`); add Preferences (`S01`) provider & GGUF model status panel and Tauri command bindings for `crates/inference-wllama` so the 72h native build runs the identical dual-source cited query air-gapped.
+  - **Existing v4 component reused:** `VENDOR/wllama3` (`3.5.1`), `crates/inference-wllama`, `crates/retrieval`.
+  - **Operator verification in built app:** In Tauri native build in airplane mode, load a GGUF model and run the exact dual-source (ZIM passage + personal note) question from CHK-08 -> confirm cited output generates locally and both citations reopen their sources.
+
+---
+
+## Store-Launch & GTM Track (Billing, PWA & Multi-Platform Releases)
+
+- [x] **CHK-10 · RevenueCat Billing, Full Cost-Plus AI Credits, 5-Note Taste-Test & Day-31 Grace** *(Milestone: GTM · Deps: CHK-03, CHK-05, CHK-08 · Web/PWA gating, prepaid credits, Upgrade sheet & Day-31 QA complete; native Play Kotlin SDK pending Android build)*
+  - **What the coder changes:** Implement unified `EntitlementStore` (`free` | `pro_lite` | `pro_plus_local_ai`) + separate prepaid consumable `hostedAiCreditsCents` (zero subsidy on Free or Pro Lite); implement 5-note Free Rich Annotation Taste-Test (starter ZIM unlimited); implement Upgrade Sheet with RevenueCat Play/Web Pro Lite subscription AND `$5`/`$20` consumable full cost-plus AI credit top-ups + Restore Purchases; enforce **Day-31 Offline Grace** (Read/Edit/Basic-Note/Export always allowed, new Pro actions paused with clear banner) plus a Preferences QA toggle to verify Day-31 field behavior.
+  - **Existing v4 component reused:** `crates/entitlement` (`policy.rs`, `artifact.rs`, `ts_golden.rs`), `apps/reader/src-tauri/src/billing.rs`, `stores/entitlementStore.ts`.
+  - **Operator verification in built app:** On Free tier, create 5 rich notes -> 6th rich note or DynDon resize opens Upgrade Sheet; activate Pro Lite -> offline Pro features unlock while hosted AI still requires prepaid credits; top up credits -> hosted synthesis deducts cost-plus charge; simulate Day-31 expired offline grace -> verify Read, Edit, plain-text Create, and JSON/Sidecar Export still succeed.
+
+- [x] **CHK-11 · PWA Offline Packaging, Install Prompt & Cold-Restart Acceptance** *(Milestone: GTM · Deps: CHK-02, CHK-03)*
+  - **What the coder changes:** Configure `vite-plugin-pwa` (`devOptions: { enabled: true }`, Workbox precache, `short_name: "EnZIME"`, `display: "standalone"`, 192px/512px/maskable PNGs + 180px `apple-touch-icon.png`), mount `PWAInstallButton` and `OfflineIndicator` in `AppShell`.
+  - **Existing v4 component reused:** v5 Vite/Tailwind shell + `VENDOR/AnZIMmermanLib-src` ZIM binary format.
+  - **Operator verification in built app:** Load PWA online -> install via in-app button -> enable airplane mode -> cold restart installed PWA -> open a real local `.zim` file -> save a passage note -> cold restart offline -> click note -> returns to exact passage.
+
+- [ ] **CHK-12 · Multi-Platform CI Matrix (`origin/master`), Legal & Store Submission** *(Milestone: GTM · Deps: CHK-01–CHK-11 · In-app Help & About attributions/disclaimers/privacy complete; native CI signing & store submission pending)*
+  - **What the coder changes:** Wire `origin/master` build lanes for Android (Play `.aab` + signed `.apk`), Linux cross-compiled Windows (`.exe` + NSIS), Windows native (`.msi`/`.msix` for MS Store), Linux (`.AppImage`, `.deb`, `.rpm`), and PWA; add real attribution notices (Wikipedia CC BY-SA, FAA, iFixit, Appropedia), medical/aviation disclaimers, and offline-first privacy policy to Help & About (`S03`).
+  - **Existing v4 component reused:** `scripts/build-lane.sh`, `scripts/build_set.py`, `scripts/verify-build-set.py`, `DOCS/BUILD-RECIPES.md`.
+  - **Operator verification in built app:** Inspect Help & About (`S03`) for attributions, disclaimers, and privacy statement; verify CI artifact SHA-256 manifest across Android, Windows, Linux, and PWA outputs.
