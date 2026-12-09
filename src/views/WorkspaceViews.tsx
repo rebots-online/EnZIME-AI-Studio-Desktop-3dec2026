@@ -2622,7 +2622,7 @@ export const PreferencesView: React.FC = () => {
               onClick={() =>
                 updatePreferences({
                   readerFontSizePx: 17,
-                  colorTheme: 'midnight',
+                  colorTheme: 'daybreak',
                   accentColor: 'teal',
                   deviceBudgetGib: 256,
                   budgetUnlimited: false,

@@ -50,7 +50,7 @@ export const INITIAL_PREFERENCES: EnzimePreferences = {
   totalDriveGib: 512,
   readerFontSizePx: 17,
   readerMeasure: 'standard',
-  colorTheme: 'midnight',
+  colorTheme: 'daybreak',
   accentColor: 'teal',
   customThemes: [],
   ttsEngine: 'kokoro',

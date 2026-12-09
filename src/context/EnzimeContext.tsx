@@ -2144,7 +2144,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return {
           ...prev,
           customThemes: nextCustom,
-          colorTheme: prev.colorTheme === themeId ? 'midnight' : prev.colorTheme,
+          colorTheme: prev.colorTheme === themeId ? 'daybreak' : prev.colorTheme,
         };
       });
       showToast('Deleted custom theme');

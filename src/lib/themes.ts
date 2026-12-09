@@ -40,6 +40,241 @@ export const MATERIAL_OPTIONS: Array<{
 ];
 
 export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
+  /* ── Field set: calm default plus five characterful companions ──── */
+  {
+    id: 'daybreak',
+    name: 'Daybreak',
+    author: 'EnZIME Studio',
+    description: 'Calm slate surfaces with one clear teal for actions. Quiet enough to read under stress.',
+    category: 'reading',
+    polarity: 'dark',
+    material: 'clean',
+    motion: 'subtle',
+    isBuiltIn: true,
+    colors: {
+      background: '#0F1418',
+      surfaceLowest: '#0A0E11',
+      surfaceLow: '#1A2228',
+      surface: '#222D35',
+      surfaceHigh: '#2B3842',
+      text: '#EEF3F5',
+      textMuted: '#A3B3BB',
+      primary: '#5EE6D0',
+      onPrimary: '#04241C',
+      secondary: '#7AA8FF',
+      tertiary: '#FFC47C',
+      outline: '#7D8E98',
+      outlineVariant: '#33424D',
+    },
+    typography: {
+      displayFont: '"Plus Jakarta Sans", sans-serif',
+      bodyFont: '"Plus Jakarta Sans", sans-serif',
+      editorialFont: '"Lora", Georgia, serif',
+      monoFont: '"JetBrains Mono", monospace',
+    },
+    geometry: {
+      radiusPx: 14,
+      borderWidthPx: 1,
+      shadowStrength: 16,
+      blurPx: 0,
+      textureOpacity: 0,
+    },
+  },
+  {
+    id: 'tactical',
+    name: 'Tactical',
+    author: 'EnZIME Studio',
+    description: 'Night-vision green on black with amber markers, monospaced type and scanlines, like a field display.',
+    category: 'design',
+    polarity: 'dark',
+    material: 'acrylic',
+    motion: 'subtle',
+    isBuiltIn: true,
+    colors: {
+      background: '#050A06',
+      surfaceLowest: '#020503',
+      surfaceLow: '#0B160D',
+      surface: '#102014',
+      surfaceHigh: '#172C1C',
+      text: '#B6FFC2',
+      textMuted: '#7FCF8E',
+      primary: '#39FF6A',
+      onPrimary: '#021205',
+      secondary: '#FFB000',
+      tertiary: '#FF4D3D',
+      outline: '#4F9A5E',
+      outlineVariant: '#1F4A2A',
+    },
+    typography: {
+      displayFont: '"JetBrains Mono", monospace',
+      bodyFont: '"JetBrains Mono", monospace',
+      editorialFont: '"Lora", Georgia, serif',
+      monoFont: '"JetBrains Mono", monospace',
+    },
+    geometry: {
+      radiusPx: 2,
+      borderWidthPx: 1,
+      shadowStrength: 10,
+      blurPx: 16,
+      textureOpacity: 0,
+    },
+  },
+  {
+    id: 'architect',
+    name: 'Architect',
+    author: 'EnZIME Studio',
+    description: 'Blueprint navy with drafting-grid paper, square corners and ruled outlines.',
+    category: 'design',
+    polarity: 'dark',
+    material: 'clean',
+    motion: 'subtle',
+    isBuiltIn: true,
+    colors: {
+      background: '#0D2B52',
+      surfaceLowest: '#0A2242',
+      surfaceLow: '#123560',
+      surface: '#183F70',
+      surfaceHigh: '#1F4A80',
+      text: '#EAF2FF',
+      textMuted: '#A9C2E8',
+      primary: '#FFC857',
+      onPrimary: '#2A1A00',
+      secondary: '#EAF2FF',
+      tertiary: '#FF8A70',
+      outline: '#7FA6DC',
+      outlineVariant: '#2C548A',
+    },
+    typography: {
+      displayFont: '"Space Grotesk", sans-serif',
+      bodyFont: '"Plus Jakarta Sans", sans-serif',
+      editorialFont: '"Lora", Georgia, serif',
+      monoFont: '"JetBrains Mono", monospace',
+    },
+    geometry: {
+      radiusPx: 0,
+      borderWidthPx: 2,
+      shadowStrength: 0,
+      blurPx: 0,
+      textureOpacity: 0,
+    },
+  },
+  {
+    id: 'starched',
+    name: 'Starched Collar',
+    author: 'EnZIME Studio',
+    description: 'Formal navy and ivory with serif headings and thin rules. Dressed for the office.',
+    category: 'reading',
+    polarity: 'dark',
+    material: 'clean',
+    motion: 'reduced',
+    isBuiltIn: true,
+    colors: {
+      background: '#0E1A2B',
+      surfaceLowest: '#0A1320',
+      surfaceLow: '#16263C',
+      surface: '#1D3049',
+      surfaceHigh: '#253B57',
+      text: '#F3EEE3',
+      textMuted: '#B8B2A4',
+      primary: '#C9B37E',
+      onPrimary: '#1A1405',
+      secondary: '#F3EEE3',
+      tertiary: '#E08A98',
+      outline: '#8591A6',
+      outlineVariant: '#3A4A62',
+    },
+    typography: {
+      displayFont: '"Playfair Display", Georgia, serif',
+      bodyFont: '"Plus Jakarta Sans", sans-serif',
+      editorialFont: '"Lora", Georgia, serif',
+      monoFont: '"JetBrains Mono", monospace',
+    },
+    geometry: {
+      radiusPx: 4,
+      borderWidthPx: 1,
+      shadowStrength: 6,
+      blurPx: 0,
+      textureOpacity: 0,
+    },
+  },
+  {
+    id: 'terra',
+    name: 'Terra',
+    author: 'EnZIME Studio',
+    description: 'Warm clay, bark and leaf colours on paper grain, like a well-used field guide.',
+    category: 'reading',
+    polarity: 'dark',
+    material: 'parchment',
+    motion: 'subtle',
+    isBuiltIn: true,
+    colors: {
+      background: '#1C1611',
+      surfaceLowest: '#130F0B',
+      surfaceLow: '#2A211A',
+      surface: '#342A21',
+      surfaceHigh: '#40342A',
+      text: '#F6EBDD',
+      textMuted: '#C7B49E',
+      primary: '#E8894A',
+      onPrimary: '#2A1203',
+      secondary: '#A8C66C',
+      tertiary: '#E06A5A',
+      outline: '#9A866F',
+      outlineVariant: '#4A3B2E',
+    },
+    typography: {
+      displayFont: '"Bricolage Grotesque", sans-serif',
+      bodyFont: '"Plus Jakarta Sans", sans-serif',
+      editorialFont: '"Lora", Georgia, serif',
+      monoFont: '"JetBrains Mono", monospace',
+    },
+    geometry: {
+      radiusPx: 14,
+      borderWidthPx: 1,
+      shadowStrength: 18,
+      blurPx: 0,
+      textureOpacity: 18,
+    },
+  },
+  {
+    id: 'candy',
+    name: 'Candy',
+    author: 'EnZIME Studio',
+    description: 'Glossy jewel colours on frosted glass, with gold for the main action.',
+    category: 'design',
+    polarity: 'dark',
+    material: 'glassmorphic',
+    motion: 'kinetic',
+    isBuiltIn: true,
+    colors: {
+      background: '#1A0E45',
+      surfaceLowest: '#120A2A',
+      surfaceLow: '#2A1A66',
+      surface: '#34217A',
+      surfaceHigh: '#40298F',
+      text: '#FFF8EC',
+      textMuted: '#E2D9FF',
+      primary: '#FFC933',
+      onPrimary: '#3A1D00',
+      secondary: '#FF5FA2',
+      tertiary: '#2EE6A8',
+      outline: '#A79AE0',
+      outlineVariant: '#4A3A9A',
+    },
+    typography: {
+      displayFont: '"Bricolage Grotesque", sans-serif',
+      bodyFont: '"Plus Jakarta Sans", sans-serif',
+      editorialFont: '"Lora", Georgia, serif',
+      monoFont: '"JetBrains Mono", monospace',
+    },
+    geometry: {
+      radiusPx: 20,
+      borderWidthPx: 1,
+      shadowStrength: 40,
+      blurPx: 18,
+      textureOpacity: 0,
+    },
+  },
   /* ── Core & Reading ─────────────────────────────────────────────── */
   {
     id: 'midnight',
@@ -655,9 +890,204 @@ export function isValidHex(val: unknown): val is string {
   return typeof val === 'string' && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(val.trim());
 }
 
+/* ── Readability floor ─────────────────────────────────────────────── */
+
+/** Body text must reach 7:1 on the page; secondary text and button labels 4.5:1. */
+export const BODY_TEXT_MIN_CONTRAST = 7;
+export const LABEL_MIN_CONTRAST = 4.5;
+
+function nudgeToContrast(fgHex: string, bgHex: string, minRatio: number): string {
+  if (computeContrastRatio(fgHex, bgHex) >= minRatio) return fgHex;
+  const towards = relativeLuminance(bgHex) < 0.4 ? '#FFFFFF' : '#000000';
+  for (let step = 1; step <= 20; step += 1) {
+    const candidate = mixHex(fgHex, towards, step * 0.05);
+    if (computeContrastRatio(candidate, bgHex) >= minRatio) return candidate;
+  }
+  return towards;
+}
+
+/**
+ * Returns the same palette with any text colour that falls below the floor moved just far enough
+ * to be readable. Palettes that already pass come back unchanged, so a theme keeps its character.
+ */
+export function ensureReadableColors(colors: ThemeColors): ThemeColors {
+  const text = nudgeToContrast(colors.text, colors.background, BODY_TEXT_MIN_CONTRAST);
+  const mutedOnPage = nudgeToContrast(colors.textMuted, colors.background, LABEL_MIN_CONTRAST);
+  const textMuted = nudgeToContrast(
+    nudgeToContrast(mutedOnPage, colors.surface, LABEL_MIN_CONTRAST),
+    colors.surfaceHigh,
+    LABEL_MIN_CONTRAST
+  );
+  // Accent colours double as link and icon colours, so they must be readable on the page as well.
+  const accent = (hex: string) =>
+    nudgeToContrast(nudgeToContrast(hex, colors.background, LABEL_MIN_CONTRAST), colors.surface, LABEL_MIN_CONTRAST);
+  const primary = accent(colors.primary);
+  const secondary = accent(colors.secondary);
+  const tertiary = accent(colors.tertiary);
+  const onPrimary =
+    computeContrastRatio(colors.onPrimary, primary) >= LABEL_MIN_CONTRAST
+      ? colors.onPrimary
+      : computeContrastRatio('#FFFFFF', primary) >= computeContrastRatio('#000000', primary)
+      ? '#FFFFFF'
+      : '#000000';
+  const next: ThemeColors = { ...colors, text, textMuted, primary, secondary, tertiary, onPrimary };
+  const unchanged = (Object.keys(next) as Array<keyof ThemeColors>).every((key) => next[key] === colors[key]);
+  return unchanged ? colors : next;
+}
+
+/* ── Picker groups: themes sorted by what a person would reach for them for ── */
+
+export interface ThemeUseGroup {
+  id: string;
+  label: string;
+  themeIds: string[];
+}
+
+export const THEME_USE_GROUPS: ThemeUseGroup[] = [
+  { id: 'everyday', label: 'Everyday', themeIds: ['daybreak', 'daylight', 'midnight', 'terra'] },
+  { id: 'night-field', label: 'Night and field', themeIds: ['tactical', 'night_red'] },
+  { id: 'long-reading', label: 'Long reading', themeIds: ['parchment', 'starched', 'kinetic'] },
+  { id: 'touch-glass', label: 'Touch and glass', themeIds: ['skeuomorphic', 'neumorphic', 'glassmorphic', 'acrylic'] },
+  { id: 'loud', label: 'Loud', themeIds: ['candy', 'brutalist', 'architect'] },
+  { id: 'seasons', label: 'Seasons', themeIds: ['christmas', 'easter', 'halloween', 'autumn'] },
+];
+
+/** One plain-word line per built-in theme, shown under its name in pickers. */
+export const THEME_TAGLINES: Record<string, string> = {
+  daybreak: 'Calm and clear',
+  daylight: 'Bright and plain',
+  midnight: 'Dark and quiet',
+  terra: 'Warm field guide',
+  tactical: 'Night-vision display',
+  night_red: 'Red light for dark rooms',
+  parchment: 'Old paper',
+  starched: 'Formal serif',
+  kinetic: 'Magazine type',
+  skeuomorphic: 'Buttons you can feel',
+  neumorphic: 'Soft and pillowy',
+  glassmorphic: 'Frosted glass',
+  acrylic: 'Clear glass',
+  candy: 'Glossy and playful',
+  brutalist: 'Hard edges',
+  architect: 'Blueprint grid',
+  christmas: 'Winter',
+  easter: 'Spring',
+  halloween: 'October',
+  autumn: 'Autumn',
+};
+
+/** Groups every theme for a picker. Themes a person made or imported come last under "Yours". */
+export function groupThemesByUse(
+  themes: EnzimeThemeDefinition[]
+): Array<{ id: string; label: string; items: EnzimeThemeDefinition[] }> {
+  const byId = new Map(themes.map((theme) => [theme.id, theme]));
+  const placed = new Set<string>();
+  const groups = THEME_USE_GROUPS.map((group) => {
+    const items = group.themeIds
+      .map((id) => byId.get(id))
+      .filter((theme): theme is EnzimeThemeDefinition => Boolean(theme));
+    items.forEach((theme) => placed.add(theme.id));
+    return { id: group.id, label: group.label, items };
+  });
+  const rest = themes.filter((theme) => !placed.has(theme.id));
+  if (rest.length > 0) groups.push({ id: 'yours', label: 'Yours', items: rest });
+  return groups.filter((group) => group.items.length > 0);
+}
+
 /* ── Theme Resolution & Live DOM Application ────────────────────────── */
 
 const POLARITY_COMPANION_COLORS: Record<string, Partial<ThemeColors> | undefined> = {
+  // Light variants for the field set (each is natively dark)
+  'daybreak:light': {
+    background: '#F5F8F9',
+    surfaceLowest: '#FFFFFF',
+    surfaceLow: '#EDF2F4',
+    surface: '#E4EBEE',
+    surfaceHigh: '#D8E1E6',
+    text: '#12202A',
+    textMuted: '#4D616D',
+    primary: '#0E7C6B',
+    onPrimary: '#FFFFFF',
+    secondary: '#3B6FE0',
+    tertiary: '#B45309',
+    outline: '#5F7380',
+    outlineVariant: '#D5DEE3',
+  },
+  'tactical:light': {
+    background: '#E9E6D6',
+    surfaceLowest: '#F4F1E2',
+    surfaceLow: '#DFDCC9',
+    surface: '#D5D2BD',
+    surfaceHigh: '#C9C6AF',
+    text: '#1B2416',
+    textMuted: '#3F4B36',
+    primary: '#2F5D22',
+    onPrimary: '#F1FFE9',
+    secondary: '#8F3200',
+    tertiary: '#A3200F',
+    outline: '#5C6A50',
+    outlineVariant: '#B9B79F',
+  },
+  'architect:light': {
+    background: '#FAFAF7',
+    surfaceLowest: '#FFFFFF',
+    surfaceLow: '#F1F1EC',
+    surface: '#E8E8E1',
+    surfaceHigh: '#DDDDD4',
+    text: '#14213D',
+    textMuted: '#4B5A78',
+    primary: '#14213D',
+    onPrimary: '#FAFAF7',
+    secondary: '#C2410C',
+    tertiary: '#1D4ED8',
+    outline: '#4B5A78',
+    outlineVariant: '#C9CCD6',
+  },
+  'starched:light': {
+    background: '#FBF8F1',
+    surfaceLowest: '#FFFFFF',
+    surfaceLow: '#F3EFE5',
+    surface: '#EAE5D8',
+    surfaceHigh: '#DFD9C9',
+    text: '#14213A',
+    textMuted: '#56607A',
+    primary: '#14213A',
+    onPrimary: '#FBF8F1',
+    secondary: '#7A1F2B',
+    tertiary: '#8A6D1F',
+    outline: '#6B7388',
+    outlineVariant: '#C9C2B2',
+  },
+  'terra:light': {
+    background: '#F6EFE4',
+    surfaceLowest: '#FFFAF2',
+    surfaceLow: '#EEE4D5',
+    surface: '#E5D9C7',
+    surfaceHigh: '#DACBB5',
+    text: '#2B1D12',
+    textMuted: '#6A5646',
+    primary: '#9A3F10',
+    onPrimary: '#FFFFFF',
+    secondary: '#5E7A1E',
+    tertiary: '#A3200F',
+    outline: '#7D6A58',
+    outlineVariant: '#D9C7B0',
+  },
+  'candy:light': {
+    background: '#F6ECFF',
+    surfaceLowest: '#FFFFFF',
+    surfaceLow: '#EFE2FF',
+    surface: '#E7D6FF',
+    surfaceHigh: '#DCC6FF',
+    text: '#2A1458',
+    textMuted: '#4A3A7A',
+    primary: '#6A1FC4',
+    onPrimary: '#FFFFFF',
+    secondary: '#C2247A',
+    tertiary: '#0E8A66',
+    outline: '#7A68A8',
+    outlineVariant: '#D4C2F2',
+  },
   // Dark variants for natively Light built-in themes
   'daylight:dark': BUILTIN_THEMES.find((t) => t.id === 'midnight')?.colors,
   'parchment:dark': {
@@ -931,7 +1361,9 @@ export function resolveThemeById(
     customThemes.find((t) => t.id === normalizedId) ??
     BUILTIN_THEMES.find((t) => t.id === normalizedId) ??
     BUILTIN_THEMES[0];
-  return adaptThemePolarity(base, polarityOverride);
+  const adapted = adaptThemePolarity(base, polarityOverride);
+  const colors = ensureReadableColors(adapted.colors);
+  return colors === adapted.colors ? adapted : { ...adapted, colors };
 }
 
 export function applyThemeToDocument(
