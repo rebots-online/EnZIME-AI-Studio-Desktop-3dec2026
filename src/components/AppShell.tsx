@@ -29,7 +29,7 @@ const BREADCRUMBS: Record<RouteId, BreadcrumbItem[]> = {
   ],
   K01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Get Books' }],
   D01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Fit to storage' }],
-  O01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Research' }],
+  O01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Search' }],
   T01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Theme Studio' }],
   S01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Account & Preferences' }],
   S03: [{ label: 'EnZIME', route: 'X01' }, { label: 'Help & About' }],
@@ -71,7 +71,6 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     toggleBookmark,
     toastMessage,
     isProActive,
-    chatbotEnabled,
     communityPortalEnabled,
     communityPortalUrl,
     openUpgradeModal,
@@ -147,9 +146,6 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     { id: 'R02', label: 'Get offline books', icon: 'cloud_download', active: isBrowseActive },
     { id: 'D01', label: 'Fit to storage', icon: 'sd_storage', active: isDynDonActive },
     { id: 'T01', label: 'Themes', icon: 'palette', active: route === 'T01' },
-    ...(chatbotEnabled
-      ? [{ id: 'O01' as RouteId, label: 'Research', icon: 'travel_explore', active: route === 'O01' }]
-      : []),
   ];
 
   const mobileTabs: Array<{ route: RouteId; label: string; icon: string; active: boolean }> = [

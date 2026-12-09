@@ -119,34 +119,8 @@ export type PaywallPlacement =
   | 'storage_sd_cross_sell'
   | 'zim_author_studio'
   | 'lifetime_cross_sell'
-  | 'ai_credits_cross_sell'
   | 'settings_account';
 
-export const PREVIEW_AI_CREDIT_PACKAGES: BillingPackageOption[] = [
-  {
-    id: 'credits_5',
-    identifier: 'credits_5',
-    productId: 'enzime_ai_credits_5',
-    title: '$5 Hosted AI Credit Pack',
-    subtitle: 'Prepaid zero-subsidy balance (~40–80 cited research queries). Never expires.',
-    formattedPrice: '$5.00',
-    periodLabel: 'one-time pack',
-    isAnnual: false,
-    isLiveRcPackage: false,
-  },
-  {
-    id: 'credits_20',
-    identifier: 'credits_20',
-    productId: 'enzime_ai_credits_20',
-    title: '$20 Hosted AI Credit Pack',
-    subtitle: 'Prepaid zero-subsidy balance (~160–320 cited research queries). Never expires.',
-    formattedPrice: '$20.00',
-    periodLabel: 'one-time pack',
-    badge: 'POPULAR',
-    isAnnual: false,
-    isLiveRcPackage: false,
-  },
-];
 
 const APP_USER_ID_RE = /^[a-zA-Z0-9._:@$-]{3,128}$/;
 const GRACE_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
@@ -273,11 +247,15 @@ function mapPackagePeriodLabel(pkg: Package): { periodLabel: string; isAnnual: b
   }
 }
 
+export function isLiteOffering(offering: Offering): boolean {
+  return offering.availablePackages.length > 0 && offering.availablePackages.every(
+    pkg => PREVIEW_FALLBACK_PACKAGES.some(lite => lite.productId === pkg.product.identifier)
+  );
+}
+
 export async function loadBillingOfferings(appUserId: string): Promise<{
   packages: BillingPackageOption[];
   offering: Offering | null;
-  creditPackages: BillingPackageOption[];
-  creditOffering: Offering | null;
   hasDashboardPaywall: boolean;
   isLive: boolean;
   config: BillingRuntimeConfig;
@@ -288,8 +266,6 @@ export async function loadBillingOfferings(appUserId: string): Promise<{
     return {
       packages: PREVIEW_FALLBACK_PACKAGES,
       offering: null,
-      creditPackages: PREVIEW_AI_CREDIT_PACKAGES,
-      creditOffering: null,
       hasDashboardPaywall: false,
       isLive: false,
       config,
@@ -321,22 +297,12 @@ export async function loadBillingOfferings(appUserId: string): Promise<{
     const offerings = await instance.getOfferings();
     const targetOffering =
       (config.offeringId && offerings.all[config.offeringId]) || offerings.current;
-    const creditOffering = offerings.all['ai_credits'] ?? null;
-    const creditPackages =
-      creditOffering && creditOffering.availablePackages.length > 0
-        ? creditOffering.availablePackages.map((pkg) => ({
-            ...mapRcPackage(pkg),
-            periodLabel: 'one-time pack',
-          }))
-        : PREVIEW_AI_CREDIT_PACKAGES;
 
-    if (!targetOffering || targetOffering.availablePackages.length === 0) {
+    if (!targetOffering || !isLiteOffering(targetOffering)) {
       return {
         packages: PREVIEW_FALLBACK_PACKAGES,
-        offering: targetOffering ?? null,
-        creditPackages,
-        creditOffering,
-        hasDashboardPaywall: Boolean(targetOffering?.hasPaywall),
+        offering: null,
+        hasDashboardPaywall: false,
         isLive: true,
         config,
         error:
@@ -354,8 +320,6 @@ export async function loadBillingOfferings(appUserId: string): Promise<{
     return {
       packages: mapped,
       offering: targetOffering,
-      creditPackages,
-      creditOffering,
       hasDashboardPaywall: Boolean(targetOffering.hasPaywall),
       isLive: true,
       config,
@@ -366,8 +330,6 @@ export async function loadBillingOfferings(appUserId: string): Promise<{
     return {
       packages: PREVIEW_FALLBACK_PACKAGES,
       offering: null,
-      creditPackages: PREVIEW_AI_CREDIT_PACKAGES,
-      creditOffering: null,
       hasDashboardPaywall: false,
       isLive: true,
       config,
