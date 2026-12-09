@@ -14,6 +14,7 @@ Source Revisions:
   - Vendored Tauri 2:               vendor.tauri.v2.11.1 (tag tauri-v2.11.1, commit e5ae5b93cdd310045191cc0526f253140ad64b87)
   - Vendored wllama3:               vendor.wllama.3.5.1 (tag 3.5.1, commit 766d28e03eeac044fe055327d06b83d3f9b84544)
 Target Org Branch: origin/master (explicitly normalized from AI Studio `main`)
+Scope revision:   2026-12-09 · Lite inference boundary · supersedes earlier hosted engineering flags for Lite
 Dependencies:
   - Rust workspace & SQLite schema `enzime.sqlite.v1` + DynDon migration (from EnZIME-v4)
   - Sidecar schema `enzime.sidecar.cbor.v1` & Entitlement schema `enzime.entitlement.cbor.v1`
@@ -22,6 +23,10 @@ Dependencies:
 ```
 
 ---
+
+## Lite edition boundary
+
+Lite delivers Reader, DynDon and annotations. Hosted and on-device generative inference are future-edition components. Their implementation may be retained in source, but Lite never initializes a provider, registers a synthesis endpoint, exposes a research/chat route, or offers inference credit purchases. Environment flags and account entitlements cannot enable them in Lite. Offline search and read-aloud remain independent reader functions. The 48h/72h inference proofs belong to separate engineering builds.
 
 ## 1. Branch & Repository Normalization Rule (`main` vs. `master`)
 

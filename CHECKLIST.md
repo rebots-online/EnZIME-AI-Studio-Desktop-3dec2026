@@ -14,11 +14,16 @@ Source Revisions:
   - Vendored Tauri 2:               vendor.tauri.v2.11.1 (commit e5ae5b93cdd310045191cc0526f253140ad64b87)
   - Vendored wllama3:               vendor.wllama.3.5.1 (commit 766d28e03eeac044fe055327d06b83d3f9b84544)
 Dependencies:     DOCS/ARCHITECTURE.md (v5.0.0-rc1)
+Scope revision:   2026-12-09 · LITE-01 supersedes CHK-08/09/10 inference instructions for Lite
 Assignment Rule:  Every item below is independently assignable and specifies what the coder changes,
                   which existing EnZIME-v4 component is reused, and how the operator verifies it in the built app.
 ```
 
 ---
+
+## Lite edition acceptance
+
+- [ ] **LITE-01 · Disconnect inference throughout Lite** (owner: application engineer; depends on architecture Lite edition boundary). Preserve future provider source. Remove provider construction, synthesis route registration, public capability metadata, Research navigation/deep links, and inference credit displays, purchase paths and offers from Lite. Check with old enable flags set and a paid account. Verify ordinary Reader/search, notes, DynDon, read-aloud and Lite subscriptions remain accessible. Record source and runtime verification independently.
 
 ## Phase 0 — Repository Normalization & Baseline Publication
 
