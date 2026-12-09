@@ -86,6 +86,9 @@ export interface ZimArchive {
   topics?: string[];
   compressionSummary?: string;
   verifiedAt?: string;
+  license?: string;
+  attribution?: string;
+  derivedFrom?: string;
 }
 
 export interface ArticleCitationSpan {

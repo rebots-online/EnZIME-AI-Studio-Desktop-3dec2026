@@ -8,6 +8,7 @@ import { useOnlineStatus } from '../hooks/usePWAInstall';
 import { KOKORO_VOICES, KokoroEngineStatus, kokoroTts } from '../lib/kokoroClient';
 import { isValidAppUserId, sanitizeExternalHttpsUrl } from '../lib/revenuecat';
 import { formatBytes } from '../lib/storageDb';
+import { DE_NOVO_LICENSE_OPTIONS, resolveDerivativeLicense } from '../lib/zimLicense';
 import { CatalogCollection } from '../types/enzime';
 
 /* R06 · Notes & Highlights */
@@ -19,6 +20,8 @@ export const NotesView: React.FC = () => {
     updateNoteContent,
     resolveNoteAnchor,
     exportWorkspaceNotesJson,
+    isProActive,
+    openUpgradeModal,
   } = useEnzime();
   const [filter, setFilter] = useState('');
 
@@ -87,6 +90,28 @@ export const NotesView: React.FC = () => {
           />
         </div>
       </div>
+
+      {!isProActive && (
+        <div className="bg-surface-container-low border border-outline-variant rounded-lg px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <p className="text-body-sm text-on-surface-variant">
+            <strong className="text-on-surface">Unlimited field recordings &amp; sketches:</strong>{' '}
+            Pro-Prepper Pro Lite removes the rich-note limit on downloaded Wikipedia &amp; medical
+            ZIMs while keeping plain notes and JSON exports free forever.
+          </p>
+          <button
+            type="button"
+            onClick={() =>
+              openUpgradeModal(
+                'Unlock unlimited voice memos, sketches, photos, and videos anchored across every ZIM archive.',
+                { placement: 'notes_backup_cross_sell' }
+              )
+            }
+            className="min-h-[36px] px-gutter-md rounded bg-secondary-container text-primary border border-primary/40 hover:border-primary font-label text-label-sm font-semibold whitespace-nowrap shrink-0"
+          >
+            Upgrade to Pro Lite
+          </button>
+        </div>
+      )}
 
       {filtered.length === 0 ? (
         <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
@@ -1471,7 +1496,12 @@ export const CatalogsView: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => openUpgradeModal('Unlock curated Pro-Prepper off-grid packs and DynDon resizing.')}
+                  onClick={() =>
+                    openUpgradeModal(
+                      'Unlock curated Pro-Prepper off-grid packs and DynDon resizing.',
+                      { placement: 'catalog_pro_pack' }
+                    )
+                  }
                   className="min-h-[38px] px-gutter-md rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-sm font-semibold"
                 >
                   Upgrade · $4.99/mo
@@ -1795,6 +1825,45 @@ export const CatalogsView: React.FC = () => {
               );
             })}
           </div>
+
+          {/* Creator-Authored ZIM Distribution Integrated Directly into EnZIME Library */}
+          <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg mt-2">
+            <div className="flex flex-col gap-1.5 max-w-2xl">
+              <span className="font-mono text-[11px] uppercase text-primary font-semibold">
+                EnZIME Creator Distribution · Integrated into EnZIME Library
+              </span>
+              <h2 className="font-title text-title-md text-on-surface">
+                Author, publish &amp; monetize your own offline ZIM guides here
+              </h2>
+              <p className="text-body-sm text-on-surface-variant leading-relaxed">
+                Regional rapid-response manuals (earthquake, wildfire, coastal storm), clinical
+                field handbooks, and homesteading guides built as cleanly-licensed de novo ZIMs
+                publish directly alongside EnZIME&apos;s curated books — verified with SHA-256,
+                DynDon-compatible, and monetized via RevenueCat creator revenue share.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate('D08')}
+                className="min-h-[40px] px-gutter-md rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:border-primary font-label text-label-sm font-semibold whitespace-nowrap"
+              >
+                Prepare Licensed ZIM
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  openUpgradeModal(
+                    'Author de novo ZIM books with our WYSIWYG & PDF/Web ingestion studio and publish directly into the EnZIME Library catalog with creator revenue share.',
+                    { placement: 'zim_author_studio' }
+                  )
+                }
+                className="min-h-[40px] px-gutter-md rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-sm font-semibold whitespace-nowrap"
+              >
+                Author &amp; Publish · Pro
+              </button>
+            </div>
+          </section>
         </div>
       )}
 
@@ -1814,7 +1883,8 @@ export const CatalogsView: React.FC = () => {
 
 /* D07 · Storage Locations (Live Browser Storage Telemetry) */
 export const StorageLocationsView: React.FC = () => {
-  const { storageLocations, setActiveStorageLocation, totalZimBytes } = useEnzime();
+  const { storageLocations, setActiveStorageLocation, totalZimBytes, isProActive, openUpgradeModal } =
+    useEnzime();
   const [quotaInfo, setQuotaInfo] = useState<{ usage: number; quota: number } | null>(null);
 
   useEffect(() => {
@@ -1912,18 +1982,68 @@ export const StorageLocationsView: React.FC = () => {
           removable media writes are restricted.
         </p>
       </div>
+
+      {!isProActive && (
+        <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="min-w-0">
+            <h2 className="font-title text-title-sm text-on-surface">
+              Tight on phone or SD card space?
+            </h2>
+            <p className="text-body-sm text-on-surface-variant">
+              Pro-Prepper Pro Lite includes on-device DynDon storage fitting so multi-GB archives
+              automatically resize to fit whatever free space remains.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              openUpgradeModal(
+                'Fit large offline libraries to tight internal storage or microSD cards with DynDon.',
+                { placement: 'storage_sd_cross_sell' }
+              )
+            }
+            className="min-h-[38px] px-gutter-md rounded bg-secondary-container text-primary border border-primary/40 hover:border-primary font-label text-label-sm font-semibold whitespace-nowrap shrink-0"
+          >
+            Unlock DynDon Fitting
+          </button>
+        </div>
+      )}
     </div>
   );
 };
 
-/* D08 · Excerpt & Stitch ZIM Builder */
+/* D08 · Excerpt & Stitch ZIM Builder with Derivative License Remarking & De Novo Redistribution Clarifier */
 export const ExcerptBuilderView: React.FC = () => {
-  const { archives, articles, applyDynDonSelection, navigate } = useEnzime();
-  const [title, setTitle] = useState('Field Medical & Water Excerpt 2026');
+  const { archives, articles, applyDynDonSelection, navigate, isProActive, openUpgradeModal } =
+    useEnzime();
+  const [title, setTitle] = useState('Regional Earthquake & Medical Field Excerpt 2026');
   const [selectedZimIds, setSelectedZimIds] = useState<string[]>(() =>
     archives.slice(0, 1).map((a) => a.id)
   );
+  const [workOrigin, setWorkOrigin] = useState<'derivative' | 'de_novo'>('derivative');
+  const [deNovoLicense, setDeNovoLicense] = useState<string>('CC-BY-SA-4.0');
+  const [authorAttribution, setAuthorAttribution] = useState<string>('');
   const [busy, setBusy] = useState(false);
+
+  const selectedSourceArchives = useMemo(
+    () => archives.filter((a) => selectedZimIds.includes(a.id)),
+    [archives, selectedZimIds]
+  );
+
+  const licenseResolution = useMemo(
+    () =>
+      resolveDerivativeLicense(
+        workOrigin === 'de_novo'
+          ? []
+          : selectedSourceArchives.map((a) => ({
+              id: a.id,
+              title: a.title,
+              filename: a.filename,
+              license: a.license,
+            }))
+      ),
+    [selectedSourceArchives, workOrigin]
+  );
 
   const candidateArticles = useMemo(
     () => articles.filter((a) => selectedZimIds.includes(a.zimId)),
@@ -1971,6 +2091,9 @@ export const ExcerptBuilderView: React.FC = () => {
       keepTopicKeys: selectedTopicKeys,
       customName: title,
       replaceSources: false,
+      desiredLicense: workOrigin === 'de_novo' ? deNovoLicense : undefined,
+      desiredAttribution: authorAttribution.trim() || undefined,
+      isDeNovo: workOrigin === 'de_novo',
     });
     setBusy(false);
     if (report) {
@@ -1978,20 +2101,45 @@ export const ExcerptBuilderView: React.FC = () => {
     }
   };
 
+  const selectedDeNovoOption =
+    DE_NOVO_LICENSE_OPTIONS.find((opt) => opt.id === deNovoLicense) ?? DE_NOVO_LICENSE_OPTIONS[0];
+
   return (
     <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-xl">
       <section className="flex flex-col gap-gutter-xs">
-        <span className="font-label text-label-sm text-secondary uppercase">DynDon Export</span>
+        <span className="font-label text-label-sm text-secondary uppercase">DynDon Export &amp; Licensing</span>
         <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
           Create excerpt / stitch ZIM
         </h1>
         <p className="text-body-md text-on-surface-variant max-w-prose">
-          Package selected topics from one or more mounted archives into a brand-new standalone ZIM
-          v6 binary stored in your Library.
+          Package selected topics into a standalone ZIM v6 binary with automatic source license
+          remarking — or declare a redistribution license for original de novo editions destined
+          for community sharing or the EnZIME Library.
         </p>
       </section>
 
-      <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg max-w-2xl">
+      {!isProActive && (
+        <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md max-w-3xl">
+          <p className="text-body-sm text-on-surface-variant">
+            <strong className="text-on-surface">Pro-Prepper Pro Lite</strong> unlocks writing
+            custom excerpt and stitched ZIM binaries to your offline Library.
+          </p>
+          <button
+            type="button"
+            onClick={() =>
+              openUpgradeModal(
+                'Creating standalone excerpt and stitched ZIM binaries is included in Pro-Prepper Pro Lite.',
+                { placement: 'excerpt_studio_upsell' }
+              )
+            }
+            className="min-h-[38px] px-gutter-md rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-sm font-semibold whitespace-nowrap shrink-0"
+          >
+            Unlock Pro Lite
+          </button>
+        </div>
+      )}
+
+      <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg max-w-3xl">
         <label className="flex flex-col gap-gutter-xs">
           <span className="font-label text-label-md text-on-surface">Output edition title</span>
           <input
@@ -2001,6 +2149,121 @@ export const ExcerptBuilderView: React.FC = () => {
             className="min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary focus:outline-none"
           />
         </label>
+
+        {/* Provenance & Redistribution Licensing Mode */}
+        <div className="flex flex-col gap-gutter-sm border border-outline-variant rounded-md p-gutter-md bg-surface-container">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-label text-label-md font-semibold text-on-surface">
+              License Provenance &amp; Redistribution Rights
+            </span>
+            <span className="font-mono text-[11px] font-semibold text-primary">
+              Writes M/License:{' '}
+              {workOrigin === 'de_novo' ? selectedDeNovoOption.spdx : licenseResolution.resolvedSpdx}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setWorkOrigin('derivative')}
+              className={`p-2.5 rounded border text-left transition-colors ${
+                workOrigin === 'derivative'
+                  ? 'bg-secondary-container border-primary text-on-surface'
+                  : 'bg-surface-container-lowest border-outline-variant text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              <span className="block font-label text-label-sm font-semibold">
+                Derivative of Mounted ZIM(s)
+              </span>
+              <span className="block text-[11px] opacity-85 mt-0.5">
+                Auto-remarks source licenses &amp; writes a compatible derivative M/License
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setWorkOrigin('de_novo')}
+              className={`p-2.5 rounded border text-left transition-colors ${
+                workOrigin === 'de_novo'
+                  ? 'bg-secondary-container border-primary text-on-surface'
+                  : 'bg-surface-container-lowest border-outline-variant text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              <span className="block font-label text-label-sm font-semibold">
+                De Novo Original Work (Redistribution)
+              </span>
+              <span className="block text-[11px] opacity-85 mt-0.5">
+                Clarify your desired license for sharing or monetizing inside EnZIME Library
+              </span>
+            </button>
+          </div>
+
+          {workOrigin === 'derivative' ? (
+            <div
+              className={`rounded border p-gutter-sm flex flex-col gap-1 ${
+                !licenseResolution.compatible
+                  ? 'bg-tertiary-container/30 border-tertiary'
+                  : 'bg-surface-container-lowest border-outline-variant'
+              }`}
+            >
+              <p className="text-[12px] text-on-surface-variant leading-snug">
+                {licenseResolution.explanation}
+              </p>
+              {licenseResolution.sourceLicenses.length > 0 && (
+                <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[11px] text-outline">
+                  {licenseResolution.sourceLicenses.map((src) => (
+                    <span key={src.zimId}>
+                      {src.title}: <strong className="text-on-surface-variant">{src.rawLicense}</strong>
+                    </span>
+                  ))}
+                </div>
+              )}
+              {!licenseResolution.compatible && licenseResolution.warning && (
+                <p className="text-[12px] text-tertiary font-medium pt-0.5">
+                  {licenseResolution.warning}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2.5 bg-surface-container-lowest border border-outline-variant rounded p-gutter-sm">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm text-on-surface">
+                  Desired redistribution license for this de novo ZIM
+                </span>
+                <select
+                  value={deNovoLicense}
+                  onChange={(e) => setDeNovoLicense(e.target.value)}
+                  className="min-h-[40px] px-gutter-sm rounded bg-surface-container border border-outline-variant text-on-surface text-body-sm focus:border-primary focus:outline-none"
+                >
+                  {DE_NOVO_LICENSE_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label} ({opt.id})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="text-[12px] text-on-surface-variant">
+                {selectedDeNovoOption.redistributionNote}{' '}
+                <strong className={!selectedDeNovoOption.nonCommercial ? 'text-primary' : 'text-tertiary'}>
+                  {!selectedDeNovoOption.nonCommercial
+                    ? 'Eligible for paid distribution inside EnZIME Library.'
+                    : 'Free/non-commercial sharing only (not eligible for paid EnZIME packs).'}
+                </strong>
+              </p>
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm text-on-surface">
+                  Author / Publisher attribution (written to M/Attribution)
+                </span>
+                <input
+                  type="text"
+                  value={authorAttribution}
+                  onChange={(e) => setAuthorAttribution(e.target.value)}
+                  placeholder="e.g., Jane Doe · SoCal CERT Field Team (2026)"
+                  className="min-h-[38px] px-gutter-sm rounded bg-surface-container border border-outline-variant text-on-surface text-body-sm placeholder:text-outline focus:border-primary focus:outline-none"
+                />
+              </label>
+            </div>
+          )}
+        </div>
 
         <div className="flex flex-col gap-gutter-xs">
           <span className="font-label text-label-md text-on-surface">Source ZIM archive(s)</span>
@@ -2022,7 +2285,7 @@ export const ExcerptBuilderView: React.FC = () => {
                       : 'bg-surface-container text-on-surface-variant border-outline-variant'
                   }`}
                 >
-                  {a.shortLabel} ({formatBytes(a.sizeBytes)})
+                  {a.shortLabel} ({formatBytes(a.sizeBytes)}){a.license ? ` · ${a.license}` : ''}
                 </button>
               );
             })}

@@ -24,6 +24,9 @@ export interface ZimBuildSpec {
   description: string;
   language: string;
   creator: string;
+  license?: string;
+  attribution?: string;
+  derivedFrom?: string;
   articles: ZimInputArticle[];
 }
 
@@ -139,7 +142,10 @@ export function buildZimBinary(spec: ZimBuildSpec): Uint8Array {
     ['Description', spec.description],
     ['Language', spec.language],
     ['Creator', spec.creator],
-    ['Date', '2026-12-08'],
+    ['Date', '2026-12-09'],
+    ...(spec.license ? [['License', spec.license] as [string, string]] : []),
+    ...(spec.attribution ? [['Attribution', spec.attribution] as [string, string]] : []),
+    ...(spec.derivedFrom ? [['DerivedFrom', spec.derivedFrom] as [string, string]] : []),
   ];
 
   for (const [key, val] of metaPairs) {

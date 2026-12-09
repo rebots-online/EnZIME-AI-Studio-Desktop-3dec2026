@@ -72,6 +72,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     toastMessage,
     isProActive,
     chatbotEnabled,
+    communityPortalEnabled,
+    communityPortalUrl,
     openUpgradeModal,
     archives,
   } = useEnzime();
@@ -272,6 +274,29 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 )}
               </button>
             ))}
+
+            {/* Self-hosted User / Prepper Community Portal — roughed in, hidden until VITE_ENABLE_COMMUNITY_PORTAL=true */}
+            {communityPortalEnabled && (
+              <a
+                href={communityPortalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="User & Prepper Community"
+                className={navItemClass(false, sidebarFolded)}
+              >
+                <span className="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">
+                  forum
+                </span>
+                {!sidebarFolded && (
+                  <span className="font-label text-label-lg truncate flex-1">Community</span>
+                )}
+                {!sidebarFolded && (
+                  <span className="material-symbols-outlined text-[14px] text-outline shrink-0" aria-hidden="true">
+                    open_in_new
+                  </span>
+                )}
+              </a>
+            )}
           </nav>
         </div>
 
@@ -407,7 +432,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
             <button
               type="button"
-              onClick={() => openUpgradeModal()}
+              onClick={() =>
+                openUpgradeModal(undefined, {
+                  placement: isProActive ? 'lifetime_cross_sell' : 'topbar_upgrade',
+                })
+              }
               className={`inline-flex items-center gap-gutter-xs min-h-[38px] px-gutter-md rounded font-label text-label-md font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 isProActive
                   ? 'bg-success-container text-primary border border-primary/50 hover:opacity-90'
@@ -633,6 +662,19 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     <span className="font-label text-label-lg">{label}</span>
                   </button>
                 ))}
+                {communityPortalEnabled && (
+                  <a
+                    href={communityPortalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={navItemClass(false, false)}
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      forum
+                    </span>
+                    <span className="font-label text-label-lg">User &amp; Prepper Community</span>
+                  </a>
+                )}
               </div>
             </div>
 

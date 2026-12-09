@@ -1178,6 +1178,23 @@ export const ReaderView: React.FC = () => {
                 bookmark
               </span>
             </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                openUpgradeModal(
+                  'Edit ZIM articles visually in WYSIWYG mode or insert PDFs & web pages into this book — with automatic derivative license remarking.',
+                  { placement: 'zim_author_studio' }
+                )
+              }
+              title="Edit article in ZIM WYSIWYG Studio (Pro)"
+              className="inline-flex items-center gap-1 min-h-[38px] px-gutter-sm rounded bg-surface-container text-on-surface-variant border border-outline-variant hover:border-primary hover:text-primary font-label text-label-sm transition-colors whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                draw
+              </span>
+              <span className="hidden sm:inline">Edit ZIM</span>
+            </button>
           </div>
         </div>
 
@@ -1642,10 +1659,15 @@ export const ReaderView: React.FC = () => {
             {!isProActive && !currentArchive?.isStarterPack && (
               <button
                 type="button"
-                onClick={() => openUpgradeModal()}
-                className="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-0.5 rounded-sm hover:opacity-90 shrink-0"
+                onClick={() =>
+                  openUpgradeModal(
+                    'Upgrade to Pro-Prepper Pro Lite for unlimited voice memos, sketches, photos, and videos on every offline book.',
+                    { placement: 'reader_rich_notes' }
+                  )
+                }
+                className="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-sm py-0.5 rounded-sm hover:opacity-90 shrink-0 tabular-nums"
               >
-                {richTasteTestUsed}/{entitlement.richTasteTestLimit} rich notes
+                {richTasteTestUsed}/{entitlement.richTasteTestLimit} rich notes · Upgrade
               </button>
             )}
           </header>

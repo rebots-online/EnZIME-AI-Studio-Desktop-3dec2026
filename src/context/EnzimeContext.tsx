@@ -1,10 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  COMMUNITY_PORTAL_ENABLED,
+  COMMUNITY_PORTAL_URL,
   createDefaultEntitlement,
   INITIAL_PREFERENCES,
   INITIAL_STORAGE_LOCATIONS,
   SYNTHESIS_CHATBOT_ENABLED,
 } from '../data/initialData';
+import { resolveDerivativeLicense } from '../lib/zimLicense';
 import {
   buildBundledStarterZimBytes,
   computePassageFingerprint,
@@ -33,7 +36,9 @@ import {
   fetchBillingRuntimeConfig,
   identifyRevenueCatUser,
   loadBillingOfferings,
+  PaywallPlacement,
   presentRevenueCatPaywall,
+  PREVIEW_AI_CREDIT_PACKAGES,
   PREVIEW_FALLBACK_PACKAGES,
   SyncedEntitlementResult,
   syncCustomerEntitlement,
@@ -144,6 +149,9 @@ interface EnzimeContextValue {
     distributionMode?: 'uniform' | 'weighted';
     customName?: string;
     replaceSources?: boolean;
+    desiredLicense?: string;
+    desiredAttribution?: string;
+    isDeNovo?: boolean;
   }) => Promise<DynDonRecoveryReport | null>;
 
   // Real Archive Operations
@@ -176,6 +184,9 @@ interface EnzimeContextValue {
 
   // Synthesis (roughed in; disconnected for v1.0 GA unless VITE_ENABLE_SYNTHESIS_CHATBOT=true)
   chatbotEnabled: boolean;
+  // Self-hosted User / Prepper Community Portal (roughed in, hidden unless VITE_ENABLE_COMMUNITY_PORTAL=true)
+  communityPortalEnabled: boolean;
+  communityPortalUrl: string;
   runSynthesis: (params: {
     question: string;
     scopeZimIds?: string[];
@@ -187,6 +198,8 @@ interface EnzimeContextValue {
   billingConfig: BillingRuntimeConfig | null;
   billingPackages: BillingPackageOption[];
   billingOffering: Offering | null;
+  billingCreditPackages: BillingPackageOption[];
+  billingCreditOffering: Offering | null;
   hasDashboardPaywall: boolean;
   billingLoading: boolean;
   billingError: string | null;
@@ -196,7 +209,17 @@ interface EnzimeContextValue {
   canUseCapability: (cap: CapabilityKey, opts?: { zimId?: string }) => CapabilityCheckResult;
   upgradeModalOpen: boolean;
   upgradeModalReason: string | null;
-  openUpgradeModal: (reason?: string) => void;
+  upgradeModalPlacement: PaywallPlacement;
+  upgradeModalFocusTab: 'pro' | 'cross_sell';
+  upgradeModalPreferredPkgId: string | null;
+  openUpgradeModal: (
+    reason?: string,
+    opts?: {
+      placement?: PaywallPlacement;
+      focusTab?: 'pro' | 'cross_sell';
+      preferredPackageId?: string;
+    }
+  ) => void;
   closeUpgradeModal: () => void;
   refreshBillingOfferings: () => Promise<void>;
   purchaseBillingPackage: (
@@ -205,9 +228,10 @@ interface EnzimeContextValue {
   ) => Promise<{ ok: boolean; cancelled?: boolean; error?: string }>;
   launchNativePaywall: (
     htmlTarget?: HTMLElement,
-    customerEmail?: string
+    customerEmail?: string,
+    offeringOverride?: Offering | null
   ) => Promise<{ ok: boolean; cancelled?: boolean; error?: string }>;
-  trackPaywallViewed: () => void;
+  trackPaywallViewed: (placement?: PaywallPlacement) => void;
   linkBillingAccountId: (newAppUserId: string) => Promise<{ ok: boolean; error?: string }>;
   activateProLiteSandbox: (
     provider?: 'revenuecat_play' | 'revenuecat_web',
@@ -298,11 +322,19 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [upgradeModalReason, setUpgradeModalReason] = useState<string | null>(null);
+  const [upgradeModalPlacement, setUpgradeModalPlacement] =
+    useState<PaywallPlacement>('topbar_upgrade');
+  const [upgradeModalFocusTab, setUpgradeModalFocusTab] = useState<'pro' | 'cross_sell'>('pro');
+  const [upgradeModalPreferredPkgId, setUpgradeModalPreferredPkgId] = useState<string | null>(null);
   const [billingConfig, setBillingConfig] = useState<BillingRuntimeConfig | null>(null);
   const [billingPackages, setBillingPackages] = useState<BillingPackageOption[]>(
     PREVIEW_FALLBACK_PACKAGES
   );
   const [billingOffering, setBillingOffering] = useState<Offering | null>(null);
+  const [billingCreditPackages, setBillingCreditPackages] = useState<BillingPackageOption[]>(
+    PREVIEW_AI_CREDIT_PACKAGES
+  );
+  const [billingCreditOffering, setBillingCreditOffering] = useState<Offering | null>(null);
   const [hasDashboardPaywall, setHasDashboardPaywall] = useState(false);
   const [billingLoading, setBillingLoading] = useState(false);
   const [billingError, setBillingError] = useState<string | null>(null);
@@ -587,14 +619,37 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }).length;
   }, [notes, archives]);
 
-  const openUpgradeModal = useCallback((reason?: string) => {
-    setUpgradeModalReason(reason ?? null);
-    setUpgradeModalOpen(true);
-  }, []);
+  const openUpgradeModal = useCallback(
+    (
+      reason?: string,
+      opts?: {
+        placement?: PaywallPlacement;
+        focusTab?: 'pro' | 'cross_sell';
+        preferredPackageId?: string;
+      }
+    ) => {
+      setUpgradeModalReason(reason ?? null);
+      const nextPlacement = opts?.placement ?? 'topbar_upgrade';
+      setUpgradeModalPlacement(nextPlacement);
+      setUpgradeModalFocusTab(
+        opts?.focusTab ??
+          (nextPlacement === 'ai_credits_cross_sell' || nextPlacement === 'lifetime_cross_sell'
+            ? 'cross_sell'
+            : 'pro')
+      );
+      setUpgradeModalPreferredPkgId(
+        opts?.preferredPackageId ??
+          (nextPlacement === 'lifetime_cross_sell' ? '$rc_lifetime' : null)
+      );
+      setUpgradeModalOpen(true);
+    },
+    []
+  );
 
   const closeUpgradeModal = useCallback(() => {
     setUpgradeModalOpen(false);
     setUpgradeModalReason(null);
+    setUpgradeModalPreferredPkgId(null);
   }, []);
 
   const canUseCapability = useCallback(
@@ -686,6 +741,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setBillingConfig(loaded.config);
       setBillingPackages(loaded.packages);
       setBillingOffering(loaded.offering);
+      setBillingCreditPackages(loaded.creditPackages);
+      setBillingCreditOffering(loaded.creditOffering);
       setHasDashboardPaywall(loaded.hasDashboardPaywall);
       if (loaded.error) setBillingError(loaded.error);
     } catch (err) {
@@ -713,6 +770,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (cancelled) return;
         setBillingPackages(offeringsRes.packages);
         setBillingOffering(offeringsRes.offering);
+        setBillingCreditPackages(offeringsRes.creditPackages);
+        setBillingCreditOffering(offeringsRes.creditOffering);
         setHasDashboardPaywall(offeringsRes.hasDashboardPaywall);
         if (offeringsRes.error) setBillingError(offeringsRes.error);
         if (syncRes.verified) {
@@ -770,12 +829,14 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     ): Promise<{ ok: boolean; cancelled?: boolean; error?: string }> => {
       setBillingLoading(true);
       setBillingError(null);
+      const isCreditPack =
+        pkg.productId.includes('credits') || pkg.identifier.includes('credits');
       try {
         // When a live RevenueCat Web Billing key is configured, NEVER fall back to sandbox activation
         if (billingConfig?.webBillingEnabled) {
           if (!pkg.isLiveRcPackage || !pkg.rcPackage) {
             const errMsg =
-              'No live RevenueCat package is attached to the active offering yet. Run npm run revenuecat:provision or attach products to your default offering in RevenueCat Dashboard.';
+              'No live RevenueCat package is attached to this offering yet. Run npm run revenuecat:provision or attach products to your RevenueCat Dashboard offering.';
             setBillingError(errMsg);
             showToast(errMsg);
             return { ok: false, error: errMsg };
@@ -798,11 +859,27 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
           applySyncedEntitlement(outcome.result);
           closeUpgradeModal();
-          showToast('Welcome to Pro-Prepper Pro Lite! Your 30-day offline lease is verified.');
+          showToast(
+            isCreditPack
+              ? `Added ${pkg.title} via RevenueCat!`
+              : 'Welcome to Pro-Prepper Pro Lite! Your 30-day offline lease is verified.'
+          );
           return { ok: true };
         }
 
         // Preview mode when RevenueCat Web Billing public key is not yet configured
+        if (isCreditPack) {
+          const addedCents = pkg.productId.includes('20') ? 2000 : 500;
+          setEntitlement((prev) => ({
+            ...prev,
+            provider: prev.provider === 'free' ? 'revenuecat_web' : prev.provider,
+            hostedAiCreditsCents: Number((prev.hostedAiCreditsCents + addedCents).toFixed(4)),
+          }));
+          closeUpgradeModal();
+          showToast(`Added $${(addedCents / 100).toFixed(2)} AI credit pack (Preview Mode).`);
+          return { ok: true };
+        }
+
         activateProLiteSandbox('revenuecat_web', pkg.productId);
         return { ok: true };
       } finally {
@@ -822,14 +899,15 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const launchNativePaywall = useCallback(
     async (
       htmlTarget?: HTMLElement,
-      customerEmail?: string
+      customerEmail?: string,
+      offeringOverride?: Offering | null
     ): Promise<{ ok: boolean; cancelled?: boolean; error?: string }> => {
       setBillingLoading(true);
       setBillingError(null);
       try {
         const outcome = await presentRevenueCatPaywall({
           appUserId: entitlement.appUserId,
-          offering: billingOffering,
+          offering: offeringOverride ?? billingOffering,
           htmlTarget,
           customerEmail,
         });
@@ -851,12 +929,28 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [applySyncedEntitlement, billingOffering, closeUpgradeModal, entitlement.appUserId, showToast]
   );
 
-  const trackPaywallViewed = useCallback(() => {
-    if (!billingConfig?.webBillingEnabled) return;
-    trackCustomPaywallShown(entitlement.appUserId, billingOffering).catch(() => {
-      // non-blocking
-    });
-  }, [billingConfig?.webBillingEnabled, billingOffering, entitlement.appUserId]);
+  const trackPaywallViewed = useCallback(
+    (placement?: PaywallPlacement) => {
+      if (!billingConfig?.webBillingEnabled) return;
+      const targetPlacement = placement ?? upgradeModalPlacement;
+      const offering =
+        targetPlacement === 'ai_credits_cross_sell' ? billingCreditOffering : billingOffering;
+      trackCustomPaywallShown(
+        entitlement.appUserId,
+        offering,
+        `enzime_${targetPlacement}`
+      ).catch(() => {
+        // non-blocking
+      });
+    },
+    [
+      billingConfig?.webBillingEnabled,
+      billingCreditOffering,
+      billingOffering,
+      entitlement.appUserId,
+      upgradeModalPlacement,
+    ]
+  );
 
   const linkBillingAccountId = useCallback(
     async (newAppUserId: string): Promise<{ ok: boolean; error?: string }> => {
@@ -1215,7 +1309,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (item.tier === 'pro_lite') {
         const check = canUseCapability('pro_catalog');
         if (!check.allowed) {
-          openUpgradeModal(check.reason);
+          openUpgradeModal(check.reason, { placement: 'catalog_pro_pack' });
           return { ok: false, error: check.reason };
         }
       }
@@ -1413,10 +1507,15 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       distributionMode?: 'uniform' | 'weighted';
       customName?: string;
       replaceSources?: boolean;
+      desiredLicense?: string;
+      desiredAttribution?: string;
+      isDeNovo?: boolean;
     }): Promise<DynDonRecoveryReport | null> => {
       const gate = canUseCapability('dyndon');
       if (!gate.allowed) {
-        openUpgradeModal(gate.reason);
+        openUpgradeModal(gate.reason, {
+          placement: params.mode === 'excerpt' ? 'excerpt_studio_upsell' : 'dyndon_planner',
+        });
         return null;
       }
 
@@ -1448,6 +1547,32 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           ? `${targetArchives[0].shortLabel} · DynDon (${keepDomainSet.size} domain${keepDomainSet.size === 1 ? '' : 's'})`
           : `DynDon ${params.mode === 'stitch' ? 'Stitched' : 'Excerpt'} · ${[...keepDomainSet].slice(0, 2).join(' + ')}`);
 
+      // Resolve compatible ZIM license provenance (derivative remarking vs explicit de novo redistribution license)
+      const licenseResolution = resolveDerivativeLicense(
+        params.isDeNovo
+          ? []
+          : targetArchives.map((a) => ({
+              id: a.id,
+              title: a.title,
+              filename: a.filename,
+              license: a.license,
+            }))
+      );
+      const effectiveLicense =
+        params.isDeNovo && params.desiredLicense
+          ? params.desiredLicense
+          : licenseResolution.resolvedSpdx;
+      const effectiveAttribution = params.desiredAttribution?.trim()
+        ? params.isDeNovo
+          ? params.desiredAttribution.trim()
+          : `${params.desiredAttribution.trim()} · ${licenseResolution.attributionChain}`
+        : licenseResolution.attributionChain || undefined;
+      const effectiveDerivedFrom = params.isDeNovo
+        ? undefined
+        : licenseResolution.sourceLicenses
+            .map((s) => `${s.zimId} [${s.rawLicense}]`)
+            .join('; ');
+
       const { bytes, retainedArticles, excludedArticles } = repackZimBySelection({
         outputName: outputFilename,
         outputTitle,
@@ -1457,6 +1582,9 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         topicRetentionMap: params.topicRetentionMap,
         distributionMode: params.distributionMode,
         mediaDetailPolicy: preferences.mediaDetailPolicy,
+        license: effectiveLicense,
+        attribution: effectiveAttribution,
+        derivedFrom: effectiveDerivedFrom,
       });
 
       if (retainedArticles.length === 0) {
@@ -1603,7 +1731,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (isRichKind(params.kind)) {
         const gate = canUseCapability('rich_annotation', { zimId: article.zimId });
         if (!gate.allowed) {
-          openUpgradeModal(gate.reason);
+          openUpgradeModal(gate.reason, { placement: 'reader_rich_notes' });
           return null;
         }
       }
@@ -2083,11 +2211,15 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         resolveNoteAnchor,
         exportWorkspaceNotesJson,
         chatbotEnabled: SYNTHESIS_CHATBOT_ENABLED,
+        communityPortalEnabled: COMMUNITY_PORTAL_ENABLED,
+        communityPortalUrl: COMMUNITY_PORTAL_URL,
         runSynthesis,
         entitlement,
         billingConfig,
         billingPackages,
         billingOffering,
+        billingCreditPackages,
+        billingCreditOffering,
         hasDashboardPaywall,
         billingLoading,
         billingError,
@@ -2097,6 +2229,9 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         canUseCapability,
         upgradeModalOpen,
         upgradeModalReason,
+        upgradeModalPlacement,
+        upgradeModalFocusTab,
+        upgradeModalPreferredPkgId,
         openUpgradeModal,
         closeUpgradeModal,
         refreshBillingOfferings,

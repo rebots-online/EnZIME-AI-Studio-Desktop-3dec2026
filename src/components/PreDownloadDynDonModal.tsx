@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useEnzime } from '../context/EnzimeContext';
 import { formatBytes } from '../lib/storageDb';
 import { CatalogCollection } from '../types/enzime';
 
@@ -112,6 +113,10 @@ export const PreDownloadDynDonModal: React.FC<{
   onClose,
   onStartDownload,
 }) => {
+  const { isProActive, entitlement, openUpgradeModal } = useEnzime();
+  const isLifetimeMember =
+    entitlement.productId?.toLowerCase().includes('lifetime') ||
+    entitlement.productId?.toLowerCase().includes('field_pass');
   const [kiwixMethod, setKiwixMethod] = useState<'live_remap' | 'editions'>('live_remap');
 
   // On-the-fly cluster remapping target bytes (defaults to 25 MiB for fast instant in-app mounting,
@@ -902,6 +907,49 @@ export const PreDownloadDynDonModal: React.FC<{
             </p>
           </section>
         )}
+
+        {/* Contextual RevenueCat Upsell / Cross-Sell Strip */}
+        {!isProActive ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-container border border-outline-variant rounded-md px-gutter-md py-2.5">
+            <p className="text-[12px] text-on-surface-variant">
+              <strong className="text-on-surface">Need per-topic depth sliders after download?</strong>{' '}
+              Pro Lite unlocks on-device DynDon repacking, custom excerpts, and curated survival packs.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                openUpgradeModal(
+                  'Unlock on-device DynDon topic trimming, multi-book stitching, and curated Prepper libraries.',
+                  { placement: 'catalog_pre_dyndon' }
+                );
+              }}
+              className="min-h-[32px] px-3 rounded bg-secondary-container text-primary border border-primary/50 hover:border-primary font-label text-label-sm font-semibold whitespace-nowrap shrink-0"
+            >
+              See Pro Lite
+            </button>
+          </div>
+        ) : !isLifetimeMember ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-container border border-outline-variant rounded-md px-gutter-md py-2">
+            <p className="text-[12px] text-on-surface-variant">
+              <strong className="text-on-surface">Building a long-term bunker vault?</strong>{' '}
+              Switch to the one-time Lifetime Field Pass with zero recurring renewals.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                openUpgradeModal('Lock in permanent Pro Lite access with a single Lifetime Field Pass.', {
+                  placement: 'lifetime_cross_sell',
+                  focusTab: 'cross_sell',
+                });
+              }}
+              className="min-h-[30px] px-2.5 rounded bg-surface-container-lowest text-primary border border-outline-variant hover:border-primary font-label text-label-sm font-semibold whitespace-nowrap shrink-0"
+            >
+              Lifetime Pass
+            </button>
+          </div>
+        ) : null}
 
         <footer className="flex flex-wrap items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
           <button

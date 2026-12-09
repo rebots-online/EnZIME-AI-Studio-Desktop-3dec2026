@@ -312,6 +312,9 @@ function buildWorkspaceModelsFromParsedZim(
     topics: [...topicSet],
     compressionSummary: parsed.compressionSummary,
     verifiedAt: new Date().toISOString(),
+    license: parsed.metadata.License || parsed.metadata.Rights || undefined,
+    attribution: parsed.metadata.Attribution || undefined,
+    derivedFrom: parsed.metadata.DerivedFrom || undefined,
   };
 
   return { archive, articles };
@@ -461,6 +464,8 @@ export function buildBundledStarterZimBytes(): { filename: string; bytes: Uint8A
       'Bundled clean-room ZIM v6 starter archive (AnZimmermanLib compatible) covering Emergency Medicine, Water & Sanitation, Aviation & Navigation, and Off-Grid Power.',
     language: 'en',
     creator: 'EnZIME Bundled Starter',
+    license: 'CC-BY-SA-4.0',
+    attribution: 'EnZIME Field Starter Contributors (CC BY-SA 4.0)',
     articles,
   });
 
@@ -481,6 +486,9 @@ export function repackZimBySelection(params: {
   topicRetentionMap?: Record<string, number>;
   distributionMode?: 'uniform' | 'weighted';
   mediaDetailPolicy: 'diagrams-compress-photos' | 'full' | 'diagrams-only';
+  license?: string;
+  attribution?: string;
+  derivedFrom?: string;
 }): {
   bytes: Uint8Array;
   retainedArticles: ZimArticle[];
@@ -591,6 +599,9 @@ export function repackZimBySelection(params: {
     description: `DynDon ${modeLabel} ZIM edition (${retainedArticles.length} retained articles across ${params.keepDomains.size} domain(s), policy: ${params.mediaDetailPolicy}).`,
     language: 'en',
     creator: 'EnZIME DynDon Planner',
+    license: params.license,
+    attribution: params.attribution,
+    derivedFrom: params.derivedFrom,
     articles: inputArticles,
   });
 

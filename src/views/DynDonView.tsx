@@ -8,6 +8,7 @@ import {
   solveDynDonAllocation,
   TopicPriorityWeight,
 } from '../lib/dyndonSolver';
+import { resolveDerivativeLicense } from '../lib/zimLicense';
 
 interface DomainGroup {
   domain: string;
@@ -44,8 +45,12 @@ export const DynDonView: React.FC = () => {
     preferences,
     updatePreferences,
     isProActive,
+    entitlement,
     openUpgradeModal,
   } = useEnzime();
+  const isLifetimeMember =
+    entitlement.productId?.toLowerCase().includes('lifetime') ||
+    entitlement.productId?.toLowerCase().includes('field_pass');
 
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [replaceSources, setReplaceSources] = useState(true);
@@ -110,6 +115,19 @@ export const DynDonView: React.FC = () => {
   const sourceArticles = useMemo(
     () => articles.filter((a) => effectiveSourceIds.includes(a.zimId)),
     [articles, effectiveSourceIds]
+  );
+
+  const licenseResolution = useMemo(
+    () =>
+      resolveDerivativeLicense(
+        sourceArchives.map((a) => ({
+          id: a.id,
+          title: a.title,
+          filename: a.filename,
+          license: a.license,
+        }))
+      ),
+    [sourceArchives]
   );
 
   // Build hierarchical Domain -> Topic tree from real mounted articles
@@ -650,7 +668,12 @@ export const DynDonView: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => openUpgradeModal('DynDon storage-keyed repacking is included in Pro-Prepper Pro Lite.')}
+            onClick={() =>
+              openUpgradeModal(
+                'DynDon storage-keyed repacking is included in Pro-Prepper Pro Lite.',
+                { placement: 'dyndon_planner' }
+              )
+            }
             className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg font-semibold"
           >
             Unlock Pro Lite
@@ -730,6 +753,20 @@ export const DynDonView: React.FC = () => {
             >
               Check Saved Notes
             </button>
+            {isProActive && !isLifetimeMember && (
+              <button
+                type="button"
+                onClick={() =>
+                  openUpgradeModal(
+                    'Keep permanent DynDon access with no renewals via the one-time Lifetime Field Pass.',
+                    { placement: 'lifetime_cross_sell', focusTab: 'cross_sell' }
+                  )
+                }
+                className="min-h-[40px] px-gutter-md rounded text-primary hover:underline font-label text-label-sm font-semibold ml-auto"
+              >
+                Switch to Lifetime Field Pass →
+              </button>
+            )}
           </div>
         </section>
       )}
@@ -1264,6 +1301,41 @@ export const DynDonView: React.FC = () => {
                   </span>
                 </div>
               ))}
+            </div>
+
+            {/* Derivative License Provenance & Compatibility Remarking */}
+            <div
+              className={`rounded-md border p-gutter-md flex flex-col gap-1.5 ${
+                !licenseResolution.compatible
+                  ? 'bg-tertiary-container/30 border-tertiary'
+                  : 'bg-surface-container border-outline-variant'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-label text-label-sm font-semibold text-on-surface">
+                  Derivative ZIM License Remarking
+                </span>
+                <span className="font-mono text-[11px] font-semibold text-primary">
+                  M/License: {licenseResolution.resolvedSpdx}
+                </span>
+              </div>
+              <p className="text-[12px] text-on-surface-variant leading-snug">
+                {licenseResolution.explanation}
+              </p>
+              {licenseResolution.sourceLicenses.length > 0 && (
+                <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[11px] text-outline">
+                  {licenseResolution.sourceLicenses.map((src) => (
+                    <span key={src.zimId}>
+                      {src.title}: {src.rawLicense}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {!licenseResolution.compatible && licenseResolution.warning && (
+                <p className="text-[12px] text-tertiary font-medium pt-0.5">
+                  {licenseResolution.warning}
+                </p>
+              )}
             </div>
 
             <label className="flex items-start gap-gutter-sm cursor-pointer">

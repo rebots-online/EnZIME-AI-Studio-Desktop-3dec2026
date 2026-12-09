@@ -15,7 +15,13 @@ export const LibraryView: React.FC = () => {
     totalZimBytes,
     preferences,
     showToast,
+    isProActive,
+    entitlement,
+    openUpgradeModal,
   } = useEnzime();
+  const isLifetimeMember =
+    entitlement.productId?.toLowerCase().includes('lifetime') ||
+    entitlement.productId?.toLowerCase().includes('field_pass');
 
   const [filterText, setFilterText] = useState('');
   const [languageFilter, setLanguageFilter] = useState<'all' | 'en' | 'es'>('all');
@@ -286,6 +292,14 @@ export const LibraryView: React.FC = () => {
                             {readableCount.toLocaleString()} readable{' '}
                             {readableCount === 1 ? 'article' : 'articles'}
                           </span>
+                          {archive.license && (
+                            <>
+                              <span className="text-outline" aria-hidden="true">·</span>
+                              <span className="text-outline whitespace-nowrap" title={archive.attribution || archive.license}>
+                                {archive.license}
+                              </span>
+                            </>
+                          )}
                         </div>
                       </div>
                     </header>
@@ -468,8 +482,84 @@ export const LibraryView: React.FC = () => {
                   chevron_right
                 </span>
               </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  openUpgradeModal(
+                    'ZIM WYSIWYG Editor & Web/PDF-to-ZIM Studio: edit books visually or ingest websites, PDFs, and documents into new or existing ZIM archives with automatic license remarking.',
+                    { placement: 'zim_author_studio' }
+                  )
+                }
+                className="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:border-primary transition-colors duration-state-change text-left"
+              >
+                <div className="min-w-0">
+                  <h3 className="font-label text-label-lg text-on-surface">
+                    Edit or Ingest Web / PDF to ZIM · Pro
+                  </h3>
+                  <p className="text-body-sm text-on-surface-variant">
+                    WYSIWYG rich editor &amp; convert websites, PDFs, or docs into ZIM
+                  </p>
+                </div>
+                <span className="material-symbols-outlined text-primary text-[18px] shrink-0" aria-hidden="true">
+                  draw
+                </span>
+              </button>
             </div>
           </section>
+
+          {/* Contextual Pro Lite / Lifetime Cross-Sell Card */}
+          {!isProActive ? (
+            <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-sm">
+              <span className="font-mono text-[11px] uppercase text-secondary font-semibold">
+                Pro-Prepper Pro Lite
+              </span>
+              <h2 className="font-title text-title-md text-on-surface">
+                Stitch &amp; shrink multi-book vaults
+              </h2>
+              <p className="text-body-sm text-on-surface-variant">
+                Combine multiple ZIM books into a single emergency reference, trim topics to fit
+                your drive, and unlock curated disaster packs.
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  openUpgradeModal(
+                    'Unlock multi-book stitching, on-device DynDon storage fitting, and curated Pro-Prepper packs.',
+                    { placement: 'library_stitch_upsell' }
+                  )
+                }
+                className="min-h-[40px] px-gutter-md rounded bg-secondary-container text-primary border border-primary/40 hover:border-primary font-label text-label-md font-semibold"
+              >
+                Compare Pro Lite Plans
+              </button>
+            </section>
+          ) : !isLifetimeMember ? (
+            <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-sm">
+              <span className="font-mono text-[11px] uppercase text-primary font-semibold">
+                Cross-Sell · One-Time Pass
+              </span>
+              <h2 className="font-title text-title-md text-on-surface">
+                Lock in Lifetime Field Pass
+              </h2>
+              <p className="text-body-sm text-on-surface-variant">
+                Own Pro Lite permanently with a single payment — ideal for air-gapped tablets and
+                long-term emergency preparedness kits.
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  openUpgradeModal(
+                    'Upgrade once to the Lifetime Field Pass with zero recurring subscriptions.',
+                    { placement: 'lifetime_cross_sell', focusTab: 'cross_sell' }
+                  )
+                }
+                className="min-h-[40px] px-gutter-md rounded bg-secondary-container text-primary border border-primary/40 hover:border-primary font-label text-label-md font-semibold"
+              >
+                View Lifetime Field Pass
+              </button>
+            </section>
+          ) : null}
         </div>
       </div>
 

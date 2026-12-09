@@ -106,6 +106,48 @@ export const PREVIEW_FALLBACK_PACKAGES: BillingPackageOption[] = [
   },
 ];
 
+export type PaywallPlacement =
+  | 'topbar_upgrade'
+  | 'home_vault_upsell'
+  | 'catalog_pre_dyndon'
+  | 'catalog_pro_pack'
+  | 'dyndon_planner'
+  | 'reader_rich_notes'
+  | 'notes_backup_cross_sell'
+  | 'excerpt_studio_upsell'
+  | 'library_stitch_upsell'
+  | 'storage_sd_cross_sell'
+  | 'zim_author_studio'
+  | 'lifetime_cross_sell'
+  | 'ai_credits_cross_sell'
+  | 'settings_account';
+
+export const PREVIEW_AI_CREDIT_PACKAGES: BillingPackageOption[] = [
+  {
+    id: 'credits_5',
+    identifier: 'credits_5',
+    productId: 'enzime_ai_credits_5',
+    title: '$5 Hosted AI Credit Pack',
+    subtitle: 'Prepaid zero-subsidy balance (~40–80 cited research queries). Never expires.',
+    formattedPrice: '$5.00',
+    periodLabel: 'one-time pack',
+    isAnnual: false,
+    isLiveRcPackage: false,
+  },
+  {
+    id: 'credits_20',
+    identifier: 'credits_20',
+    productId: 'enzime_ai_credits_20',
+    title: '$20 Hosted AI Credit Pack',
+    subtitle: 'Prepaid zero-subsidy balance (~160–320 cited research queries). Never expires.',
+    formattedPrice: '$20.00',
+    periodLabel: 'one-time pack',
+    badge: 'POPULAR',
+    isAnnual: false,
+    isLiveRcPackage: false,
+  },
+];
+
 const APP_USER_ID_RE = /^[a-zA-Z0-9._:@$-]{3,128}$/;
 const GRACE_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -234,6 +276,8 @@ function mapPackagePeriodLabel(pkg: Package): { periodLabel: string; isAnnual: b
 export async function loadBillingOfferings(appUserId: string): Promise<{
   packages: BillingPackageOption[];
   offering: Offering | null;
+  creditPackages: BillingPackageOption[];
+  creditOffering: Offering | null;
   hasDashboardPaywall: boolean;
   isLive: boolean;
   config: BillingRuntimeConfig;
@@ -244,21 +288,54 @@ export async function loadBillingOfferings(appUserId: string): Promise<{
     return {
       packages: PREVIEW_FALLBACK_PACKAGES,
       offering: null,
+      creditPackages: PREVIEW_AI_CREDIT_PACKAGES,
+      creditOffering: null,
       hasDashboardPaywall: false,
       isLive: false,
       config,
     };
   }
 
+  const mapRcPackage = (pkg: Package): BillingPackageOption => {
+    const { periodLabel, isAnnual, badge } = mapPackagePeriodLabel(pkg);
+    const formattedPrice =
+      pkg.product.price?.formattedPrice || pkg.product.currentPrice?.formattedPrice || '$4.99';
+    return {
+      id: pkg.identifier,
+      identifier: pkg.identifier,
+      productId: pkg.product.identifier,
+      title: pkg.product.title || (isAnnual ? 'Pro-Prepper Pro Lite · Annual' : 'Pro-Prepper Pro Lite'),
+      subtitle:
+        pkg.product.description ||
+        'Unlimited DynDon archive resizing, rich annotations & curated Pro-Prepper packs',
+      formattedPrice,
+      periodLabel,
+      badge,
+      isAnnual,
+      isLiveRcPackage: true,
+      rcPackage: pkg,
+    };
+  };
+
   try {
     const offerings = await instance.getOfferings();
     const targetOffering =
       (config.offeringId && offerings.all[config.offeringId]) || offerings.current;
+    const creditOffering = offerings.all['ai_credits'] ?? null;
+    const creditPackages =
+      creditOffering && creditOffering.availablePackages.length > 0
+        ? creditOffering.availablePackages.map((pkg) => ({
+            ...mapRcPackage(pkg),
+            periodLabel: 'one-time pack',
+          }))
+        : PREVIEW_AI_CREDIT_PACKAGES;
 
     if (!targetOffering || targetOffering.availablePackages.length === 0) {
       return {
         packages: PREVIEW_FALLBACK_PACKAGES,
         offering: targetOffering ?? null,
+        creditPackages,
+        creditOffering,
         hasDashboardPaywall: Boolean(targetOffering?.hasPaywall),
         isLive: true,
         config,
@@ -267,26 +344,7 @@ export async function loadBillingOfferings(appUserId: string): Promise<{
       };
     }
 
-    const mapped: BillingPackageOption[] = targetOffering.availablePackages.map((pkg) => {
-      const { periodLabel, isAnnual, badge } = mapPackagePeriodLabel(pkg);
-      const formattedPrice =
-        pkg.product.price?.formattedPrice || pkg.product.currentPrice?.formattedPrice || '$4.99';
-      return {
-        id: pkg.identifier,
-        identifier: pkg.identifier,
-        productId: pkg.product.identifier,
-        title: pkg.product.title || (isAnnual ? 'Pro-Prepper Pro Lite · Annual' : 'Pro-Prepper Pro Lite'),
-        subtitle:
-          pkg.product.description ||
-          'Unlimited DynDon archive resizing, rich annotations & curated Pro-Prepper packs',
-        formattedPrice,
-        periodLabel,
-        badge,
-        isAnnual,
-        isLiveRcPackage: true,
-        rcPackage: pkg,
-      };
-    });
+    const mapped: BillingPackageOption[] = targetOffering.availablePackages.map(mapRcPackage);
 
     // Put Annual first, Monthly second, Lifetime third for clean paywall hierarchy
     const rankPkg = (p: BillingPackageOption) =>
@@ -296,6 +354,8 @@ export async function loadBillingOfferings(appUserId: string): Promise<{
     return {
       packages: mapped,
       offering: targetOffering,
+      creditPackages,
+      creditOffering,
       hasDashboardPaywall: Boolean(targetOffering.hasPaywall),
       isLive: true,
       config,
@@ -306,6 +366,8 @@ export async function loadBillingOfferings(appUserId: string): Promise<{
     return {
       packages: PREVIEW_FALLBACK_PACKAGES,
       offering: null,
+      creditPackages: PREVIEW_AI_CREDIT_PACKAGES,
+      creditOffering: null,
       hasDashboardPaywall: false,
       isLive: true,
       config,
@@ -316,13 +378,14 @@ export async function loadBillingOfferings(appUserId: string): Promise<{
 
 export async function trackCustomPaywallShown(
   appUserId: string,
-  offering: Offering | null
+  offering: Offering | null,
+  paywallId = 'enzime_pro_lite_paywall'
 ): Promise<void> {
   const { instance } = await ensureRevenueCatConfigured(appUserId);
   if (!instance) return;
   try {
     instance.trackCustomPaywallImpression({
-      paywallId: 'enzime_pro_lite_paywall',
+      paywallId,
       ...(offering ? { offering } : {}),
     });
   } catch {

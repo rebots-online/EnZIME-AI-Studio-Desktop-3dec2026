@@ -14,10 +14,19 @@ export const HomeView: React.FC = () => {
     activeTheme,
     totalZimBytes,
     preferences,
+    isProActive,
+    entitlement,
+    openUpgradeModal,
+    communityPortalEnabled,
+    communityPortalUrl,
   } = useEnzime();
 
   const isOnline = useOnlineStatus();
   const [moreToolsOpen, setMoreToolsOpen] = useState(false);
+
+  const isLifetimeMember =
+    entitlement.productId?.toLowerCase().includes('lifetime') ||
+    entitlement.productId?.toLowerCase().includes('field_pass');
 
   const currentArticle = articles.find((a) => a.id === activeArticleId) ?? articles[0];
   const currentArchive = archives.find((z) => z.id === currentArticle?.zimId) ?? archives[0];
@@ -187,6 +196,65 @@ export const HomeView: React.FC = () => {
         ))}
       </section>
 
+      {/* Calm Single-Elevation Membership Upsell / Cross-Sell Strip */}
+      {!isProActive ? (
+        <section className="bg-surface-container-low border border-outline-variant rounded-lg px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="flex items-start gap-gutter-md min-w-0">
+            <span className="material-symbols-outlined text-primary text-[22px] mt-0.5 shrink-0" aria-hidden="true">
+              workspace_premium
+            </span>
+            <div className="min-w-0">
+              <h2 className="font-title text-title-sm text-on-surface">
+                Build a field-ready offline vault with Pro-Prepper Pro Lite
+              </h2>
+              <p className="text-body-sm text-on-surface-variant mt-0.5">
+                Unlock on-device DynDon storage repacking, unlimited voice/sketch/photo field notes,
+                curated disaster &amp; medical packs, and offline-first sync without mandatory login.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                openUpgradeModal(
+                  'Unlock DynDon topic repacking, unlimited multimedia field notes, and curated Pro-Prepper packs.',
+                  { placement: 'home_vault_upsell' }
+                )
+              }
+              className="min-h-[38px] px-gutter-md rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-md font-semibold whitespace-nowrap"
+            >
+              View Plans · $39.99/yr
+            </button>
+          </div>
+        </section>
+      ) : !isLifetimeMember ? (
+        <section className="bg-surface-container-low border border-outline-variant rounded-lg px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="flex items-center gap-gutter-sm min-w-0">
+            <span className="material-symbols-outlined text-primary text-[20px] shrink-0" aria-hidden="true">
+              verified_user
+            </span>
+            <p className="text-body-sm text-on-surface-variant">
+              <strong className="text-on-surface">Pro Lite Active</strong> · Upgrade once to the{' '}
+              <strong className="text-on-surface">Lifetime Field Pass</strong> for zero renewal
+              worry during extended off-grid deployments.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              openUpgradeModal(
+                'Switch from recurring billing to a one-time Lifetime Field Pass.',
+                { placement: 'lifetime_cross_sell', focusTab: 'cross_sell' }
+              )
+            }
+            className="min-h-[36px] px-gutter-md rounded bg-secondary-container text-primary border border-primary/40 hover:border-primary font-label text-label-sm font-semibold whitespace-nowrap shrink-0"
+          >
+            Explore Lifetime Pass
+          </button>
+        </section>
+      ) : null}
+
       {/* Foldable More Tools Drawer (Keeps Main Menu Calm & Uncluttered) */}
       <section className="border-t border-outline-variant pt-gutter-md flex flex-col gap-gutter-md">
         <button
@@ -200,7 +268,7 @@ export const HomeView: React.FC = () => {
               More Tools &amp; Customization
             </span>
             <span className="text-body-sm text-outline">
-              Themes ({activeTheme.name}), Local Files, Storage &amp; Settings
+              Themes ({activeTheme.name}), Local Files, Authoring, Storage &amp; Settings
             </span>
           </div>
           <span className="material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">
@@ -216,7 +284,7 @@ export const HomeView: React.FC = () => {
                 { route: 'R03' as const, icon: 'upload_file', title: 'Open Downloaded Book', desc: 'Load an offline book already on your device' },
                 { route: 'R08' as const, icon: 'bookmarks', title: 'Bookmarks & History', desc: 'Jump back to saved reading spots' },
                 { route: 'D07' as const, icon: 'hard_drive', title: 'Storage Locations', desc: 'Device, mba.robin shared & SD card' },
-                { route: 'D08' as const, icon: 'content_cut', title: 'Custom Excerpt', desc: 'Create a smaller shareable offline book' },
+                { route: 'D08' as const, icon: 'content_cut', title: 'Custom Excerpt & License', desc: 'Create shareable books with license provenance' },
                 { route: 'S01' as const, icon: 'settings', title: 'Account & Preferences', desc: 'Typography, storage cap & plan' },
               ] as const
             ).map((item) => (
@@ -239,6 +307,76 @@ export const HomeView: React.FC = () => {
                 </div>
               </button>
             ))}
+
+            {/* Pro Authoring & Universal Ingestion Paywall Entry */}
+            <button
+              type="button"
+              onClick={() =>
+                openUpgradeModal(
+                  'ZIM WYSIWYG Editor & Web/PDF-to-ZIM Ingestion Studio: author, edit, or ingest websites, PDFs, and documents into standalone or existing ZIM books with automatic license compliance.',
+                  { placement: 'zim_author_studio' }
+                )
+              }
+              className="flex items-center gap-gutter-md px-gutter-md py-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:border-primary text-left transition-colors"
+            >
+              <span className="material-symbols-outlined text-secondary text-[20px] shrink-0" aria-hidden="true">
+                draw
+              </span>
+              <div className="min-w-0">
+                <span className="block font-label text-label-md text-on-surface font-medium truncate">
+                  ZIM Editor &amp; Web/PDF Studio · Pro
+                </span>
+                <span className="block text-[12px] text-on-surface-variant truncate">
+                  WYSIWYG editing &amp; ingest web/PDF/docs into ZIM
+                </span>
+              </div>
+            </button>
+
+            {/* Creator Distribution & Monetization integrated into EnZIME Library */}
+            <button
+              type="button"
+              onClick={() =>
+                openUpgradeModal(
+                  'Publish cleanly-licensed de novo ZIM field guides directly into EnZIME Library and earn creator revenue share via RevenueCat.',
+                  { placement: 'zim_author_studio' }
+                )
+              }
+              className="flex items-center gap-gutter-md px-gutter-md py-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:border-primary text-left transition-colors"
+            >
+              <span className="material-symbols-outlined text-tertiary text-[20px] shrink-0" aria-hidden="true">
+                storefront
+              </span>
+              <div className="min-w-0">
+                <span className="block font-label text-label-md text-on-surface font-medium truncate">
+                  Publish &amp; Monetize in EnZIME Library
+                </span>
+                <span className="block text-[12px] text-on-surface-variant truncate">
+                  Distribute de novo guides directly inside EnZIME content
+                </span>
+              </div>
+            </button>
+
+            {/* Hidden Self-Hosted User / Prepper Community Portal Link (visible only when VITE_ENABLE_COMMUNITY_PORTAL=true) */}
+            {communityPortalEnabled && (
+              <a
+                href={communityPortalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-gutter-md px-gutter-md py-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:border-primary text-left transition-colors"
+              >
+                <span className="material-symbols-outlined text-primary text-[20px] shrink-0" aria-hidden="true">
+                  forum
+                </span>
+                <div className="min-w-0">
+                  <span className="block font-label text-label-md text-on-surface font-medium truncate">
+                    User &amp; Prepper Community
+                  </span>
+                  <span className="block text-[12px] text-on-surface-variant truncate">
+                    Self-hosted preparedness forum &amp; field packs
+                  </span>
+                </div>
+              </a>
+            )}
           </div>
         )}
       </section>
