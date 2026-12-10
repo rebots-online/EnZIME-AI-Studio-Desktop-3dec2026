@@ -10,27 +10,23 @@ commit_date:     2026-11-12T22:09:45-05:00
 commit_subject:  v1.28.08977: record full BuildAll outputs and the success increment [skip ci]
 vendor_date:     2026-12-10 (UTC)
 method:          git clone --depth 1, once, directly at the component path (INC-15); embedded .git removed after this lock was written
-tracked_files:   2206 in the upstream tree; 2093 carried here (all except dist/)
+tracked_files:   2206 in the upstream tree; 2206 carried here
 lfs:             none (not used upstream, not used here)
 submodules:      none
 symlinks:        none
 
-## What is not carried: upstream dist/
+## Completeness
 
-Upstream dist/ holds 113 built release outputs of earlier versions (installers,
-APKs, AppImages, source and web tarballs, manifests; 910 MB). They are build
-outputs, not inputs: nothing in the build reads them, and this repository's
-build_all.sh produces its own outputs from the source held here. Operator,
-2026-12-10: outputs that the one build command can rebuild are rebuilt, not
-imported as binaries. No LFS is used. dist/ is therefore the one upstream
-directory not present in this component. (It was committed in 93ed296 and its
-parents and taken out of the tree in the commit after; those commits remain in
-history.)
+Every one of the 2206 upstream files is carried, byte for byte, as an ordinary
+git blob, including dist/ (113 built release outputs of earlier versions).
+Neither upstream nor this repository uses LFS. The largest file is
+dist/enzime-reader-v1.0.52684-source.tar.gz, 103736125 bytes, under GitHub's
+100 MiB per-blob limit; sha256 892c0f96384a47fde727196807b5b1e53b8712ac4cecf74f9da06caa6176b556.
 
 ## Verification recipe
 
 1. Compare this component with a clone of source_url at source_commit using
-   diff -r; the only difference is the absent dist/ directory.
+   diff -r; there is no difference.
 2. The third-party trees inside (VENDOR/tauri, VENDOR/wllama3,
    VENDOR/AnZIMmermanLib-src, VENDOR/knowledge-pysanky) carry their own
    provenance in VENDOR/VENDOR-LOCK.md.
