@@ -145,7 +145,7 @@ Audited against `rebots-online/EnZIME-v4` `master@25764bae0a9d52d53dd94c9681bdc4
 
 ## 7. Amendment AMD-1 (2026-12-10) — Assimilate the Tauri 2 shell and bind the interface to it
 
-Status: **PROPOSED, awaiting operator sign-off.** No code is written under this amendment until it is signed off, and none until `CHECKLIST.md` rows derived from it are signed off (Admin-Manual Rule 0a).
+Status: **SIGNED OFF by the operator, 2026-12-10 04:45 to 04:47 UTC** ("rules are to serve"; "my only concern right now is to complete so if it means go with your flow then amen"). Proposed 2026-12-10 04:42 UTC. Work proceeds row by row from `CHECKLIST.md` phase AMD-1.
 
 ### 7.1 Observed state (map)
 
@@ -239,3 +239,51 @@ By running it, not by unit tests: `build_all.sh` produces the Linux build and th
 2. The shell that gets built lives at repo-root `src-tauri/`, and new commands are added there.
 3. The command names in 7.5.
 4. Billing on Android goes through RevenueCat (section 3) in place of v4's checkout and portal commands, which stay for desktop.
+
+### 7.8 Entity table — all 41 commands the shell registers, one row each
+
+Read from `src-tauri/src/lib.rs` (`generate_handler!`, in registration order) and each command's signature in the module named. Argument names are as the front end sends them (Tauri converts Rust `snake_case` to `camelCase`); `?` marks an optional argument. Every command also returns `Err(string)` on failure. `CommandResult<T>` and `BillingResult<T>` are envelopes `{ ok, value, error { code, message } }`. Paths are under `src-tauri/src/`. The "Used by" column is the screen in this interface that will call it once phase AMD-1 rows A1-05 and A1-06 are done; no screen calls any of them yet.
+
+| # | Command | Module | Arguments | Returns | Used by |
+|---|---|---|---|---|---|
+| 1 | `app_bootstrap` | `ipc/home.rs` | none | `AppBootstrap` | App start (every screen) |
+| 2 | `home_snapshot` | `ipc/home.rs` | none | `HomeSnapshot` | Home |
+| 3 | `readiness_get` | `ipc/home.rs` | none | `SystemReadiness` | Home |
+| 4 | `reader_open` | `ipc/reader.rs` | packId: string; path?: string | `ReaderOpenResponse` | Reader |
+| 5 | `reader_article` | `ipc/reader.rs` | packId: string; articleKey: string | `ArticleResponse` | Reader |
+| 6 | `reader_search_titles` | `ipc/reader.rs` | packId: string; query: string; offset?: u32; limit?: u32 | `ReaderTitleSearchPage` | Reader, Search |
+| 7 | `storage_roots_list` | `ipc/library.rs` | none | `StorageDestinationDto[]` | DynDon, Preferences (Space for books) |
+| 8 | `shared_storage_request_access` | `ipc/library.rs` | none | `nothing` | DynDon (Android shared storage) |
+| 9 | `pack_list` | `ipc/library.rs` | offset?: u32; limit?: u32 | `PageResultDto<LibraryPackManifest>` | Library, Home |
+| 10 | `catalog_search` | `ipc/library.rs` | query: string; languageBcp47?: string; category?: string; offset?: u32; limit?: u32 | `CatalogPage` | Library (Get offline books) |
+| 11 | `install_plan` | `ipc/library.rs` | catalogEntryId: string; destinationStorageRootId: string; selectionProfileId?: string; budgetBytes?: u64; cutStrategy?: CutStrategy; preferredDomain?: string | `InstallPlanDto` | DynDon |
+| 12 | `install_start` | `ipc/library.rs` | installPlanId: string | `DownloadJobDto` | DynDon, Library |
+| 13 | `install_cancel` | `ipc/library.rs` | installPlanId: string | `nothing` | DynDon, Library |
+| 14 | `job_list` | `ipc/library.rs` | offset?: u32; limit?: u32 | `PageResultDto<DownloadJobDto>` | Library, DynDon (progress) |
+| 15 | `annotation_list` | `ipc/annotations.rs` | packIds?: string[]; notebookIds?: string[]; tagIds?: string[]; sidecarLayerIds?: string[]; resolutionStates?: string[]; text?: string; offset: i64; limit: i64 | `CommandResult<AnnotationPage>` | Notes, Reader |
+| 16 | `annotation_assets_list` | `reader_resources.rs` | annotationId: string | `ReaderAnnotationAsset[]` | Notes, Reader |
+| 17 | `annotation_create` | `ipc/annotations.rs` | draft: AnnotationDraft | `CommandResult<AnnotationRecord>` | Reader, Notes |
+| 18 | `annotation_update` | `ipc/annotations.rs` | annotationId: string; expectedRevision: u32; draft: AnnotationDraft | `CommandResult<AnnotationRecord>` | Notes |
+| 19 | `annotation_delete` | `ipc/annotations.rs` | annotationId: string; expectedRevision: u32 | `CommandResult<nothing>` | Notes |
+| 20 | `annotation_restore` | `ipc/annotations.rs` | annotationId: string | `CommandResult<AnnotationRecord>` | Notes |
+| 21 | `annotation_asset_begin` | `ipc/annotations.rs` | annotationId: string; assetKind: string; mimeType: string; expectedBytes: u64; durationMs?: u64 | `CommandResult<UploadBegin>` | Notes (photo, voice) |
+| 22 | `annotation_asset_chunk` | `ipc/annotations.rs` | uploadToken: string; sequenceNo: u64; bytesBase64: string | `CommandResult<nothing>` | Notes (photo, voice) |
+| 23 | `annotation_asset_commit` | `ipc/annotations.rs` | uploadToken: string; expectedSha256: string | `CommandResult<AnnotationRecord>` | Notes (photo, voice) |
+| 24 | `notebook_tree` | `ipc/annotations.rs` | none | `CommandResult<NotebookNode[]>` | Notes |
+| 25 | `notebook_create` | `ipc/annotations.rs` | parentNotebookId?: string; name: string; description: string | `CommandResult<NotebookNode>` | Notes |
+| 26 | `notebook_update` | `ipc/annotations.rs` | notebookId: string; name: string; description: string; parentNotebookId?: string | `CommandResult<NotebookNode>` | Notes |
+| 27 | `tag_list` | `ipc/annotations.rs` | none | `CommandResult<TagSummary[]>` | Notes |
+| 28 | `tag_create` | `ipc/annotations.rs` | name: string; colorToken: string | `CommandResult<TagSummary>` | Notes |
+| 29 | `sidecar_layers` | `ipc/annotations.rs` | none | `CommandResult<SidecarLayerView[]>` | Notes (shared layers) |
+| 30 | `sidecar_import_plan` | `ipc/annotations.rs` | bytesBase64: string | `CommandResult<ImportPlan>` | Notes (bring notes in) |
+| 31 | `sidecar_import_commit` | `ipc/annotations.rs` | bytesBase64: string; acceptUnsigned: bool; layerName: string | `CommandResult<ImportCommitReport>` | Notes (bring notes in) |
+| 32 | `billing_status` | `billing.rs` | none | `BillingResult<BillingStatusDto>` | Pro Lite dialog, Preferences |
+| 33 | `billing_plans` | `billing.rs` | none | `BillingResult<PublicPlanDto[]>` | Pro Lite dialog (desktop) |
+| 34 | `billing_checkout` | `billing.rs` | planId: string | `BillingResult<CheckoutDto>` | Pro Lite dialog (desktop) |
+| 35 | `billing_portal` | `billing.rs` | none | `BillingResult<string>` | Preferences (desktop) |
+| 36 | `entitlement_decisions` | `billing.rs` | none | `BillingResult<CapabilityDecisionDto[]>` | Every gated control |
+| 37 | `entitlement_refresh` | `billing.rs` | none | `BillingResult<BillingStatusDto>` | Pro Lite dialog, App start |
+| 38 | `entitlement_restore` | `billing.rs` | licenseId: string | `BillingResult<BillingStatusDto>` | Pro Lite dialog (restore) |
+| 39 | `analytics_state` | `analytics.rs` | none | `AnalyticsStateDto` | Preferences |
+| 40 | `analytics_set_consent` | `analytics.rs` | granted: bool | `AnalyticsStateDto` | Preferences |
+| 41 | `analytics_track` | `analytics.rs` | event: TrackRequest | `nothing` | App-wide, only after consent |
