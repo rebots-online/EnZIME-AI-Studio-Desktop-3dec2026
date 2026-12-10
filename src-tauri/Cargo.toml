@@ -1,0 +1,66 @@
+[package]
+name = "reader"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+
+[lib]
+name = "enzime_reader_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+default = ["platform-adapter", "inference-wllama"]
+platform-adapter = ["dep:platform-adapter"]
+inference-wllama = ["dep:inference-wllama"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "~2.5"  # 2.6+ requires tauri 2.12; keep in step with @tauri-apps/api 2.11
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+platform-adapter = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/platform-adapter", optional = true }
+inference-wllama = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/inference-wllama", optional = true }
+
+# M1 IPC bridge dependencies (Milestone-1 "produce a reading").
+ports = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/ports" }
+anzimmerman = { path = "../VENDORED/rebots-online/EnZIME-v4/VENDOR/AnZIMmermanLib-src/AnZimmermanLIB/AnZimmermanLib/rust" }
+catalog-openzim = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/catalog-openzim" }
+fs2 = "0.4"
+zim-anzimmerman = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/zim-anzimmerman" }
+zim-cluster-cache = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/zim-cluster-cache" }
+dyndon = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/dyndon" }
+transfer-file = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/transfer-file" }
+transfer-http = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/transfer-http" }
+domain = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/domain" }
+storage-sqlite = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/storage-sqlite" }
+annotations = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/annotations" }
+application = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/application" }
+object-store = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/object-store" }
+base64 = "0.21"
+sha2 = "0.10"
+hex = "0.4"
+ulid = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+tokio = { version = "1", features = ["full"] }
+async-trait = "0.1"
+bytes = "1"
+futures-util = "0.3"
+libc = "0.2"
+
+cssparser = "0.36"
+
+# Billing (offline-verified signed entitlements) + opt-in GA4 analytics.
+entitlement = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/entitlement" }
+sidecar = { path = "../VENDORED/rebots-online/EnZIME-v4/crates/sidecar" }
+ed25519-dalek = { version = "2", default-features = false }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2"] }
+thiserror = "2"
+percent-encoding = "2"
+
+[dev-dependencies]
+flate2 = "1"
+tempfile = "3"

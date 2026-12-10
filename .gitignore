@@ -10,3 +10,6 @@ coverage/
 # Vendored trees are kept whole: no ignore rule applies inside VENDORED/.
 !VENDORED/
 !VENDORED/**
+
+# Rust build output
+/target/

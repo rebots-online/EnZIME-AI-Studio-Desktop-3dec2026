@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "EnZIME Reader",
+  "version": "1.28.8977",
+  "identifier": "mba.robin.enzime",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:41847",
+    "beforeDevCommand": "npx vite --port 41847 --strictPort",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "EnZIME Reader",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 720,
+        "minHeight": 480,
+        "x": 200,
+        "y": 200,
+        "center": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb", "appimage", "rpm", "nsis", "msi"],
+    "icon": [
+      "icons/icon.png"
+    ],
+    "copyright": "Copyright (C) 2026 Robin L. M. Cheung, MBA. All rights reserved.",
+    "publisher": "Robin L. M. Cheung, MBA",
+    "category": "Education"
+  }
+}

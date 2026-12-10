@@ -1,0 +1,26 @@
+# Root workspace of this repository (ARCHITECTURE.md §7.3, CHECKLIST A1-02).
+# The shell that is built is ./src-tauri. Every other member is the vendored
+# EnZIME-v4 source under VENDORED/ and is used in place, unmodified.
+[workspace]
+resolver = "2"
+members = [
+  "VENDORED/rebots-online/EnZIME-v4/VENDOR/AnZIMmermanLib-src/AnZimmermanLIB/AnZimmermanLib/rust",
+  "VENDORED/rebots-online/EnZIME-v4/crates/domain", "VENDORED/rebots-online/EnZIME-v4/crates/ports", "VENDORED/rebots-online/EnZIME-v4/crates/application",
+  "VENDORED/rebots-online/EnZIME-v4/crates/storage-sqlite", "VENDORED/rebots-online/EnZIME-v4/crates/object-store",
+  "VENDORED/rebots-online/EnZIME-v4/crates/zim-anzimmerman", "VENDORED/rebots-online/EnZIME-v4/crates/catalog-openzim",
+  "VENDORED/rebots-online/EnZIME-v4/crates/transfer-http", "VENDORED/rebots-online/EnZIME-v4/crates/transfer-file",
+  "VENDORED/rebots-online/EnZIME-v4/crates/annotations", "VENDORED/rebots-online/EnZIME-v4/crates/sidecar",
+  "VENDORED/rebots-online/EnZIME-v4/crates/inference-wllama", "VENDORED/rebots-online/EnZIME-v4/crates/retrieval", "VENDORED/rebots-online/EnZIME-v4/crates/lore",
+  "VENDORED/rebots-online/EnZIME-v4/crates/entitlement",
+  "VENDORED/rebots-online/EnZIME-v4/crates/platform-adapter", "VENDORED/rebots-online/EnZIME-v4/crates/backup", "VENDORED/rebots-online/EnZIME-v4/crates/diagnostics",
+  "VENDORED/rebots-online/EnZIME-v4/crates/dyndon", "VENDORED/rebots-online/EnZIME-v4/crates/zim-cluster-cache",
+  "src-tauri",
+]
+
+[workspace.package]
+version = "1.28.8977"
+edition = "2021"
+license-file = "LICENSE"
+authors = ["Robin L. M. Cheung, MBA"]
+publish = false
+rust-version = "1.82"
