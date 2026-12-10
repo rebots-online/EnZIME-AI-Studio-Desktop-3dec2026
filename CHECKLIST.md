@@ -109,9 +109,9 @@ Assignment Rule:  Every item below is independently assignable and specifies wha
 
 Markers: `[ ]` not started, `[X]` written, `✅` observed working by running it. Each Accept line is a re-runnable end-state check.
 
-- [ ] **A1-01 · Vendor EnZIME-v4 at its permanent home**
-  - **Do:** Clone `https://github.com/rebots-online/EnZIME-v4` `master` once, directly to `VENDORED/rebots-online/EnZIME-v4/`. Write `VENDORED/rebots-online/EnZIME-v4.UPSTREAM-VENDOR.lock` (URL, branch, commit, commit date, vendor date, method, verification recipe, the split of the one over-size file with its SHA-256). Split `dist/enzime-reader-v1.0.52684-source.tar.gz` into two parts under 100 MB. Remove the embedded `.git`. Add `!VENDORED/**` to `.gitignore` so no ignore rule hides a vendored file. No LFS.
-  - **Accept:** `git ls-files VENDORED | wc -l` equals the file count of the clone (plus one for the split, plus the lock); `cat part-1 part-2 | sha256sum` equals the SHA-256 in the lock; `git ls-remote origin master` equals local `HEAD`.
+- [X] **A1-01 · Vendor EnZIME-v4 at its permanent home** ✅ observed 2026-12-10: 2,093 upstream files plus the lock tracked under `VENDORED/`, remote `master` equals local `HEAD`.
+  - **Do:** Clone `https://github.com/rebots-online/EnZIME-v4` `master` once, directly to `VENDORED/rebots-online/EnZIME-v4/`. Write `VENDORED/rebots-online/EnZIME-v4.UPSTREAM-VENDOR.lock` (URL, branch, commit, commit date, vendor date, method, verification recipe). Remove the embedded `.git`. Add `!VENDORED/**` to `.gitignore` so no ignore rule hides a vendored file. No LFS. Upstream `dist/` (built outputs) is not carried; `build_all.sh` rebuilds outputs.
+  - **Accept:** `git ls-files VENDORED | wc -l` prints 2094; `git ls-remote origin master` equals local `HEAD`.
 - [ ] **A1-02 · Root Cargo workspace and `src-tauri/`**
   - **Do:** Copy `VENDORED/…/apps/reader/src-tauri/` to repo-root `src-tauri/` (the copy is ours to edit; the vendored original stays untouched). Root `Cargo.toml` workspace lists `src-tauri` and the crates by path into `VENDORED/rebots-online/EnZIME-v4/`. Rewrite the path dependencies in `src-tauri/Cargo.toml` accordingly. `tauri.conf.json`: `frontendDist` `../dist`, `beforeBuildCommand` this repository's build, `devUrl` on a high non-patterned port.
   - **Accept:** `cargo metadata --format-version 1` resolves every workspace member from inside this repository with no path outside it.

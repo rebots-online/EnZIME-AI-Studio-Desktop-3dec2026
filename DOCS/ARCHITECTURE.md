@@ -160,10 +160,10 @@ CodeGraph is not installed in the cloud session that wrote this; the map below c
 
 | Path in this repository | Holds | Source |
 | --- | --- | --- |
-| `VENDORED/rebots-online/EnZIME-v4/` | The whole v4 tree as plain files: `apps/`, `crates/`, `VENDOR/` (tauri 2.11.1, wllama3, AnZIMmermanLib-src, knowledge-pysanky), `schemas/`, `scripts/`, `services/`, `signing/`, `tools/`, `DOCS/`, `LIBS/`, `LOGS/`, `dist/`, manifests and lock files. Untouched after the clone. | `https://github.com/rebots-online/EnZIME-v4` `master` |
+| `VENDORED/rebots-online/EnZIME-v4/` | The whole v4 tree as plain files: `apps/`, `crates/`, `VENDOR/` (tauri 2.11.1, wllama3, AnZIMmermanLib-src, knowledge-pysanky), `schemas/`, `scripts/`, `services/`, `signing/`, `tools/`, `DOCS/`, `LIBS/`, `LOGS/`, manifests and lock files. Untouched after the clone. | `https://github.com/rebots-online/EnZIME-v4` `master` |
 | `VENDORED/rebots-online/EnZIME-v4.UPSTREAM-VENDOR.lock` | Remote URL, branch, commit hash, commit date, vendor date, method, verification recipe. Written before the embedded `.git` is removed. | this repository |
 
-Git LFS is not used (operator, 2026-12-10: no budget for it). Every file is stored as an ordinary git blob. v4 `dist/` (910 MB of built installers) is vendored with the rest. GitHub refuses a single blob over 100 MB, and one file exceeds that: `dist/enzime-reader-v1.0.52684-source.tar.gz` (103,736,125 bytes). It is stored in this tree as two ordinary blobs, `…source.tar.gz.part-1-of-2` and `…part-2-of-2`, each under 100 MB, and the lock file records the original SHA-256 and the one-line `cat` that rejoins them. Nothing is kept outside this repository, so the build depends on nothing that can later be absent.
+Git LFS is not used (operator, 2026-12-10: no budget for it); every vendored file is an ordinary git blob. v4 `dist/` (113 built release outputs of earlier versions, 910 MB) is not carried: operator, 2026-12-10, outputs that the one build command `build_all.sh` can rebuild are rebuilt, not imported as binaries. Nothing in the build reads `dist/`. The lock file records this.
 
 ### 7.3 End-state layout
 
@@ -235,7 +235,7 @@ By running it, not by unit tests: `build_all.sh` produces the Linux build and th
 
 ### 7.7 Decisions this amendment asks the operator to confirm
 
-1. `VENDORED/rebots-online/EnZIME-v4/` as the vendored home, whole, as ordinary blobs with no LFS, the one over-size file stored in two parts.
+1. `VENDORED/rebots-online/EnZIME-v4/` as the vendored home, as ordinary blobs with no LFS, without v4's built outputs in `dist/`.
 2. The shell that gets built lives at repo-root `src-tauri/`, and new commands are added there.
 3. The command names in 7.5.
 4. Billing on Android goes through RevenueCat (section 3) in place of v4's checkout and portal commands, which stay for desktop.
