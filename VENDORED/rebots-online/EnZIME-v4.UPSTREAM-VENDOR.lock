@@ -1,0 +1,42 @@
+# EnZIME-v4 — upstream vendor lock
+
+vendor_id:       vendor.rebots-online.enzime-v4
+component:       VENDORED/rebots-online/EnZIME-v4/
+source_url:      https://github.com/rebots-online/EnZIME-v4
+source_branch:   master
+source_commit:   25764bae0a9d52d53dd94c9681bdc4ea9e7291bf
+source_tree:     7d63c5108e1fe5db36ff8daa577b5067692afd67
+commit_date:     2026-11-12T22:09:45-05:00
+commit_subject:  v1.28.08977: record full BuildAll outputs and the success increment [skip ci]
+vendor_date:     2026-12-10 (UTC)
+method:          git clone --depth 1, once, directly at the component path (INC-15); embedded .git removed after this lock was written
+tracked_files:   2206 in the upstream tree
+lfs:             none (not used upstream, not used here)
+submodules:      none
+symlinks:        none
+
+## The one file stored in parts
+
+GitHub refuses a single blob over 100 MB. One upstream file exceeds it and is
+stored here as two ordinary blobs holding the same bytes in order:
+
+original:        dist/enzime-reader-v1.0.52684-source.tar.gz
+original_bytes:  103736125
+original_sha256: 892c0f96384a47fde727196807b5b1e53b8712ac4cecf74f9da06caa6176b556
+part 1:          dist/enzime-reader-v1.0.52684-source.tar.gz.part-1-of-2  (60000000 bytes)
+part 2:          dist/enzime-reader-v1.0.52684-source.tar.gz.part-2-of-2  (43736125 bytes)
+rejoin:          cat dist/enzime-reader-v1.0.52684-source.tar.gz.part-1-of-2 dist/enzime-reader-v1.0.52684-source.tar.gz.part-2-of-2 > dist/enzime-reader-v1.0.52684-source.tar.gz
+
+## Verification recipe
+
+1. Rejoin the parts (line above); sha256sum of the result equals original_sha256.
+2. Compare this component with a clone of source_url at source_commit using
+   diff -r; the only difference is the one file held as two parts.
+3. The third-party trees inside (VENDOR/tauri, VENDOR/wllama3,
+   VENDOR/AnZIMmermanLib-src, VENDOR/knowledge-pysanky) carry their own
+   provenance in VENDOR/VENDOR-LOCK.md.
+
+## Standing rule for this component
+
+Untouched after the clone. Changes for this application are made in repo-root
+src-tauri/ and src/, never here.
