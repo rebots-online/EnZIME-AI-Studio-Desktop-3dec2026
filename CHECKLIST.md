@@ -102,3 +102,40 @@ Assignment Rule:  Every item below is independently assignable and specifies wha
   - **What the coder changes:** Wire `origin/master` build lanes for Android (Play `.aab` + signed `.apk`), Linux cross-compiled Windows (`.exe` + NSIS), Windows native (`.msi`/`.msix` for MS Store), Linux (`.AppImage`, `.deb`, `.rpm`), and PWA; add real attribution notices (Wikipedia CC BY-SA, FAA, iFixit, Appropedia), medical/aviation disclaimers, and offline-first privacy policy to Help & About (`S03`).
   - **Existing v4 component reused:** `scripts/build-lane.sh`, `scripts/build_set.py`, `scripts/verify-build-set.py`, `DOCS/BUILD-RECIPES.md`.
   - **Operator verification in built app:** Inspect Help & About (`S03`) for attributions, disclaimers, and privacy statement; verify CI artifact SHA-256 manifest across Android, Windows, Linux, and PWA outputs.
+
+---
+
+## Phase AMD-1 — Assimilate the Tauri 2 shell and bind the interface (`DOCS/ARCHITECTURE.md` §7)
+
+Markers: `[ ]` not started, `[X]` written, `✅` observed working by running it. Each Accept line is a re-runnable end-state check.
+
+- [ ] **A1-01 · Vendor EnZIME-v4 at its permanent home**
+  - **Do:** Clone `https://github.com/rebots-online/EnZIME-v4` `master` once, directly to `VENDORED/rebots-online/EnZIME-v4/`. Write `VENDORED/rebots-online/EnZIME-v4.UPSTREAM-VENDOR.lock` (URL, branch, commit, commit date, vendor date, method, verification recipe, the split of the one over-size file with its SHA-256). Split `dist/enzime-reader-v1.0.52684-source.tar.gz` into two parts under 100 MB. Remove the embedded `.git`. Add `!VENDORED/**` to `.gitignore` so no ignore rule hides a vendored file. No LFS.
+  - **Accept:** `git ls-files VENDORED | wc -l` equals the file count of the clone (plus one for the split, plus the lock); `cat part-1 part-2 | sha256sum` equals the SHA-256 in the lock; `git ls-remote origin master` equals local `HEAD`.
+- [ ] **A1-02 · Root Cargo workspace and `src-tauri/`**
+  - **Do:** Copy `VENDORED/…/apps/reader/src-tauri/` to repo-root `src-tauri/` (the copy is ours to edit; the vendored original stays untouched). Root `Cargo.toml` workspace lists `src-tauri` and the crates by path into `VENDORED/rebots-online/EnZIME-v4/`. Rewrite the path dependencies in `src-tauri/Cargo.toml` accordingly. `tauri.conf.json`: `frontendDist` `../dist`, `beforeBuildCommand` this repository's build, `devUrl` on a high non-patterned port.
+  - **Accept:** `cargo metadata --format-version 1` resolves every workspace member from inside this repository with no path outside it.
+- [ ] **A1-03 · Platform layer and adapter choice**
+  - **Do:** `src/platform/index.ts` exports `platform: EnzimePlatform`, choosing `tauri/` when `window.__TAURI_INTERNALS__` exists and `browser/` otherwise. Add `@tauri-apps/api` and `@tauri-apps/plugin-opener` at the versions v4 uses.
+  - **Accept:** `npx tsc --noEmit` passes; the built bundle contains both adapters.
+- [ ] **A1-04 · Browser adapter**
+  - **Do:** Move today's IndexedDB, file, clipboard, speech, capture and connectivity code behind `src/platform/browser/` with unchanged behaviour. Catalogue calls go to the catalogue hosts directly where the host permits it; no call requires `server.ts` to open or read a book.
+  - **Accept:** With `server.ts` not running, the built app opens the bundled book, reads an article and saves a note.
+- [ ] **A1-05 · Tauri adapter over the 41 existing commands**
+  - **Do:** `src/platform/tauri/` implements every row of §7.4 with `invoke`, using the command and argument names in that table, and adapts v4 DTOs to the records the screens use.
+  - **Accept:** In the built Tauri app, Library lists installed books from `pack_list`, Reader renders an article from `reader_article`, a note round-trips through `annotation_create` and `annotation_list`.
+- [ ] **A1-06 · Screens call the platform layer only**
+  - **Do:** `EnzimeContext.tsx`, the views, the hooks and `src/lib/revenuecat.ts` call `platform.*`. No `fetch('/api/…')`, `indexedDB`, `navigator.storage`, `navigator.clipboard` or `invoke` outside `src/platform/`.
+  - **Accept:** Reading each file under `src/` outside `src/platform/` shows no direct call of those kinds; every one of the 15 screens renders in both adapters.
+- [ ] **A1-07 · Commands the interface needs and v4 lacks (§7.5)**
+  - **Do:** Add to `src-tauri/src/ipc/`: `settings_get`, `settings_set`, `pack_remove`, `pack_import_local`, `bookmark_list`, `bookmark_set`, `history_list`, `sidecar_export`; register them in `lib.rs`; bind them in the Tauri adapter.
+  - **Accept:** `cargo check -p reader` passes; each command returns real data when invoked from the built app.
+- [ ] **A1-08 · Play purchase through RevenueCat**
+  - **Do:** Kotlin plugin beside `SharedStoragePlugin.kt` exposing `billing_offerings` and `billing_purchase`; ids come from RevenueCat at run time, none typed into source; keys read from the environment per the `.env` pointer convention.
+  - **Accept:** On an Android device signed in to a Play tester account, the paywall lists the three packages with store prices and a purchase grants `pro_lite`.
+- [ ] **A1-09 · `build_all.sh` and the run that certifies**
+  - **Do:** Root `build_all.sh` (from v4's, paths adjusted) builds the interface, the Linux bundle and the Android APK and is the only place the version changes.
+  - **Accept:** On Linux and on an Android phone in airplane mode from first launch: open a book, read an article, attach a note, close, reopen, tap the note, land on the passage.
+- [ ] **A1-10 · Re-attest the documents**
+  - **Do:** Bring `DOCS/FRONTEND_CONNECTIONS.md`, `DOCS/UI_BACKEND_SEAMS.md`, `DOCS/HANDOFF.md` and §1–§3 of the architecture into agreement with the built end state. Additive: superseded text is marked superseded, not removed.
+  - **Accept:** Every command named in the documents is registered in `src-tauri/src/lib.rs`.
