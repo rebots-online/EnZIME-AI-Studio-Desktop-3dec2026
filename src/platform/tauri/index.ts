@@ -629,8 +629,138 @@ function syncFailure(raw: unknown): EntitlementSync {
   return { ok: false, mode: 'live', verified: false, error: sentence(raw, 'The store did not answer.') };
 }
 
+/* ── S7. Billing: Google Play through RevenueCat (Android) ───────────── */
+
+interface StoreStatus {
+  available: boolean;
+  liveKey?: boolean | null;
+}
+interface StoreEntitlement {
+  identifier: string;
+  productIdentifier: string;
+  willRenew: boolean;
+  isSandbox: boolean;
+  store: string;
+  expiresAtMs?: number;
+}
+interface StoreCustomer {
+  appUserId: string;
+  entitlements: StoreEntitlement[];
+  managementUrl?: string;
+}
+interface StorePackage {
+  identifier: string;
+  productId: string;
+  title: string;
+  description: string;
+  formattedPrice: string;
+  periodIso?: string;
+}
+
+const STORE_OFFERING = 'default';
+let storeStatus: Promise<StoreStatus> | null = null;
+
+/** Asked once per run: whether this build sells through Google Play. */
+function playStore(): Promise<StoreStatus> {
+  storeStatus ??= invoke<StoreStatus>('store_status').catch(() => ({ available: false }));
+  return storeStatus;
+}
+
+const PERIOD_LABELS: Record<string, string> = {
+  P1Y: 'per year',
+  P1M: 'per month',
+  P6M: 'every 6 months',
+  P3M: 'every 3 months',
+  P1W: 'per week',
+};
+
+function storePackage(pkg: StorePackage): BillingPackage {
+  const once = !pkg.periodIso;
+  return {
+    identifier: pkg.identifier,
+    productId: pkg.productId,
+    title: pkg.title,
+    subtitle: pkg.description,
+    formattedPrice: pkg.formattedPrice,
+    periodLabel: once ? 'once' : (PERIOD_LABELS[pkg.periodIso ?? ''] ?? 'subscription'),
+    isAnnual: once || pkg.periodIso === 'P1Y',
+  };
+}
+
+/** Yearly, monthly, pay-once, then anything else. */
+function packageRank(pkg: BillingPackage): number {
+  if (pkg.periodLabel === 'per year') return 0;
+  if (pkg.periodLabel === 'per month') return 1;
+  if (pkg.periodLabel === 'once') return 2;
+  return 3;
+}
+
+function storeSync(customer: StoreCustomer): EntitlementSync {
+  const localAi = customer.entitlements.find((e) => e.identifier === ENTITLEMENT_IDS.localAi);
+  const proLite = customer.entitlements.find((e) => e.identifier === ENTITLEMENT_IDS.proLite);
+  const held = localAi ?? proLite;
+  const now = Date.now();
+  return {
+    ok: true,
+    mode: 'live',
+    verified: true,
+    tier: localAi ? 'pro_plus_local_ai' : proLite ? 'pro_lite' : 'free',
+    provider: held ? 'revenuecat_play' : 'free',
+    productId: held?.productIdentifier ?? null,
+    entitlementId: held?.identifier ?? null,
+    store: held ? 'play_store' : null,
+    managementUrl: customer.managementUrl ?? null,
+    willRenew: held?.willRenew ?? false,
+    isSandbox: held?.isSandbox ?? false,
+    verifiedAtIso: new Date(now).toISOString(),
+    subscriptionExpiresAtIso: held?.expiresAtMs ? new Date(held.expiresAtMs).toISOString() : null,
+    graceExpiresAtIso: new Date(now + GRACE_MS).toISOString(),
+  };
+}
+
+/** The shell rejects with one line that starts with a code, e.g. `store_offline: …`. */
+function storeFailure(raw: unknown): EntitlementSync & { cancelled?: boolean } {
+  const text = typeof raw === 'string' ? raw : raw instanceof Error ? raw.message : '';
+  if (text.startsWith('store_cancelled')) {
+    return { ok: false, mode: 'live', verified: false, cancelled: true, error: 'Closed without buying. Nothing was charged.' };
+  }
+  if (text.startsWith('store_offline')) {
+    return { ok: false, mode: 'offline', verified: false, error: 'No signal, so your plan stays as it is.' };
+  }
+  if (text.startsWith('store_not_configured')) {
+    return {
+      ok: false,
+      mode: 'preview',
+      verified: false,
+      error: 'Buying is switched off in this build, so nothing was charged and nothing changed.',
+    };
+  }
+  if (text.startsWith('store_unavailable')) {
+    return { ok: false, mode: 'live', verified: false, error: 'Google Play did not offer this plan. Nothing was charged.' };
+  }
+  return { ok: false, mode: 'live', verified: false, error: 'Google Play did not answer. Nothing was charged.' };
+}
+
+async function storeCustomer(command: string, args?: Record<string, unknown>): Promise<EntitlementSync> {
+  try {
+    return storeSync(await invoke<StoreCustomer>(command, args));
+  } catch (raw) {
+    return storeFailure(raw);
+  }
+}
+
 const billing: BillingPort = {
   async config() {
+    const store = await playStore();
+    if (store.available) {
+      return {
+        mode: 'live',
+        entitlementIds: ENTITLEMENT_IDS,
+        offeringId: STORE_OFFERING,
+        hasHostedPaywall: true,
+        liveKey: store.liveKey ?? undefined,
+      };
+    }
     let purchasing = false;
     try {
       purchasing = (await billingCall<BillingStatus>('billing_status')).purchasingEnabled;
@@ -645,7 +775,26 @@ const billing: BillingPort = {
     };
   },
 
-  async offerings() {
+  async offerings(appUserId) {
+    if ((await playStore()).available) {
+      try {
+        await invoke('store_configure', { appUserId });
+        const offering = await invoke<{ packages: StorePackage[] }>('store_offerings', {
+          offeringId: STORE_OFFERING,
+        });
+        const packages = offering.packages.map(storePackage).sort((a, b) => packageRank(a) - packageRank(b));
+        return { packages, creditPackages: [], hasHostedPaywall: true, hasCreditsPaywall: false };
+      } catch (raw) {
+        const failure = storeFailure(raw);
+        return {
+          packages: [],
+          creditPackages: [],
+          hasHostedPaywall: false,
+          hasCreditsPaywall: false,
+          error: failure.mode === 'preview' ? undefined : failure.error,
+        };
+      }
+    }
     try {
       const plans = await billingCall<Plan[]>('billing_plans');
       const packages = plans.map(
@@ -673,6 +822,18 @@ const billing: BillingPort = {
   },
 
   async purchase(_appUserId, packageIdentifier): Promise<PurchaseOutcome> {
+    if ((await playStore()).available) {
+      try {
+        const customer = await invoke<StoreCustomer>('store_purchase', {
+          offeringId: STORE_OFFERING,
+          packageId: packageIdentifier,
+        });
+        return { ok: true, result: storeSync(customer) };
+      } catch (raw) {
+        const failure = storeFailure(raw);
+        return { ok: false, cancelled: failure.cancelled, error: failure.error ?? 'Nothing was charged.' };
+      }
+    }
     let licenseId: string;
     try {
       // Opens the checkout page in the device's browser and returns the licence it will sign.
@@ -703,10 +864,12 @@ const billing: BillingPort = {
   },
 
   async restore() {
+    if ((await playStore()).available) return storeCustomer('store_restore');
     return billing.syncEntitlement('');
   },
 
   async syncEntitlement() {
+    if ((await playStore()).available) return storeCustomer('store_customer');
     try {
       return toSync(await billingCall<BillingStatus>('entitlement_refresh'));
     } catch (raw) {
@@ -715,6 +878,9 @@ const billing: BillingPort = {
   },
 
   async identify(newAppUserId) {
+    if ((await playStore()).available) {
+      return storeCustomer('store_identify', { appUserId: newAppUserId.trim() });
+    }
     try {
       return toSync(
         await billingCall<BillingStatus>('entitlement_restore', { licenseId: newAppUserId.trim() })
@@ -737,6 +903,23 @@ const shell: ShellPort = {
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
+  },
+  // The paywall designed in the RevenueCat dashboard, full screen, on Android.
+  async presentNativePaywall(appUserId): Promise<PurchaseOutcome> {
+    try {
+      await invoke('store_configure', { appUserId });
+      const closed = await invoke<{ result: 'purchased' | 'restored' | 'cancelled'; customer?: StoreCustomer }>(
+        'store_present_paywall',
+        { offeringId: STORE_OFFERING }
+      );
+      if (closed.result === 'cancelled' || !closed.customer) {
+        return { ok: false, cancelled: true, error: 'Closed without buying. Nothing was charged.' };
+      }
+      return { ok: true, result: storeSync(closed.customer) };
+    } catch (raw) {
+      const failure = storeFailure(raw);
+      return { ok: false, cancelled: failure.cancelled, error: failure.error ?? 'Nothing was charged.' };
+    }
   },
   async openExternal(url): Promise<PortResult> {
     try {

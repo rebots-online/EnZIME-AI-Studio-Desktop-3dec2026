@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 import sys
 
-CALL = re.compile(r'\b(?:invoke|call|billingCall)\s*(?:<[^()]*?>)?\s*\(\s*["\']([A-Za-z0-9_]+)["\']', re.S)
+CALL = re.compile(r'\b(?:invoke|call|billingCall|storeCustomer)\s*(?:<[^()]*?>)?\s*\(\s*["\']([A-Za-z0-9_]+)["\']', re.S)
 TABLE = re.compile(r'\bconst\s+COMMANDS\s*=\s*\{(.*?)\}', re.S)
 VALUE = re.compile(r':\s*["\']([A-Za-z0-9_]+)["\']')
 HANDLERS = re.compile(r'generate_handler!\s*\[(.*?)\]', re.S)

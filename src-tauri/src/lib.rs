@@ -5,6 +5,7 @@ mod reader_resources;
 pub mod settings;
 pub mod shared_storage;
 pub mod state;
+pub mod store;
 
 use std::path::PathBuf;
 
@@ -37,6 +38,9 @@ pub fn run() {
         // its PluginHandle for shared-storage volume enumeration and access
         // recovery. Desktop registers nothing.
         .plugin(shared_storage::init())
+        // Registers the Android Kotlin class `mba.robin.enzime.RevenueCatPlugin`
+        // (Google Play purchases). Desktop registers nothing.
+        .plugin(store::init())
         .setup(|app| {
             let db_path = resolve_db_path(app)?;
             let conn = storage_sqlite::open_with_pragmas(&db_path)
@@ -118,6 +122,15 @@ pub fn run() {
             billing::entitlement_decisions,
             billing::entitlement_refresh,
             billing::entitlement_restore,
+            // Google Play purchases through RevenueCat (Android).
+            store::store_status,
+            store::store_configure,
+            store::store_customer,
+            store::store_offerings,
+            store::store_purchase,
+            store::store_restore,
+            store::store_identify,
+            store::store_present_paywall,
             // Opt-in GA4 analytics.
             analytics::analytics_state,
             analytics::analytics_set_consent,

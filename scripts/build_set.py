@@ -35,7 +35,8 @@ SIGNING_KEYS = ("ENZIME_KEYSTORE_PASSWORD", "ENZIME_KEY_PASSWORD", "ENZIME_KEYST
 PROPERTY_KEYS = {"storeFile": "ENZIME_KEYSTORE_PATH", "storePassword": "ENZIME_KEYSTORE_PASSWORD",
                  "keyAlias": "ENZIME_KEYSTORE_ALIAS", "keyPassword": "ENZIME_KEY_PASSWORD"}
 MONETIZATION_ENV = ("ENZIME_BILLING_URL", "ENZIME_ENTITLEMENT_KEY_ID", "ENZIME_ENTITLEMENT_PUBKEY",
-                    "ENZIME_GA_MEASUREMENT_ID", "ENZIME_GA_API_SECRET")
+                    "ENZIME_GA_MEASUREMENT_ID", "ENZIME_GA_API_SECRET",
+                    "ENZIME_REVENUECAT_ANDROID_KEY")
 # Build-time shared-resource storage policy (SHARE-1). Exactly these keys are
 # forwarded into the build snapshot .env; nothing else from the operator's
 # environment or local .env files is copied into the snapshot or archives.
@@ -465,6 +466,8 @@ def finalize(build, results):
     monetization = {name: "set" if os.environ.get(name) else "unset" for name in MONETIZATION_ENV}
     if any(monetization[name] == "unset" for name in MONETIZATION_ENV[:3]):
         report("build-set", "WARNING: billing environment unset; these artifacts ship with purchasing disabled")
+    if monetization["ENZIME_REVENUECAT_ANDROID_KEY"] == "unset":
+        report("build-set", "WARNING: ENZIME_REVENUECAT_ANDROID_KEY unset; the Android artifacts ship with Google Play purchases off")
     manifest = {"schema": SCHEMA, "version": build.version, "version_code": build.version_code,
         "status": "complete" if complete else "incomplete", "source": {"commit": build.source_commit,
         "archive_sha256": build.source_archive_sha256, "archive_filename": build.source_archive_filename},

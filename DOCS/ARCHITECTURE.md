@@ -290,7 +290,7 @@ Read from `src-tauri/src/lib.rs` (`generate_handler!`, in registration order) an
 
 ### 7.9 Entity table — commands added in this repository (registered after the 41)
 
-Added under `src-tauri/src/ipc/` (never in `VENDORED/`) and registered at the end of `generate_handler!` in `src-tauri/src/lib.rs`. With these the shell registers 47 commands. State on 2026-12-10: all six compile (`cargo check --locked -p reader`, exit 0); none has been invoked from a built app yet.
+Added under `src-tauri/src/ipc/` (never in `VENDORED/`) and registered at the end of `generate_handler!` in `src-tauri/src/lib.rs`. With these the shell registers 47 commands (55 with §7.10). State on 2026-12-10: all six compile (`cargo check --locked -p reader`, exit 0); none has been invoked from a built app yet.
 
 | # | Command | Module | Arguments | Returns | Used by |
 |---|---|---|---|---|---|
@@ -309,4 +309,39 @@ Behaviour fixed here:
 - **New connection S13 `library`** (`src/platform/ports.ts`, `LibraryPort`): books the shell keeps and reads natively. `list` → `pack_list`, `open` → `reader_open`, `article` → `reader_article`, `searchTitles` → `reader_search_titles`, `remove` → `pack_remove`. In the browser adapter `keepsBooks` is false and nothing is called. A shell-kept book is listed in the Library with `keptBy: 'shell'`; its articles are fetched one at a time as they are opened, and the links of an opened article are listed as not-yet-opened entries.
 - **Storage access is asked for only on an action**: opening the storage screen or starting a download may open Android's file-access screen; reading free space for Home or DynDon never does.
 
-Still to add from §7.5: `pack_import_local`, `bookmark_list`, `bookmark_set`, `history_list`, `sidecar_export`, and the Play purchase plugin (`billing_offerings`, `billing_purchase`).
+Still to add from §7.5: `pack_import_local` (a picked book file kept by the shell; today a picked file is read by the interface and kept in the web view's own storage up to 128 MiB) and `sidecar_export`.
+
+**Decided 2026-12-10, replaces the `bookmark_*` and `history_list` rows of §7.5:** bookmarks and reading history stay in the interface's workspace record, which the shell stores whole through `settings_set`. They survive restarts without three more commands, and the shell still writes its own `reader_history` row on every `reader_article`.
+
+### 7.10 Entity table — Google Play purchases through RevenueCat (Android)
+
+`src-tauri/src/store.rs` (Rust, plugin name `store`) passes each command to the Kotlin class `mba.robin.enzime.RevenueCatPlugin` in `src-tauri/gen/android/app/src/main/java/mba/robin/enzime/RevenueCatPlugin.kt`, which holds the RevenueCat SDK (`com.revenuecat.purchases:purchases` and `purchases-ui`, both 10.30.7, declared in `src-tauri/gen/android/app/build.gradle.kts`). 10.30.7 is the newest release built with Kotlin 2.0, which this project's Kotlin 1.9.25 compiler reads; 11.x is built with Kotlin 2.2. It carries Play Billing 8.3.0. `MainActivity.onCreate` calls `RevenueCatPlugin.attach(this)` because the paywall launcher must be registered before the activity starts. With these the shell registers 55 commands.
+
+The public Play key is build configuration: `ENZIME_REVENUECAT_ANDROID_KEY`, read from the process environment at run time, else the value present when the shell was compiled (`build_all.sh` reports it set or unset). No key, or not Android: `store_status` answers `available: false`, every other command answers `store_unavailable` or `store_not_configured`, and the interface shows no prices.
+
+| # | Command | Arguments | Returns | Used by |
+|---|---|---|---|---|
+| 48 | `store_status` | none | `{ available: boolean, liveKey?: boolean }` (`liveKey` true for a `goog_` key) | App start (is buying on) |
+| 49 | `store_configure` | appUserId?: string | `{ appUserId }` as the store knows the person | Before offerings and before the paywall |
+| 50 | `store_customer` | none | `{ appUserId, entitlements: [{ identifier, productIdentifier, willRenew, isSandbox, store, expiresAtMs? }], managementUrl? }`, active entitlements only | Refresh access |
+| 51 | `store_offerings` | offeringId?: string (`default`) | `{ offeringId, packages: [{ identifier, productId, title, description, formattedPrice, priceMicros, currencyCode, periodIso? }] }` | Pro Lite dialog (plan list, prices exactly as Play formats them) |
+| 52 | `store_purchase` | offeringId?: string, packageId: string (`$rc_annual`, `$rc_monthly`, `$rc_lifetime`) | same shape as `store_customer` | Pro Lite dialog (buy) |
+| 53 | `store_restore` | none | same shape as `store_customer` | Restore purchases |
+| 54 | `store_identify` | appUserId: string | same shape as `store_customer` | Sign-in with an existing id |
+| 55 | `store_present_paywall` | offeringId?: string (`default`) | `{ result: "purchased" \| "restored" \| "cancelled", customer? }` when the paywall closes | The paywall designed in the RevenueCat dashboard, full screen |
+
+Every failure is one line that starts with a code: `store_not_configured`, `store_busy`, `store_cancelled`, `store_offline`, `store_unavailable`, `store_failed`. The interface (`src/platform/tauri/index.ts`) turns each into a sentence and reads access by entitlement id (`pro_lite`, `pro_plus_local_ai`), never by product id. When `store_status.available` is true the Tauri adapter uses these commands; otherwise it uses v4's licence-server commands (`billing_status`, `billing_plans`, `billing_checkout`, `entitlement_*`) as before.
+
+State on 2026-12-10: the Rust side compiles (`cargo check --locked -p reader`, exit 0), the interface type-checks, and `scripts/check-ipc-commands.py` finds every command the interface calls among the 55 registered. The Kotlin file has not been compiled: this session has no Android SDK. Each SDK class, method and field it uses was read in the SDK's source at tag 10.30.7. Nothing has run on a phone.
+
+### 7.11 The build (`build_all.sh`)
+
+`build_all.sh`, `build_all_windows.ps1` and `scripts/{build_set.py, build-lane.sh, update-version.sh, verify-build-set.py, collect-android-symbols.py, check-ipc-commands.py}` are copies of the vendored v4 build set with `apps/reader` paths changed to the repo root; `version.txt` and `version.json` continue v4's line (1.29.x) so the Play version code keeps rising for the same application id. Differences from v4, each for a stated reason:
+
+- The web build goes to `dist-web/` (was `apps/reader/dist`), because `dist/` at the root holds release artifacts and is tracked, as in v4.
+- The published source archive leaves out `VENDORED/rebots-online/EnZIME-v4/dist/` (910 MB of v4's own outputs; not a build input). With it the archive was 803 MB.
+- `scripts/check-ipc-commands.py` reads this code's call style (single quotes, `billingCall`, `storeCustomer`).
+- Packages install with `pnpm` from `pnpm-lock.yaml`, as on the v4 build host; `bun.lock` stays.
+- Build logs go to `~/Admin-Manual/LOGS/EnZIME-v5/build-sets/`.
+
+Observed 2026-12-10 in the cloud session (`python3 scripts/build_set.py`): the preparation phase completes (source snapshot of the commit, version stamp, frozen install, command-name check, type check, web build, `cargo fetch`) and the source and web archives are produced. The Linux, Windows and SBOM lanes stop at `cargo tauri` and `cargo cyclonedx`, which this session does not have, and the Android lane stops at the signing keystore. The stamp and the partial artifact set from that run were not kept.
