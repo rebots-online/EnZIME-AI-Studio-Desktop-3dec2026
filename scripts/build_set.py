@@ -233,6 +233,9 @@ def excluded(name):
     parts = Path(name).parts
     return (not parts or parts[0] in {"dist", "target", "signing", "CREDENTIALS"}
             or name.startswith("dist-web/") or name == "dist-web"
+            # v4's own release outputs (910 MB) are carried in the repo, are not a build input,
+            # and would put the source archive far past the 100 MiB a tracked dist/ file may be.
+            or name.startswith("VENDORED/rebots-online/EnZIME-v4/dist/")
             or any(part in {"signing", "CREDENTIALS", "target"} for part in parts)
             or any(part in {"node_modules", ".git"} for part in parts)
             or any(part.startswith(".env") and part != ".env.example" for part in parts)
