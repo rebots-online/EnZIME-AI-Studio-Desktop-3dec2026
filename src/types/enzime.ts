@@ -88,6 +88,8 @@ export interface ZimArchive {
   license?: string;
   attribution?: string;
   derivedFrom?: string;
+  /** `shell` when the app's own downloader keeps the file and reads it natively. Absent when this view holds the file. */
+  keptBy?: 'shell';
 }
 
 export interface ArticleCitationSpan {
@@ -144,7 +146,10 @@ export interface ZimArticle {
   readProgressPercent: number;
   lastReadLabel: string;
   byteLength?: number;
+  /** Empty for an article of a shell-kept book that has not been opened yet. */
   blocks: ArticleBlock[];
+  /** True for articles read out of a shell-kept book, one at a time. */
+  fromShell?: boolean;
   synthesis: ArticleSynthesis;
 }
 
@@ -214,6 +219,10 @@ export interface StorageLocation {
   totalGib: number;
   usedGib: number;
   isActive: boolean;
+  /** Bytes free right now, when the device says. */
+  freeBytes?: number | null;
+  /** Size of the place, when the device says. */
+  totalBytes?: number | null;
 }
 
 export interface CatalogCollection {

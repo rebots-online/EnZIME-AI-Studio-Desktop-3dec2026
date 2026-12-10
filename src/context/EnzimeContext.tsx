@@ -13,11 +13,7 @@ import {
   computePassageFingerprint,
   computeSha256Hex,
   formatBytes,
-  idbDeleteZimBlob,
-  idbGet,
-  idbGetZimBlob,
-  idbSaveZimBlob,
-  idbSet,
+  htmlToArticleBlocks,
   importZimBlob,
   importZimBytes,
   repackZimBySelection,
@@ -28,22 +24,13 @@ import {
   decodeThemeInput,
   resolveThemeById,
 } from '../lib/themes';
-import type { Offering } from '@revenuecat/purchases-js';
-import {
+import type {
   BillingPackageOption,
   BillingRuntimeConfig,
-  executeRevenueCatPurchase,
-  fetchBillingRuntimeConfig,
-  identifyRevenueCatUser,
-  loadBillingOfferings,
   PaywallPlacement,
-  presentRevenueCatPaywall,
-  PREVIEW_AI_CREDIT_PACKAGES,
-  PREVIEW_FALLBACK_PACKAGES,
-  SyncedEntitlementResult,
-  syncCustomerEntitlement,
-  trackCustomPaywallShown,
-} from '../lib/revenuecat';
+} from '../lib/billingShared';
+import { platform } from '../platform';
+import type { BillingPackage, DownloadOptions, EntitlementSync, ShellBook } from '../platform';
 import { parseZimBinary } from '../lib/zimBinary';
 import {
   AnchoredNote,
@@ -158,7 +145,8 @@ interface EnzimeContextValue {
   deleteArchive: (zimId: string) => Promise<void>;
   downloadCatalogZim: (
     item: CatalogCollection,
-    onProgress?: (progress: { receivedBytes: number; totalBytes: number; pct: number }) => void
+    onProgress?: (progress: { receivedBytes: number; totalBytes: number; pct: number }) => void,
+    options?: CatalogDownloadChoice
   ) => Promise<{ ok: boolean; error?: string; zimId?: string; savedToDisk?: boolean }>;
   importLocalZimFile: (file: File) => Promise<{ ok: boolean; error?: string; zimId?: string }>;
   verifyArchiveIntegrity: (zimId: string) => Promise<{ ok: boolean; sha256?: string; detail: string }>;
@@ -197,10 +185,9 @@ interface EnzimeContextValue {
   entitlement: EntitlementState;
   billingConfig: BillingRuntimeConfig | null;
   billingPackages: BillingPackageOption[];
-  billingOffering: Offering | null;
   billingCreditPackages: BillingPackageOption[];
-  billingCreditOffering: Offering | null;
   hasDashboardPaywall: boolean;
+  hasCreditsPaywall: boolean;
   billingLoading: boolean;
   billingError: string | null;
   isProActive: boolean;
@@ -229,7 +216,7 @@ interface EnzimeContextValue {
   launchNativePaywall: (
     htmlTarget?: HTMLElement,
     customerEmail?: string,
-    offeringOverride?: Offering | null
+    which?: 'plans' | 'credits'
   ) => Promise<{ ok: boolean; cancelled?: boolean; error?: string }>;
   trackPaywallViewed: (placement?: PaywallPlacement) => void;
   linkBillingAccountId: (newAppUserId: string) => Promise<{ ok: boolean; error?: string }>;
@@ -240,6 +227,8 @@ interface EnzimeContextValue {
   // Storage, Themes & Preferences
   storageLocations: StorageLocation[];
   setActiveStorageLocation: (id: string) => void;
+  /** Re-read the places books can be kept. Asks the device for file access when it has not been given. */
+  refreshStorageLocations: () => Promise<{ ok: boolean; error?: string }>;
   preferences: EnzimePreferences;
   updatePreferences: (patch: Partial<EnzimePreferences>) => void;
   activeTheme: EnzimeThemeDefinition;
@@ -282,6 +271,101 @@ interface PersistedWorkspace {
   lastDynDonReport: DynDonRecoveryReport | null;
 }
 
+/** What the person chose in the "download only as much as fits" dialog. */
+export type CatalogDownloadChoice = Pick<DownloadOptions, 'depthPct' | 'priorityDomains' | 'cutToSize'>;
+
+function shellBookToArchive(book: ShellBook): ZimArchive {
+  const gib = Number((book.sizeBytes / (1024 * 1024 * 1024)).toFixed(2));
+  return {
+    id: book.zimId,
+    title: book.title,
+    shortLabel: book.title.split(/[·:]/)[0].trim(),
+    filename: book.zimId,
+    sizeGib: Math.max(0.01, gib),
+    originalSizeGib: Math.max(0.01, gib),
+    sizeBytes: book.sizeBytes,
+    originalSizeBytes: book.sizeBytes,
+    articleCount: book.articleCount,
+    language: book.language.slice(0, 2).toLowerCase() || 'en',
+    statusBadge: 'VERIFIED',
+    description: book.description,
+    lastOpenedLabel: book.lastOpenedAtIso
+      ? `Opened ${new Date(book.lastOpenedAtIso).toLocaleDateString()}`
+      : 'Not opened yet',
+    lastOpenedRank: book.lastOpenedAtIso ? 1 : 2,
+    retentionPercent: 100,
+    checksumSha256: '',
+    sourceCatalog: 'kiwix',
+    keptBy: 'shell',
+  };
+}
+
+function titleFromArticleKey(key: string): string {
+  const last = key.split('/').pop() ?? key;
+  let text = last;
+  try {
+    text = decodeURIComponent(last);
+  } catch {
+    // keep the key as written
+  }
+  return text.replace(/_/g, ' ').replace(/\.html?$/i, '') || key;
+}
+
+function shellArticleStub(book: ZimArchive, articleKey: string): ZimArticle {
+  const title = titleFromArticleKey(articleKey);
+  return {
+    id: `${book.id}::${articleKey}`,
+    zimId: book.id,
+    slug: articleKey,
+    domain: book.shortLabel,
+    topic: book.shortLabel,
+    kicker: book.shortLabel,
+    title,
+    readProgressPercent: 0,
+    lastReadLabel: 'Not opened yet',
+    blocks: [],
+    fromShell: true,
+    synthesis: {
+      prompt: `Summarize "${title}".`,
+      latencyLabel: 'Offline library search ready',
+      provider: 'offline_extractive',
+      responseParts: [],
+      stations: [],
+    },
+  };
+}
+
+function shellArticleToZimArticle(
+  book: ZimArchive,
+  articleKey: string,
+  title: string,
+  html: string
+): ZimArticle {
+  const stub = shellArticleStub(book, articleKey);
+  return {
+    ...stub,
+    title: title || stub.title,
+    lastReadLabel: 'Opened just now',
+    byteLength: html.length,
+    blocks: htmlToArticleBlocks(articleKey, html),
+  };
+}
+
+async function loadBillingConfig(): Promise<BillingRuntimeConfig> {
+  const runtime = await platform.billing.config();
+  return {
+    mode: runtime.mode,
+    buyingEnabled: runtime.mode === 'live',
+    isLiveKey: runtime.liveKey,
+    entitlementIds: runtime.entitlementIds,
+    offeringId: runtime.offeringId,
+  };
+}
+
+function toPackageOption(pkg: BillingPackage): BillingPackageOption {
+  return { ...pkg, id: pkg.identifier };
+}
+
 const EnzimeContext = createContext<EnzimeContextValue | null>(null);
 
 function isRichKind(kind: NoteCaptureKind): boolean {
@@ -321,15 +405,10 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [upgradeModalFocusTab, setUpgradeModalFocusTab] = useState<'pro' | 'cross_sell'>('pro');
   const [upgradeModalPreferredPkgId, setUpgradeModalPreferredPkgId] = useState<string | null>(null);
   const [billingConfig, setBillingConfig] = useState<BillingRuntimeConfig | null>(null);
-  const [billingPackages, setBillingPackages] = useState<BillingPackageOption[]>(
-    PREVIEW_FALLBACK_PACKAGES
-  );
-  const [billingOffering, setBillingOffering] = useState<Offering | null>(null);
-  const [billingCreditPackages, setBillingCreditPackages] = useState<BillingPackageOption[]>(
-    PREVIEW_AI_CREDIT_PACKAGES
-  );
-  const [billingCreditOffering, setBillingCreditOffering] = useState<Offering | null>(null);
+  const [billingPackages, setBillingPackages] = useState<BillingPackageOption[]>([]);
+  const [billingCreditPackages, setBillingCreditPackages] = useState<BillingPackageOption[]>([]);
   const [hasDashboardPaywall, setHasDashboardPaywall] = useState(false);
+  const [hasCreditsPaywall, setHasCreditsPaywall] = useState(false);
   const [billingLoading, setBillingLoading] = useState(false);
   const [billingError, setBillingError] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -337,6 +416,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [previewThemeState, setPreviewThemeState] = useState<EnzimeThemeDefinition | null>(null);
 
   const persistTimerRef = useRef<number | null>(null);
+  const shellLoadAttempt = useRef('');
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -403,7 +483,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     let cancelled = false;
     async function boot() {
-      const saved = await idbGet<PersistedWorkspace>(WORKSPACE_META_KEY);
+      const saved = await platform.kv.get<PersistedWorkspace>(WORKSPACE_META_KEY);
       if (cancelled) return;
 
       if (saved && Array.isArray(saved.archives) && saved.archives.length > 0 && Array.isArray(saved.articles)) {
@@ -418,10 +498,9 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           saved.dyndonSourceZims?.length ? saved.dyndonSourceZims : [saved.archives[0].id]
         );
         setStorageLocations(
-          INITIAL_STORAGE_LOCATIONS.map((loc) => ({
-            ...loc,
-            isActive: loc.id === 'loc-idb',
-          }))
+          saved.storageLocations?.length
+            ? saved.storageLocations
+            : INITIAL_STORAGE_LOCATIONS
         );
         const mergedPrefs = { ...INITIAL_PREFERENCES, ...(saved.preferences ?? {}) };
         // Upgrade old 16 GiB prototype default cap automatically so full Wikipedia fits out of the box
@@ -442,7 +521,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       // First run (works 100% air-gapped): build & persist genuine binary ZIM v6 starter pack
       const starter = buildBundledStarterZimBytes();
-      await idbSaveZimBlob(starter.filename, starter.bytes);
+      await platform.books.save(starter.filename, starter.bytes);
       const { archive, articles: parsedArticles } = await importZimBytes(
         starter.filename,
         starter.bytes,
@@ -500,8 +579,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         entitlement,
         lastDynDonReport,
       };
-      idbSet(WORKSPACE_META_KEY, payload).catch((err) => {
-        console.error('IndexedDB workspace persist error:', err);
+      platform.kv.set(WORKSPACE_META_KEY, payload).catch((err: unknown) => {
+        console.error('Workspace save error:', err);
       });
     }, 120);
   }, [
@@ -677,7 +756,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [archives, entitlement, isGraceExpired, isProActive, richTasteTestUsed]
   );
 
-  const applySyncedEntitlement = useCallback((result: SyncedEntitlementResult) => {
+  const applySyncedEntitlement = useCallback((result: EntitlementSync) => {
     if (!result.verified || !result.tier) return;
     const nowIso = result.verifiedAtIso || new Date().toISOString();
     const fallbackGrace = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
@@ -706,13 +785,15 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setBillingLoading(true);
     setBillingError(null);
     try {
-      const loaded = await loadBillingOfferings(entitlement.appUserId);
-      setBillingConfig(loaded.config);
-      setBillingPackages(loaded.packages);
-      setBillingOffering(loaded.offering);
-      setBillingCreditPackages(loaded.creditPackages);
-      setBillingCreditOffering(loaded.creditOffering);
-      setHasDashboardPaywall(loaded.hasDashboardPaywall);
+      const [cfg, loaded] = await Promise.all([
+        loadBillingConfig(),
+        platform.billing.offerings(entitlement.appUserId),
+      ]);
+      setBillingConfig(cfg);
+      setBillingPackages(loaded.packages.map(toPackageOption));
+      setBillingCreditPackages(loaded.creditPackages.map(toPackageOption));
+      setHasDashboardPaywall(loaded.hasHostedPaywall);
+      setHasCreditsPaywall(loaded.hasCreditsPaywall);
       if (loaded.error) setBillingError(loaded.error);
     } catch (err) {
       setBillingError(err instanceof Error ? err.message : 'The plans did not load. Check your connection and open this again.');
@@ -727,21 +808,20 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     let cancelled = false;
 
     async function initBilling() {
-      const cfg = await fetchBillingRuntimeConfig();
+      const cfg = await loadBillingConfig();
       if (cancelled) return;
       setBillingConfig(cfg);
 
-      if (cfg.webBillingEnabled || cfg.serverVerificationEnabled) {
+      if (cfg.buyingEnabled) {
         const [offeringsRes, syncRes] = await Promise.all([
-          loadBillingOfferings(entitlement.appUserId),
-          syncCustomerEntitlement(entitlement.appUserId),
+          platform.billing.offerings(entitlement.appUserId),
+          platform.billing.syncEntitlement(entitlement.appUserId),
         ]);
         if (cancelled) return;
-        setBillingPackages(offeringsRes.packages);
-        setBillingOffering(offeringsRes.offering);
-        setBillingCreditPackages(offeringsRes.creditPackages);
-        setBillingCreditOffering(offeringsRes.creditOffering);
-        setHasDashboardPaywall(offeringsRes.hasDashboardPaywall);
+        setBillingPackages(offeringsRes.packages.map(toPackageOption));
+        setBillingCreditPackages(offeringsRes.creditPackages.map(toPackageOption));
+        setHasDashboardPaywall(offeringsRes.hasHostedPaywall);
+        setHasCreditsPaywall(offeringsRes.hasCreditsPaywall);
         if (offeringsRes.error) setBillingError(offeringsRes.error);
         if (syncRes.verified) {
           applySyncedEntitlement(syncRes);
@@ -768,20 +848,12 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const isCreditPack =
         pkg.productId.includes('credits') || pkg.identifier.includes('credits');
       try {
-        if (billingConfig?.webBillingEnabled) {
-          if (!pkg.isLiveRcPackage || !pkg.rcPackage) {
-            const errMsg =
-              'That plan is not on sale in this build, so nothing was charged.';
-            setBillingError(errMsg);
-            showToast(errMsg);
-            return { ok: false, error: errMsg };
-          }
-
-          const outcome = await executeRevenueCatPurchase({
-            appUserId: entitlement.appUserId,
-            pkg,
-            customerEmail,
-          });
+        if (billingConfig?.buyingEnabled) {
+          const outcome = await platform.billing.purchase(
+            entitlement.appUserId,
+            pkg.identifier,
+            customerEmail
+          );
           if (!outcome.ok) {
             if (outcome.cancelled) {
               showToast('Nothing was bought.');
@@ -811,7 +883,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     },
     [
       applySyncedEntitlement,
-      billingConfig?.webBillingEnabled,
+      billingConfig?.buyingEnabled,
       closeUpgradeModal,
       entitlement.appUserId,
       showToast,
@@ -822,14 +894,18 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     async (
       htmlTarget?: HTMLElement,
       customerEmail?: string,
-      offeringOverride?: Offering | null
+      which: 'plans' | 'credits' = 'plans'
     ): Promise<{ ok: boolean; cancelled?: boolean; error?: string }> => {
       setBillingLoading(true);
       setBillingError(null);
       try {
-        const outcome = await presentRevenueCatPaywall({
-          appUserId: entitlement.appUserId,
-          offering: offeringOverride ?? billingOffering,
+        if (!platform.shell.presentNativePaywall) {
+          setBillingError(BILLING_OFF_MESSAGE);
+          showToast(BILLING_OFF_MESSAGE);
+          return { ok: false, error: BILLING_OFF_MESSAGE };
+        }
+        const outcome = await platform.shell.presentNativePaywall(entitlement.appUserId, {
+          which,
           htmlTarget,
           customerEmail,
         });
@@ -848,27 +924,16 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setBillingLoading(false);
       }
     },
-    [applySyncedEntitlement, billingOffering, closeUpgradeModal, entitlement.appUserId, showToast]
+    [applySyncedEntitlement, closeUpgradeModal, entitlement.appUserId, showToast]
   );
 
   const trackPaywallViewed = useCallback(
     (placement?: PaywallPlacement) => {
-      if (!billingConfig?.webBillingEnabled) return;
-      const targetPlacement = placement ?? upgradeModalPlacement;
-      const offering =
-        targetPlacement === 'ai_credits_cross_sell' ? billingCreditOffering : billingOffering;
-      trackCustomPaywallShown(
-        entitlement.appUserId,
-        offering,
-        `enzime_${targetPlacement}`
-      ).catch(() => {
-        // non-blocking
-      });
+      if (!billingConfig?.buyingEnabled) return;
+      platform.billing.trackPaywallShown?.(entitlement.appUserId, placement ?? upgradeModalPlacement);
     },
     [
-      billingConfig?.webBillingEnabled,
-      billingCreditOffering,
-      billingOffering,
+      billingConfig?.buyingEnabled,
       entitlement.appUserId,
       upgradeModalPlacement,
     ]
@@ -880,7 +945,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setBillingLoading(true);
       setBillingError(null);
       try {
-        const res = await identifyRevenueCatUser(trimmed);
+        const res = await platform.billing.identify(trimmed);
         if (!res.ok && res.error && res.mode !== 'offline') {
           setBillingError(res.error);
           return { ok: false, error: res.error };
@@ -929,11 +994,11 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setBillingLoading(true);
     setBillingError(null);
     try {
-      const cfg = billingConfig ?? (await fetchBillingRuntimeConfig());
+      const cfg = billingConfig ?? (await loadBillingConfig());
       setBillingConfig(cfg);
 
-      if (cfg.webBillingEnabled || cfg.serverVerificationEnabled) {
-        const res = await syncCustomerEntitlement(entitlement.appUserId);
+      if (cfg.buyingEnabled) {
+        const res = await platform.billing.restore(entitlement.appUserId);
         if (!res.ok) {
           const errMsg = res.error || 'The store did not answer, so your plan stays as it was. Nothing was charged.';
           setBillingError(errMsg);
@@ -972,9 +1037,9 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const refreshGraceLeaseOnline = useCallback(async () => {
     setBillingLoading(true);
     try {
-      const cfg = billingConfig ?? (await fetchBillingRuntimeConfig());
-      if (cfg.webBillingEnabled || cfg.serverVerificationEnabled) {
-        const res = await syncCustomerEntitlement(entitlement.appUserId);
+      const cfg = billingConfig ?? (await loadBillingConfig());
+      if (cfg.buyingEnabled) {
+        const res = await platform.billing.syncEntitlement(entitlement.appUserId);
         if (res.ok && res.verified) {
           applySyncedEntitlement(res);
           showToast('Plan checked. Your 30 days of offline use start again from today.');
@@ -1117,6 +1182,69 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     );
   }, []);
 
+  // Books the shell keeps: list them beside the books this view holds itself.
+  const refreshShellBooks = useCallback(async (): Promise<ZimArchive[]> => {
+    if (!platform.library.keepsBooks) return [];
+    const books = (await platform.library.list()).map(shellBookToArchive);
+    const ids = new Set(books.map((b) => b.id));
+    setArchives((prev) => {
+      const known = new Map(prev.map((a) => [a.id, a] as const));
+      const merged = books.map((b) => {
+        const before = known.get(b.id);
+        return before ? { ...b, lastOpenedLabel: before.lastOpenedLabel, lastOpenedRank: before.lastOpenedRank } : b;
+      });
+      return [...prev.filter((a) => a.keptBy !== 'shell' && !ids.has(a.id)), ...merged];
+    });
+    setArticles((prev) => prev.filter((a) => !a.fromShell || ids.has(a.zimId)));
+    return books;
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    refreshShellBooks().catch((err: unknown) => {
+      showToast(err instanceof Error ? err.message : 'The list of downloaded books did not load.');
+    });
+  }, [hydrated, refreshShellBooks, showToast]);
+
+  // A shell-kept book hands over one article at a time: fetch the one being opened.
+  useEffect(() => {
+    if (!hydrated || !platform.library.keepsBooks) return;
+    const book = archives.find((a) => a.id === activeZimId);
+    if (!book || book.keptBy !== 'shell') return;
+    const current = articles.find((a) => a.id === activeArticleId && a.zimId === book.id);
+    if (current && current.blocks.length > 0) return;
+    const attempt = `${book.id}::${current?.slug ?? ''}`;
+    if (shellLoadAttempt.current === attempt) return;
+    shellLoadAttempt.current = attempt;
+    let cancelled = false;
+    (async () => {
+      let key = current?.slug;
+      if (!key) {
+        const opened = await platform.library.open(book.id);
+        key = opened.mainArticleKey ?? undefined;
+      }
+      if (!key) throw new Error(`${book.title} names no first page. Use search to find an article in it.`);
+      const got = await platform.library.article(book.id, key);
+      if (cancelled) return;
+      const loaded = shellArticleToZimArticle(book, got.articleKey, got.title, got.html);
+      const stubs = got.links.slice(0, 400).map((k) => shellArticleStub(book, k));
+      setArticles((prev) => {
+        const have = new Set(prev.map((a) => a.id));
+        const kept = have.has(loaded.id)
+          ? prev.map((a) => (a.id === loaded.id ? loaded : a))
+          : [loaded, ...prev];
+        return [...kept, ...stubs.filter((st) => !have.has(st.id) && st.id !== loaded.id)];
+      });
+      setActiveArticleId(loaded.id);
+      shellLoadAttempt.current = '';
+    })().catch((err: unknown) => {
+      if (!cancelled) showToast(err instanceof Error ? err.message : 'That article did not open.');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, archives, articles, activeZimId, activeArticleId, showToast]);
+
   // Real binary .zim import from local file picker (supports both small packs in IndexedDB and multi-GiB Wikipedia files via zero-copy Blob.slice())
   const importLocalZimFile = useCallback(
     async (file: File): Promise<{ ok: boolean; error?: string; zimId?: string }> => {
@@ -1154,7 +1282,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             });
             archive = res.archive;
             parsedArticles = res.articles;
-            await idbSaveZimBlob(archive.id, bytes);
+            await platform.books.save(archive.id, bytes);
           } catch (innerErr) {
             // Fallback to zero-copy sliced reading if full arrayBuffer allocation failed
             const res = await importZimBlob(file.name, file, {
@@ -1202,7 +1330,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const downloadCatalogZim = useCallback(
     async (
       item: CatalogCollection,
-      onProgress?: (progress: { receivedBytes: number; totalBytes: number; pct: number }) => void
+      onProgress?: (progress: { receivedBytes: number; totalBytes: number; pct: number }) => void,
+      options?: CatalogDownloadChoice
     ): Promise<{ ok: boolean; error?: string; zimId?: string; savedToDisk?: boolean }> => {
       if (item.tier === 'pro_lite') {
         const check = canUseCapability('pro_catalog');
@@ -1213,114 +1342,46 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
 
       try {
-        const isDynDonStream = Boolean(
-          item.downloadUrl?.startsWith('/api/catalog/kiwix/dyndon-stream')
-        );
-        const endpoint =
-          item.downloadUrl && item.downloadUrl.startsWith('/api/catalog/')
-            ? item.downloadUrl
-            : item.source === 'enzime'
-            ? `/api/catalog/download?source=enzime&id=${encodeURIComponent(item.id)}`
-            : `/api/catalog/download?source=kiwix&url=${encodeURIComponent(item.acquisitionUrl || '')}`;
+        const wasCut = Boolean(options?.cutToSize);
+        const res = await platform.catalog.download(item, { ...options, onProgress });
+        if (!res.ok) return { ok: false, error: res.error };
+        const got = res.value;
 
-        // Archives larger than 256 MiB stream directly to disk so they never exhaust a mobile/desktop tab's memory;
-        // remapped DynDon streams <= 256 MiB mount straight into the in-app offline Library with live progress.
-        const BROWSER_RAM_MOUNT_LIMIT = 256 * 1024 * 1024;
-        if (item.sizeBytes > BROWSER_RAM_MOUNT_LIMIT) {
-          const link = document.createElement('a');
-          link.href = endpoint;
-          link.download = item.filename;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
+        if (got.savedToDisk || !got.zimId) {
           showToast(
-            isDynDonStream
+            wasCut
               ? `Downloading ${item.title}, cut to ${formatBytes(item.sizeBytes)}. When it finishes, use Open downloaded book.`
               : `Downloading ${item.title} (${formatBytes(item.sizeBytes)}). When it finishes, use Open downloaded book.`
           );
           return { ok: true, savedToDisk: true };
         }
 
-        const resp = await fetch(endpoint);
-        if (!resp.ok) {
-          let detail = `Download failed (HTTP ${resp.status})`;
-          try {
-            const errJson = (await resp.json()) as { error?: string };
-            if (errJson.error) detail = errJson.error;
-          } catch {
-            // keep status text
-          }
-          return { ok: false, error: detail };
+        if (got.keptBy === 'shell') {
+          const books = await refreshShellBooks();
+          const book = books.find((b) => b.id === got.zimId);
+          setDyndonSourceZims((prev) => (prev.includes(got.zimId!) ? prev : [...prev, got.zimId!]));
+          showToast(
+            book
+              ? `${book.title} is in your Library (${formatBytes(book.sizeBytes)})`
+              : `${item.title} is in your Library`
+          );
+          return { ok: true, zimId: got.zimId };
         }
 
-        const totalBytes = Number(resp.headers.get('Content-Length') || item.sizeBytes || 0);
-        const serverSha =
-          resp.headers.get('X-Enzime-Sha256') ||
-          resp.headers.get('X-Enzime-Expected-Sha256') ||
-          item.sha256 ||
-          '';
-        const remappedClustersKept = Number(resp.headers.get('X-Enzime-Dyndon-Clusters-Kept') || 0);
-        const remappedClustersOrig = Number(
-          resp.headers.get('X-Enzime-Dyndon-Clusters-Original') || 0
-        );
-
-        let bytes: Uint8Array;
-        if (resp.body && typeof resp.body.getReader === 'function') {
-          const reader = resp.body.getReader();
-          const chunks: Uint8Array[] = [];
-          let received = 0;
-
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            if (value) {
-              chunks.push(value);
-              received += value.byteLength;
-              if (onProgress) {
-                const pct =
-                  totalBytes > 0 ? Math.min(99, Math.round((received / totalBytes) * 100)) : 0;
-                onProgress({ receivedBytes: received, totalBytes, pct });
-              }
-            }
-          }
-
-          bytes = new Uint8Array(received);
-          let offset = 0;
-          for (const chunk of chunks) {
-            bytes.set(chunk, offset);
-            offset += chunk.byteLength;
-          }
-          if (onProgress) {
-            onProgress({
-              receivedBytes: received,
-              totalBytes: Math.max(totalBytes, received),
-              pct: 100,
-            });
-          }
-        } else {
-          const arrBuf = await resp.arrayBuffer();
-          bytes = new Uint8Array(arrBuf);
+        const bytes = await platform.books.read(got.zimId);
+        if (!bytes) {
+          return { ok: false, error: 'The download finished but the book file is not on this device. Download it again.' };
         }
-
-        const actualSha = await computeSha256Hex(bytes);
-
-        if (serverSha && serverSha.toLowerCase() !== actualSha.toLowerCase()) {
-          return {
-            ok: false,
-            error: `The download arrived damaged. Download it again.`,
-          };
-        }
-
         const { archive, articles: parsedArticles } = await importZimBytes(item.filename, bytes, {
           sourceCatalog: item.source,
-          statusBadge: isDynDonStream ? 'DYNDON SCALED' : 'VERIFIED',
-          retentionPercent:
-            isDynDonStream && remappedClustersOrig > 0
-              ? Math.max(1, Math.round((remappedClustersKept / remappedClustersOrig) * 100))
-              : 100,
+          statusBadge: wasCut ? 'DYNDON SCALED' : 'VERIFIED',
+          retentionPercent: got.keptPct ?? 100,
         });
+        if (archive.id !== got.zimId) {
+          await platform.books.save(archive.id, bytes);
+          await platform.books.remove(got.zimId);
+        }
 
-        await idbSaveZimBlob(archive.id, bytes);
         setArchives((prev) => [archive, ...prev.filter((z) => z.id !== archive.id)]);
         setArticles((prev) => [
           ...parsedArticles,
@@ -1330,7 +1391,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           prev.includes(archive.id) ? prev : [...prev, archive.id]
         );
         showToast(
-          isDynDonStream && remappedClustersKept > 0
+          wasCut
             ? `${archive.title} is in your Library, cut to ${formatBytes(archive.sizeBytes)}`
             : `${archive.title} is in your Library (${formatBytes(archive.sizeBytes)})`
         );
@@ -1340,14 +1401,21 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return { ok: false, error: msg };
       }
     },
-    [canUseCapability, openUpgradeModal, showToast]
+    [canUseCapability, openUpgradeModal, refreshShellBooks, showToast]
   );
 
   // Real SHA-256 + ZIM binary header re-verification against IndexedDB blob
   const verifyArchiveIntegrity = useCallback(
     async (zimId: string): Promise<{ ok: boolean; sha256?: string; detail: string }> => {
       const target = archives.find((a) => a.id === zimId);
-      const blob = await idbGetZimBlob(zimId);
+      if (target?.keptBy === 'shell') {
+        return {
+          ok: true,
+          sha256: target.checksumSha256 || undefined,
+          detail: 'This book was checked against its published fingerprint when it was installed.',
+        };
+      }
+      const blob = await platform.books.read(zimId);
       if (!target || !blob) {
         return {
           ok: false,
@@ -1511,7 +1579,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       );
 
-      await idbSaveZimBlob(newArchive.id, bytes);
+      await platform.books.save(newArchive.id, bytes);
 
       // If replacing sources in-place during resize, remove old binary blobs so real storage is recovered
       const removeIds =
@@ -1520,7 +1588,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           : new Set<string>();
 
       for (const oldId of removeIds) {
-        await idbDeleteZimBlob(oldId);
+        await platform.books.remove(oldId);
       }
 
       const nextArchives = [
@@ -1584,7 +1652,16 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const deleteArchive = useCallback(
     async (zimId: string) => {
       const target = archives.find((a) => a.id === zimId);
-      await idbDeleteZimBlob(zimId);
+      if (target?.keptBy === 'shell') {
+        try {
+          await platform.library.remove(zimId);
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : 'That book was not removed.');
+          return;
+        }
+      } else {
+        await platform.books.remove(zimId);
+      }
       setArchives((prev) => prev.filter((a) => a.id !== zimId));
       setArticles((prev) => prev.filter((a) => a.zimId !== zimId));
       setLibrarySelectedZims((prev) => prev.filter((id) => id !== zimId));
@@ -1733,16 +1810,22 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       noteCount: notes.length,
       notes,
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `mba-robin-annotations-${new Date().toISOString().slice(0, 10)}.annotations.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    showToast(`${notes.length} notes saved as a file`);
+    platform.exportFile
+      .saveText(
+        `mba-robin-annotations-${new Date().toISOString().slice(0, 10)}.annotations.json`,
+        'application/json',
+        JSON.stringify(payload, null, 2)
+      )
+      .then((res) => {
+        if (!res.ok) showToast(res.error);
+        else
+          showToast(
+            res.value.savedTo
+              ? `${notes.length} notes saved to ${res.value.savedTo}`
+              : `${notes.length} notes saved as a file`
+          );
+      })
+      .catch(() => showToast('The notes file was not saved.'));
   }, [archives.length, notes, showToast]);
 
   // Real Synthesis Engine (Hosted Gemini via /api/synthesis OR Offline Extractive fallback)
@@ -1815,7 +1898,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (
         SYNTHESIS_CHATBOT_ENABLED &&
         preferences.synthesisProvider === 'hosted_gemini' &&
-        navigator.onLine
+        platform.synthesis &&
+        platform.connectivity.isOnline()
       ) {
         const gate = canUseCapability('hosted_synthesis');
         if (!gate.allowed) {
@@ -1833,39 +1917,28 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
 
         try {
-          const resp = await fetch('/api/synthesis', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              question: q,
-              requestedModel: preferences.hostedAiModel,
-              entitlementTier: entitlement.tier,
-              prepaidCreditsCents: entitlement.hostedAiCreditsCents,
-              passages: scoredPassages,
-              personalNotes: scoredNotes,
-            }),
+          const asked = await platform.synthesis!.ask({
+            question: q,
+            requestedModel: preferences.hostedAiModel,
+            entitlementTier: entitlement.tier,
+            prepaidCreditsCents: entitlement.hostedAiCreditsCents,
+            passages: scoredPassages,
+            personalNotes: scoredNotes,
           });
-          const data = (await resp.json()) as {
-            error?: string;
-            modelId?: string;
-            latencyMs?: number;
-            answer?: string;
-            stations?: CitationStation[];
-            billing?: HostedAiBillingReceipt;
-          };
 
-          if (!resp.ok || data.error) {
+          if (!asked.ok) {
             return {
               ok: false,
               prompt: q,
               provider: 'hosted_gemini',
-              modelId: data.modelId || preferences.hostedAiModel,
+              modelId: preferences.hostedAiModel,
               latencyMs: Date.now() - startedAt,
               answer: '',
               stations: [],
-              error: data.error || `Hosted synthesis failed (HTTP ${resp.status})`,
+              error: asked.error,
             };
           }
+          const data = asked.value;
 
           if (data.billing) {
             const chargeCents = data.billing.billedCents;
@@ -1973,11 +2046,48 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     ]
   );
 
+  const refreshStorageLocations = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const places = await platform.space.listLocations();
+      if (places.length === 0) return { ok: true };
+      setStorageLocations((prev) => {
+        const activeId =
+          prev.find((loc) => loc.isActive && places.some((p) => p.id === loc.id))?.id ?? places[0].id;
+        const GIB = 1024 * 1024 * 1024;
+        return places.map((p): StorageLocation => {
+          const total = p.totalBytes ?? 0;
+          const free = p.freeBytes ?? 0;
+          return {
+            id: p.id,
+            name: p.name,
+            mountPath: p.removable ? 'A card or drive you can take out' : 'Inside this device',
+            kind: p.removable ? 'microSD Card' : 'Device Offline Library',
+            totalGib: Number((total / GIB).toFixed(2)),
+            usedGib: total > 0 ? Number((Math.max(0, total - free) / GIB).toFixed(2)) : 0,
+            isActive: p.id === activeId,
+            freeBytes: p.freeBytes,
+            totalBytes: p.totalBytes,
+          };
+        });
+      });
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : 'The storage on this device could not be read.' };
+    }
+  }, []);
+
   const setActiveStorageLocation = useCallback(
     (id: string) => {
-      setStorageLocations((prev) => prev.map((loc) => ({ ...loc, isActive: loc.id === id })));
       const target = storageLocations.find((l) => l.id === id);
-      if (target) showToast(`Books are kept on ${target.name}`);
+      platform.space
+        .setActiveLocation(id)
+        .then(() => {
+          setStorageLocations((prev) => prev.map((loc) => ({ ...loc, isActive: loc.id === id })));
+          if (target) showToast(`Books are kept on ${target.name}`);
+        })
+        .catch((err: unknown) => {
+          showToast(err instanceof Error ? err.message : 'That storage place could not be used.');
+        });
     },
     [storageLocations, showToast]
   );
@@ -2115,9 +2225,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         entitlement,
         billingConfig,
         billingPackages,
-        billingOffering,
         billingCreditPackages,
-        billingCreditOffering,
+        hasCreditsPaywall,
         hasDashboardPaywall,
         billingLoading,
         billingError,
@@ -2142,6 +2251,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         refreshGraceLeaseOnline,
         storageLocations,
         setActiveStorageLocation,
+        refreshStorageLocations,
         preferences,
         updatePreferences,
         activeTheme,

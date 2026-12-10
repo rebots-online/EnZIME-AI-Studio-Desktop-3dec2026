@@ -5,7 +5,12 @@ import type {
   Package,
   Purchases,
 } from '@revenuecat/purchases-js';
-import type { EntitlementTier, OfflineEntitlementLease } from '../types/enzime';
+import type { EntitlementTier, OfflineEntitlementLease } from '../../types/enzime';
+import { isValidAppUserId, sanitizeExternalHttpsUrl } from '../../lib/billingShared';
+import type { PaywallPlacement } from '../../lib/billingShared';
+
+export { isValidAppUserId, sanitizeExternalHttpsUrl };
+export type { PaywallPlacement };
 
 type PurchasesSdkModule = typeof import('@revenuecat/purchases-js');
 let cachedSdkModulePromise: Promise<PurchasesSdkModule> | null = null;
@@ -72,46 +77,13 @@ export interface SyncedEntitlementResult {
 // so this list is empty: the paywall says plans could not be loaded and sells nothing.
 export const PREVIEW_FALLBACK_PACKAGES: BillingPackageOption[] = [];
 
-export type PaywallPlacement =
-  | 'topbar_upgrade'
-  | 'home_vault_upsell'
-  | 'catalog_pre_dyndon'
-  | 'catalog_pro_pack'
-  | 'dyndon_planner'
-  | 'reader_rich_notes'
-  | 'notes_backup_cross_sell'
-  | 'excerpt_studio_upsell'
-  | 'library_stitch_upsell'
-  | 'storage_sd_cross_sell'
-  | 'lifetime_cross_sell'
-  | 'ai_credits_cross_sell'
-  | 'settings_account';
-
 export const PREVIEW_AI_CREDIT_PACKAGES: BillingPackageOption[] = [];
 
-const APP_USER_ID_RE = /^[a-zA-Z0-9._:@$-]{3,128}$/;
 const GRACE_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
 
 let cachedConfig: BillingRuntimeConfig | null = null;
 let configuredApiKey: string | null = null;
 let configuredUserId: string | null = null;
-
-export function isValidAppUserId(raw: string): boolean {
-  const trimmed = raw.trim();
-  return APP_USER_ID_RE.test(trimmed) && !trimmed.includes('..');
-}
-
-export function sanitizeExternalHttpsUrl(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  try {
-    const parsed = new URL(raw.trim());
-    if (parsed.protocol !== 'https:') return null;
-    if (parsed.username || parsed.password) return null;
-    return parsed.toString();
-  } catch {
-    return null;
-  }
-}
 
 export async function fetchBillingRuntimeConfig(force = false): Promise<BillingRuntimeConfig> {
   if (cachedConfig && !force) return cachedConfig;

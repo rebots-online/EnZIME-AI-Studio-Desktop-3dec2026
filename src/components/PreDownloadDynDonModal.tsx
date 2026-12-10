@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useEnzime } from '../context/EnzimeContext';
+import { CatalogDownloadChoice, useEnzime } from '../context/EnzimeContext';
+import { platform } from '../platform';
 import { formatBytes } from '../lib/storageDb';
 import { CatalogCollection } from '../types/enzime';
 
@@ -104,7 +105,7 @@ export const PreDownloadDynDonModal: React.FC<{
   config: PreDownloadDynDonConfig;
   onConfigChange: (next: PreDownloadDynDonConfig) => void;
   onClose: () => void;
-  onStartDownload: (targetItem: CatalogCollection) => void;
+  onStartDownload: (targetItem: CatalogCollection, choice?: CatalogDownloadChoice) => void;
 }> = ({
   item,
   deviceFreeBytes,
@@ -164,19 +165,15 @@ export const PreDownloadDynDonModal: React.FC<{
     setRemapLoading(true);
     setRemapError(null);
 
-    const previewUrl = `/api/catalog/kiwix/dyndon-stream?url=${encodeURIComponent(
-      item.acquisitionUrl
-    )}&targetBytes=${remapTargetBytes}&mode=${encodeURIComponent(config.mode)}&preview=1`;
-
-    fetch(previewUrl)
-      .then((r) => r.json())
-      .then((data: LiveRemapPreviewResponse) => {
+    platform.catalog
+      .previewCutToSize({ url: item.acquisitionUrl, targetBytes: remapTargetBytes, mode: config.mode })
+      .then((res) => {
         if (cancelled) return;
-        if (!data.ok || data.error) {
-          setRemapError(data.error || 'The server did not send the map of this book, so it cannot be cut to size from here.');
+        if (!res.ok) {
+          setRemapError(res.error || 'The map of this book did not arrive, so it cannot be cut to size from here.');
           setRemapPreview(null);
         } else {
-          setRemapPreview(data);
+          setRemapPreview({ ok: true, ...res.value });
         }
       })
       .catch((err) => {
@@ -203,24 +200,23 @@ export const PreDownloadDynDonModal: React.FC<{
     setEditionsLoading(true);
     setEditionsError(null);
 
-    const url = `/api/catalog/kiwix/dyndon-plan?filename=${encodeURIComponent(
-      item.filename
-    )}&title=${encodeURIComponent(item.title)}&lang=${encodeURIComponent(
-      item.language || 'en'
-    )}&budgetBytes=${usableBudgetBytes}&media=${encodeURIComponent(
-      config.media
-    )}&mode=${encodeURIComponent(config.mode)}`;
-
-    fetch(url)
-      .then((r) => r.json())
-      .then((data: DynDonPlanResponse) => {
+    platform.catalog
+      .planDynDon({
+        filename: item.filename,
+        title: item.title,
+        lang: item.language || 'en',
+        budgetBytes: usableBudgetBytes,
+        media: config.media,
+        mode: config.mode,
+      })
+      .then((res) => {
         if (cancelled) return;
-        if (data.error) {
-          setEditionsError(data.error);
+        if (!res.ok) {
+          setEditionsError(res.error);
           setPlan(null);
         } else {
-          setPlan(data);
-          setSelectedFilename(data.recommendedFilename ?? data.tiers[0]?.filename ?? null);
+          setPlan(res.value);
+          setSelectedFilename(res.value.recommendedFilename ?? res.value.tiers[0]?.filename ?? null);
         }
       })
       .catch((err) => {
@@ -245,10 +241,6 @@ export const PreDownloadDynDonModal: React.FC<{
 
   const handleConfirmLiveRemap = () => {
     if (!item.acquisitionUrl) return;
-    const streamUrl = `/api/catalog/kiwix/dyndon-stream?url=${encodeURIComponent(
-      item.acquisitionUrl
-    )}&targetBytes=${remapTargetBytes}&mode=${encodeURIComponent(config.mode)}`;
-
     const remappedBytes = remapPreview?.remappedBytes ?? remapTargetBytes;
     const outFilename =
       remapPreview?.outFilename ??
@@ -264,10 +256,11 @@ export const PreDownloadDynDonModal: React.FC<{
       sizeBytes: remappedBytes,
       sizeGib: Number((remappedBytes / (1024 * 1024 * 1024)).toFixed(4)),
       articleCount: remapPreview?.remappedEntries ?? item.articleCount,
-      downloadUrl: streamUrl,
     };
 
-    onStartDownload(remappedItem);
+    onStartDownload(remappedItem, {
+      cutToSize: { url: item.acquisitionUrl, targetBytes: remapTargetBytes, mode: config.mode },
+    });
     onClose();
   };
 
@@ -298,16 +291,6 @@ export const PreDownloadDynDonModal: React.FC<{
   };
 
   const handleConfirmEnzime = () => {
-    const baseUrl =
-      item.downloadUrl || `/api/catalog/download?source=enzime&id=${encodeURIComponent(item.id)}`;
-    const sep = baseUrl.includes('?') ? '&' : '?';
-    const tailoredUrl =
-      enzimeDepthPct < 100
-        ? `${baseUrl}${sep}depthPct=${enzimeDepthPct}${
-            config.mode === 'weighted' ? '&priorityDomains=medicine,water,trauma' : ''
-          }`
-        : baseUrl;
-
     const tailoredItem: CatalogCollection = {
       ...item,
       filename:
@@ -316,9 +299,16 @@ export const PreDownloadDynDonModal: React.FC<{
           : item.filename,
       title: enzimeDepthPct < 100 ? `${item.title} (DynDon ${enzimeDepthPct}%)` : item.title,
       sizeBytes: Math.round((item.sizeBytes * enzimeDepthPct) / 100),
-      downloadUrl: tailoredUrl,
     };
-    onStartDownload(tailoredItem);
+    onStartDownload(
+      tailoredItem,
+      enzimeDepthPct < 100
+        ? {
+            depthPct: enzimeDepthPct,
+            priorityDomains: config.mode === 'weighted' ? ['medicine', 'water', 'trauma'] : undefined,
+          }
+        : undefined
+    );
     onClose();
   };
 

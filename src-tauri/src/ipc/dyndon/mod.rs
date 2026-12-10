@@ -9,8 +9,10 @@ use zim_cluster_cache::disk::{
 mod install;
 mod persistence;
 mod prepare;
+mod remove;
 pub use install::{cancel_dyndon_install, restore_dyndon_archives, run_dyndon_install};
 pub use prepare::prepare_dyndon_install;
+pub use remove::remove_dyndon_pack;
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DynDonInstallRequest {

@@ -122,6 +122,13 @@ pub fn run() {
             analytics::analytics_state,
             analytics::analytics_set_consent,
             analytics::analytics_track,
+            // Interface state and links (DOCS/ARCHITECTURE.md §7.5).
+            ipc::settings_get,
+            ipc::settings_set,
+            ipc::shell_open_external,
+            ipc::shell_free_bytes,
+            ipc::pack_remove,
+            ipc::export_save_text,
         ])
         .run(tauri::generate_context!())
         .expect("error while running EnZIME Reader");

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SynthesisRunResult, useEnzime } from '../context/EnzimeContext';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
+import { platform } from '../platform';
 import { tokenizeForKaraoke, useReadAloudKaraoke } from '../hooks/useReadAloudKaraoke';
 import { KOKORO_VOICES } from '../lib/kokoroClient';
 import {
@@ -130,48 +131,33 @@ const VoiceRecorderWidget: React.FC<{
 }> = ({ voiceDataUrl, onSave }) => {
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const stopRef = useRef<(() => Promise<Blob>) | null>(null);
   const startMsRef = useRef<number>(0);
 
   const toggleRecording = async () => {
     setError(null);
-    if (recording && recorderRef.current) {
-      recorderRef.current.stop();
+    if (recording && stopRef.current) {
+      const stop = stopRef.current;
+      stopRef.current = null;
       setRecording(false);
+      const blob = await stop();
+      const secs = Math.max(1, Math.round((Date.now() - startMsRef.current) / 1000));
+      const dur = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === 'string') onSave(reader.result, dur);
+      };
+      reader.readAsDataURL(blob);
       return;
     }
-    try {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setError('This device does not let the app record sound.');
-        return;
-      }
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
-      chunksRef.current = [];
-      startMsRef.current = Date.now();
-      recorder.ondataavailable = (ev) => {
-        if (ev.data.size > 0) chunksRef.current.push(ev.data);
-      };
-      recorder.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
-        const secs = Math.max(1, Math.round((Date.now() - startMsRef.current) / 1000));
-        const dur = `0:${String(secs).padStart(2, '0')}`;
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          if (typeof reader.result === 'string') {
-            onSave(reader.result, dur);
-          }
-        };
-        reader.readAsDataURL(blob);
-      };
-      recorderRef.current = recorder;
-      recorder.start();
-      setRecording(true);
-    } catch {
-      setError('The microphone is off for this app. Turn it on in your device settings to record.');
+    const started = await platform.capture.startVoiceRecording();
+    if (!started.ok) {
+      setError(started.error);
+      return;
     }
+    stopRef.current = started.value.stop;
+    startMsRef.current = Date.now();
+    setRecording(true);
   };
 
   return (
@@ -1069,9 +1055,11 @@ export const ReaderView: React.FC = () => {
             role="menuitem"
             onMouseDown={(e) => {
               e.preventDefault();
-              navigator.clipboard?.writeText(pendingSelection.text).catch(() => {});
+              platform.exportFile
+                .copyText(pendingSelection.text)
+                .then((res) => showToast(res.ok ? 'Copied' : res.error))
+                .catch(() => showToast('Copying did not work here.'));
               setPendingSelection(null);
-              showToast('Copied');
             }}
             className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left text-body-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
           >

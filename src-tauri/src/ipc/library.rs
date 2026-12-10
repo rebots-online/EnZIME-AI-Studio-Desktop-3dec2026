@@ -155,6 +155,11 @@ pub async fn pack_list(
             .map_err(err_str)?;
         let mut out = Vec::with_capacity(pack_rows.len());
         for row in pack_rows {
+            // A book taken off the device keeps its row (notes and bookmarks hang
+            // off it) but has no active version; it is not listed.
+            if row.active_pack_version_id.is_none() {
+                continue;
+            }
             let article_count=0;
             let size_bytes=g.query_row("SELECT COALESCE(SUM(byte_length),0) FROM pack_locations WHERE pack_version_id=?1 AND locator_kind='active'",[&row.active_pack_version_id],|r|r.get::<_,u64>(0)).map_err(err_str)?;
             let main_page_key=None;

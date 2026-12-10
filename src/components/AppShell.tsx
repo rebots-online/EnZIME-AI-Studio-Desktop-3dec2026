@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useEnzime } from '../context/EnzimeContext';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
+import { platform } from '../platform';
 import { RouteId } from '../types/enzime';
 import { ThemeQuickPicker } from './ThemeQuickPicker';
 import { UpgradeModal } from './UpgradeModal';
@@ -81,19 +82,24 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const isOnline = useOnlineStatus();
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
-  const [swControlling, setSwControlling] = useState<boolean>(() =>
-    typeof navigator !== 'undefined' && 'serviceWorker' in navigator
-      ? Boolean(navigator.serviceWorker.controller)
-      : false
-  );
+  // True once every screen opens with no connection (always, in the installed app).
+  const [swControlling, setSwControlling] = useState<boolean>(false);
 
   useEffect(() => {
-    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
-    const syncSw = () => setSwControlling(Boolean(navigator.serviceWorker.controller));
-    syncSw();
-    navigator.serviceWorker.addEventListener('controllerchange', syncSw);
+    let cancelled = false;
+    const sync = () => {
+      platform.connectivity
+        .offlineReady()
+        .then((ready) => {
+          if (!cancelled) setSwControlling(ready);
+        })
+        .catch(() => {});
+    };
+    sync();
+    const timer = window.setTimeout(sync, 4000);
     return () => {
-      navigator.serviceWorker.removeEventListener('controllerchange', syncSw);
+      cancelled = true;
+      window.clearTimeout(timer);
     };
   }, []);
   const [sidebarFolded, setSidebarFolded] = useState<boolean>(() => {

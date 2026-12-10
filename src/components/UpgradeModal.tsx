@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useEnzime } from '../context/EnzimeContext';
-import { PaywallPlacement, sanitizeExternalHttpsUrl } from '../lib/revenuecat';
+import { PaywallPlacement, sanitizeExternalHttpsUrl } from '../lib/billingShared';
 import { SYNTHESIS_CHATBOT_ENABLED } from '../data/initialData';
 
 function formatShortDate(iso: string | null | undefined): string {
@@ -153,9 +153,8 @@ export const UpgradeModal: React.FC = () => {
     closeUpgradeModal,
     billingConfig,
     billingPackages,
-    billingOffering,
     billingCreditPackages,
-    billingCreditOffering,
+    hasCreditsPaywall,
     hasDashboardPaywall,
     billingLoading,
     billingError,
@@ -210,7 +209,7 @@ export const UpgradeModal: React.FC = () => {
       setCustomerEmail(entitlement.appUserId);
     }
 
-    if (billingConfig?.webBillingEnabled) {
+    if (billingConfig?.buyingEnabled) {
       refreshBillingOfferings().catch(() => {
         // fallback packages already visible
       });
@@ -224,7 +223,7 @@ export const UpgradeModal: React.FC = () => {
     upgradeModalOpen,
     upgradeModalPlacement,
     upgradeModalFocusTab,
-    billingConfig?.webBillingEnabled,
+    billingConfig?.buyingEnabled,
     entitlement.appUserId,
     customerEmail,
     refreshBillingOfferings,
@@ -275,7 +274,7 @@ export const UpgradeModal: React.FC = () => {
   if (!upgradeModalOpen) return null;
 
   const copy = PLACEMENT_COPY[upgradeModalPlacement] ?? PLACEMENT_COPY.topbar_upgrade;
-  const isLiveWebBilling = Boolean(billingConfig?.webBillingEnabled);
+  const isLiveWebBilling = Boolean(billingConfig?.buyingEnabled);
   const isLiveKey = Boolean(billingConfig?.isLiveKey);
   const safeManagementUrl = sanitizeExternalHttpsUrl(entitlement.managementUrl);
 
@@ -319,7 +318,7 @@ export const UpgradeModal: React.FC = () => {
     const res = await launchNativePaywall(
       nativePaywallContainerRef.current ?? undefined,
       trimmedEmail || undefined,
-      useCreditsOffering ? billingCreditOffering : billingOffering
+      useCreditsOffering ? 'credits' : 'plans'
     );
     if (!res.ok) {
       setUseNativePaywallView(false);
@@ -793,7 +792,7 @@ export const UpgradeModal: React.FC = () => {
                     · Cost-plus pricing, credits never expire, zero subscription required.
                   </p>
                 </div>
-                {billingCreditOffering?.hasPaywall && (
+                {hasCreditsPaywall && (
                   <button
                     type="button"
                     onClick={() => handleOpenNativePaywall(true)}

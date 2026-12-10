@@ -242,7 +242,7 @@ By running it, not by unit tests: `build_all.sh` produces the Linux build and th
 
 ### 7.8 Entity table — all 41 commands the shell registers, one row each
 
-Read from `src-tauri/src/lib.rs` (`generate_handler!`, in registration order) and each command's signature in the module named. Argument names are as the front end sends them (Tauri converts Rust `snake_case` to `camelCase`); `?` marks an optional argument. Every command also returns `Err(string)` on failure. `CommandResult<T>` and `BillingResult<T>` are envelopes `{ ok, value, error { code, message } }`. Paths are under `src-tauri/src/`. The "Used by" column is the screen in this interface that will call it once phase AMD-1 rows A1-05 and A1-06 are done; no screen calls any of them yet.
+Read from `src-tauri/src/lib.rs` (`generate_handler!`, in registration order) and each command's signature in the module named. Argument names are as the front end sends them (Tauri converts Rust `snake_case` to `camelCase`); `?` marks an optional argument. Every command also returns `Err(string)` on failure. `CommandResult<T>` and `BillingResult<T>` are envelopes `{ ok, value, error { code, message } }`. Paths are under `src-tauri/src/`. The "Used by" column is the screen in this interface that calls it through `src/platform/tauri/`; `CHECKLIST.md` rows A1-05 to A1-07 say which calls are wired and which remain.
 
 | # | Command | Module | Arguments | Returns | Used by |
 |---|---|---|---|---|---|
@@ -287,3 +287,26 @@ Read from `src-tauri/src/lib.rs` (`generate_handler!`, in registration order) an
 | 39 | `analytics_state` | `analytics.rs` | none | `AnalyticsStateDto` | Preferences |
 | 40 | `analytics_set_consent` | `analytics.rs` | granted: bool | `AnalyticsStateDto` | Preferences |
 | 41 | `analytics_track` | `analytics.rs` | event: TrackRequest | `nothing` | App-wide, only after consent |
+
+### 7.9 Entity table — commands added in this repository (registered after the 41)
+
+Added under `src-tauri/src/ipc/` (never in `VENDORED/`) and registered at the end of `generate_handler!` in `src-tauri/src/lib.rs`. With these the shell registers 47 commands. State on 2026-12-10: all six compile (`cargo check --locked -p reader`, exit 0); none has been invoked from a built app yet.
+
+| # | Command | Module | Arguments | Returns | Used by |
+|---|---|---|---|---|---|
+| 42 | `settings_get` | `ipc/workspace.rs` | key: string (1 to 96 of `A-Z a-z 0-9 . _ -`) | JSON text, or `null` when never written | App start (the whole workspace under `workspace_meta_v5`), storage place choice |
+| 43 | `settings_set` | `ipc/workspace.rs` | key: string, valueJson: string (valid JSON) | nothing | Every change, at most once per 120 ms |
+| 44 | `shell_open_external` | `ipc/workspace.rs` | url: string (`https` only, at most 2048 characters) | nothing | Pro Lite dialog (checkout, manage plan), licence links |
+| 45 | `shell_free_bytes` | `ipc/workspace.rs` | none | bytes free on the app-data volume, or `null` | Home, DynDon, catalogue (when no shared storage root is readable yet) |
+| 46 | `pack_remove` | `ipc/workspace.rs`, `ipc/dyndon/remove.rs` | packId: string | bytes freed | Library (remove a book) |
+| 47 | `export_save_text` | `ipc/workspace.rs` | filename: string (1 to 120 of `A-Z a-z 0-9 . _ -`, not starting with `.`), content: string | full path written | Notes (back up), Themes (save theme file) |
+
+Behaviour fixed here:
+
+- **`settings_*`** store under the key prefix `ui.` in the §6.2 `settings` table, so the interface cannot read or overwrite shell-owned settings. A stored `null` is kept as `{}` (the table has no null type).
+- **`pack_remove`** deletes the book's stored files and its `pack_locations` rows and clears `packs.active_pack_version_id`. The `packs` row stays, because bookmarks, reading positions and annotations reference it with `ON DELETE CASCADE` and must outlive the file. `pack_list` skips a pack with no active version. Installing the same book again reactivates the row.
+- **`export_save_text`** writes to the device's Downloads folder, then Documents, then `<app data>/exports`, taking the first that accepts the file, and returns where it went so the screen can say so.
+- **New connection S13 `library`** (`src/platform/ports.ts`, `LibraryPort`): books the shell keeps and reads natively. `list` → `pack_list`, `open` → `reader_open`, `article` → `reader_article`, `searchTitles` → `reader_search_titles`, `remove` → `pack_remove`. In the browser adapter `keepsBooks` is false and nothing is called. A shell-kept book is listed in the Library with `keptBy: 'shell'`; its articles are fetched one at a time as they are opened, and the links of an opened article are listed as not-yet-opened entries.
+- **Storage access is asked for only on an action**: opening the storage screen or starting a download may open Android's file-access screen; reading free space for Home or DynDon never does.
+
+Still to add from §7.5: `pack_import_local`, `bookmark_list`, `bookmark_set`, `history_list`, `sidecar_export`, and the Play purchase plugin (`billing_offerings`, `billing_purchase`).

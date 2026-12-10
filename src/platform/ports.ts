@@ -7,8 +7,9 @@
  * return and failure is written out in DOCS/FRONTEND_CONNECTIONS.md; this file
  * is the same contract as types, and the two are kept in step.
  *
- * This file is types only. The web implementation lives inline in the places
- * that document names; moving it behind these ports changes no screen.
+ * This file is types only. `index.ts` picks one of two implementations at start:
+ * `tauri/` (Tauri 2: Android, Windows, Linux) when the web view carries Tauri's
+ * bridge, `browser/` otherwise.
  *
  * Conventions used by every port:
  *   - Sizes are whole bytes (binary multiples: 1 MiB = 1,048,576 bytes).
@@ -232,6 +233,22 @@ export interface DownloadOptions {
   onProgress?: (p: TransferProgress) => void;
 }
 
+export interface DownloadResult {
+  /**
+   * Set when the book can be opened at once. When `keptBy` is `store` the bytes are in the
+   * book store under this id; when `shell` the shell keeps the book and `LibraryPort` reads it.
+   */
+  zimId?: string;
+  /** Who holds the book file. Absent when `savedToDisk` is true. */
+  keptBy?: 'store' | 'shell';
+  /** True when the file went somewhere the person has to open it from. `zimId` is then absent. */
+  savedToDisk?: boolean;
+  /** 64 lowercase hex characters when the bytes were hashed. */
+  sha256?: string;
+  /** Whole number 1 to 100: share of the original kept, for a cut-to-size book. Absent for a whole book. */
+  keptPct?: number;
+}
+
 /** Finding and fetching books from catalogues. Needs a connection. */
 export interface CatalogPort {
   /** The EnZIME packs. Rejects when there is no connection. */
@@ -255,7 +272,13 @@ export interface CatalogPort {
    * The shell checks the SHA-256 when the source publishes one and fails with
    * a plain sentence when it does not match.
    */
-  download(item: CatalogCollection, options?: DownloadOptions): Promise<PortResult<{ zimId?: string; savedToDisk?: boolean; sha256?: string }>>;
+  download(item: CatalogCollection, options?: DownloadOptions): Promise<PortResult<DownloadResult>>;
+  /**
+   * Address the person's own browser can save the whole book from, at full size.
+   * Present only where a link the person follows ends in a saved file (the browser).
+   * @param mirror a mirror address from `resolveSource`, used as it is when given.
+   */
+  outsideSaveUrl?(item: CatalogCollection, mirror?: string): string;
 }
 
 /* ── S5. File import ─────────────────────────────────────────────────── */
@@ -290,7 +313,8 @@ export interface FileExportPort {
    * @param mimeType `application/json` for both of those.
    * @param content UTF-8 text.
    */
-  saveText(filename: string, mimeType: string, content: string): Promise<PortResult>;
+  /** @returns `savedTo`: the full path the file was written to, when the shell knows it. */
+  saveText(filename: string, mimeType: string, content: string): Promise<PortResult<{ savedTo?: string }>>;
   /**
    * System share sheet. Absent on shells without one; the UI then offers copy.
    * @param payload.title short heading. @param payload.text the text to share. @param payload.url optional https address.
@@ -311,6 +335,8 @@ export interface BillingRuntime {
   offeringId: string;
   /** True when the shell has its own paywall to present (`ShellPort.presentNativePaywall`). */
   hasHostedPaywall: boolean;
+  /** True when a purchase charges real money; false in a store sandbox. Absent when the shell cannot tell. */
+  liveKey?: boolean;
 }
 
 export interface BillingPackage {
@@ -328,6 +354,8 @@ export interface BillingPackage {
   periodLabel: string;
   /** True for yearly and pay-once packages (they are listed first). */
   isAnnual: boolean;
+  /** Short tag the store set-up attaches to the package, shown beside its title. Absent for most. */
+  badge?: string;
 }
 
 export interface EntitlementSync {
@@ -373,7 +401,15 @@ export interface BillingPort {
    *   A fresh install uses `$RCAnonymousID:` followed by 32 lowercase hex characters.
    * @returns `packages` ordered yearly, monthly, pay-once, then anything else. Empty when buying is switched off.
    */
-  offerings(appUserId: string): Promise<{ packages: BillingPackage[]; creditPackages: BillingPackage[]; error?: string }>;
+  offerings(appUserId: string): Promise<{
+    packages: BillingPackage[];
+    creditPackages: BillingPackage[];
+    /** True when the store has its own full-screen paywall for the plans. */
+    hasHostedPaywall: boolean;
+    /** True when the store has its own full-screen paywall for prepaid credit. */
+    hasCreditsPaywall: boolean;
+    error?: string;
+  }>;
   /**
    * @param packageIdentifier a `BillingPackage.identifier` from the last `offerings` call.
    * @param customerEmail optional email address, trimmed. Web checkout uses it to prefill; a store that knows the person ignores it.
@@ -499,6 +535,8 @@ export interface SynthesisRequest {
   requestedModel?: string;
   /** Whole cents of prepaid credit the person holds. The hosted path answers only above 0. */
   prepaidCreditsCents?: number;
+  /** The person's plan: `free`, `pro_lite` or `pro_plus_local_ai`. */
+  entitlementTier?: string;
 }
 
 export interface SynthesisAnswer {
@@ -529,11 +567,71 @@ export interface ShellPort {
   /**
    * Show the store-hosted paywall when the shell has one.
    * @param appUserId as in `BillingPort`.
-   * @param offeringId optional; absent uses `BillingRuntime.offeringId`.
+   * @param opts.which `plans` (the Pro Lite offering) or `credits` (prepaid assistant credit). Absent is `plans`.
+   * @param opts.htmlTarget element the web paywall draws into; shells with a full-screen paywall ignore it.
+   * @param opts.customerEmail optional email address to prefill, trimmed.
    */
-  presentNativePaywall?(appUserId: string, offeringId?: string): Promise<PurchaseOutcome>;
+  presentNativePaywall?(
+    appUserId: string,
+    opts?: { which?: 'plans' | 'credits'; htmlTarget?: HTMLElement; customerEmail?: string }
+  ): Promise<PurchaseOutcome>;
   /** Open an https address outside the app (store's manage-subscription page, a book's licence page). */
   openExternal?(url: string): Promise<PortResult>;
+}
+
+/* ── S13. Library ────────────────────────────────────────────────────── */
+
+/** A book the shell itself keeps on the device (installed by the shell's downloader). */
+export interface ShellBook {
+  /** The shell's id for the book. Stable for as long as the book is installed. */
+  zimId: string;
+  title: string;
+  description: string;
+  /** BCP 47 tag, e.g. `en`. */
+  language: string;
+  /** Articles that can be read right now. 0 when the shell has not counted them. */
+  articleCount: number;
+  /** Bytes the book takes on the device. */
+  sizeBytes: number;
+  /** When it was last opened, or null when never. */
+  lastOpenedAtIso: string | null;
+}
+
+export interface ShellArticle {
+  /** The key to pass back to `article`. */
+  articleKey: string;
+  title: string;
+  /** The article body as HTML, exactly as the book holds it. The UI sanitises it before showing it. */
+  html: string;
+  /** Keys of the articles this one links to, in reading order. */
+  links: string[];
+}
+
+export interface TitleHit {
+  articleKey: string;
+  title: string;
+}
+
+/**
+ * Books the shell keeps and reads natively, so a multi-gigabyte book never passes
+ * through the web view. Shells that keep every book in the book store (the browser)
+ * set `keepsBooks` false and the other calls are never made.
+ */
+export interface LibraryPort {
+  keepsBooks: boolean;
+  /** Every installed book, most recently opened first. */
+  list(): Promise<ShellBook[]>;
+  /** @returns the book's title and the key of its first page (null when the book names none). */
+  open(zimId: string): Promise<{ title: string; mainArticleKey: string | null }>;
+  /** Rejects with one sentence when the article is not on the device. */
+  article(zimId: string, articleKey: string): Promise<ShellArticle>;
+  /**
+   * @param query 1 to 120 characters, matched against article titles.
+   * @param offset whole number, 0 or more. @param limit whole number 1 to 50.
+   */
+  searchTitles(zimId: string, query: string, offset: number, limit: number): Promise<{ items: TitleHit[]; hasMore: boolean }>;
+  /** Take the book off the device and free its space. Rejects with one sentence when it could not be removed. */
+  remove(zimId: string): Promise<void>;
 }
 
 export interface EnzimePlatform {
@@ -548,5 +646,6 @@ export interface EnzimePlatform {
   speech: SpeechPort;
   capture: CapturePort;
   connectivity: ConnectivityPort;
+  library: LibraryPort;
   synthesis?: SynthesisPort;
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useEnzime } from '../context/EnzimeContext';
 import { formatBytes } from '../lib/storageDb';
+import { platform } from '../platform';
 import {
   DynDonDistributionMode,
   getPrepperRecommendedWeight,
@@ -87,20 +88,12 @@ export const DynDonView: React.FC = () => {
     let active = true;
     const readQuota = async () => {
       try {
-        if (navigator.storage?.estimate) {
-          const est = await navigator.storage.estimate();
-          const quota = est.quota ?? 0;
-          const usage = est.usage ?? 0;
-          if (active && quota > 0) {
-            setDeviceStorage({
-              usageBytes: usage,
-              quotaBytes: quota,
-              freeBytes: Math.max(0, quota - usage),
-            });
-          }
+        const free = await platform.space.freeBytes();
+        if (active && free && free > 0) {
+          setDeviceStorage({ usageBytes: 0, quotaBytes: free, freeBytes: free });
         }
       } catch {
-        // Ignore browsers without StorageManager.estimate
+        // The device did not report its free space; the planner uses the budget the person set.
       }
     };
     readQuota();

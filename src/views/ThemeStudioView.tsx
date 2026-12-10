@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useEnzime } from '../context/EnzimeContext';
+import { platform } from '../platform';
 import {
   buildThemeShareUrl,
   cloneThemeForEditing,
@@ -7,9 +8,9 @@ import {
   nudgeFillToContrast,
   LABEL_MIN_CONTRAST,
   computeContrastRatio,
-  downloadThemeJsonFile,
   encodeThemeShareCode,
   exportThemeToJsonString,
+  themeFileName,
   MATERIAL_OPTIONS,
   pickReadableOnColor,
   THEME_FONT_CHOICES,
@@ -145,6 +146,16 @@ export const ThemeStudioView: React.FC = () => {
     setStudioTab('gallery');
   };
 
+  const saveThemeFile = (theme: EnzimeThemeDefinition) => {
+    platform.exportFile
+      .saveText(themeFileName(theme), 'application/json', exportThemeToJsonString(theme))
+      .then((res) => {
+        if (!res.ok) showToast(res.error);
+        else showToast(res.value.savedTo ? `Saved to ${res.value.savedTo}` : `"${theme.name}" saved as a file`);
+      })
+      .catch(() => showToast('The theme file was not saved.'));
+  };
+
   const handleCopy = async (kind: 'code' | 'link' | 'json', themeToShare: EnzimeThemeDefinition) => {
     const content =
       kind === 'code'
@@ -153,7 +164,8 @@ export const ThemeStudioView: React.FC = () => {
         ? buildThemeShareUrl(themeToShare)
         : exportThemeToJsonString(themeToShare);
     try {
-      await navigator.clipboard.writeText(content);
+      const copied = await platform.exportFile.copyText(content);
+      if (!copied.ok) throw new Error(copied.error);
       setCopiedMode(kind);
       window.setTimeout(() => setCopiedMode(null), 2200);
       showToast(
@@ -170,18 +182,14 @@ export const ThemeStudioView: React.FC = () => {
 
   const handleNativeShare = async (themeToShare: EnzimeThemeDefinition) => {
     const url = buildThemeShareUrl(themeToShare);
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({
-          title: `EnZIME Theme: ${themeToShare.name}`,
-          text: `Try the "${themeToShare.name}" theme in EnZIME`,
-          url,
-        });
-        return;
-      } catch {
-        // User canceled native share; ignore
-        return;
-      }
+    if (platform.exportFile.share) {
+      // Backing out of the share sheet is a choice, not a failure: nothing more to do.
+      await platform.exportFile.share({
+        title: `EnZIME Theme: ${themeToShare.name}`,
+        text: `Try the "${themeToShare.name}" theme in EnZIME`,
+        url,
+      });
+      return;
     }
     await handleCopy('link', themeToShare);
   };
@@ -247,7 +255,7 @@ export const ThemeStudioView: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => downloadThemeJsonFile(activeTheme)}
+            onClick={() => saveThemeFile(activeTheme)}
             className="inline-flex items-center justify-center gap-gutter-xs min-h-[42px] px-gutter-md rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary font-label text-label-md whitespace-nowrap shrink-0"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -532,7 +540,7 @@ export const ThemeStudioView: React.FC = () => {
                         </button>
                         <button
                           type="button"
-                          onClick={() => downloadThemeJsonFile(theme)}
+                          onClick={() => saveThemeFile(theme)}
                           title="Export .enzime-theme.json"
                           className="inline-flex items-center justify-center w-[34px] h-[34px] rounded bg-surface-container border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary"
                         >
@@ -854,7 +862,7 @@ export const ThemeStudioView: React.FC = () => {
               <div className="flex flex-wrap items-center gap-gutter-sm">
                 <button
                   type="button"
-                  onClick={() => downloadThemeJsonFile(draft)}
+                  onClick={() => saveThemeFile(draft)}
                   className="min-h-[42px] px-gutter-md rounded bg-secondary-container text-on-secondary-container border border-outline-variant font-label text-label-md"
                 >
                   Save draft as file
@@ -1016,7 +1024,7 @@ export const ThemeStudioView: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => downloadThemeJsonFile(shareTarget)}
+                onClick={() => saveThemeFile(shareTarget)}
                 className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-md rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary font-label text-label-md"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">

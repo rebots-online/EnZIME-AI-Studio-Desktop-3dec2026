@@ -6,10 +6,12 @@ import {
 import { SynthesisRunResult, useEnzime } from '../context/EnzimeContext';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
 import { KOKORO_VOICES, KokoroEngineStatus, kokoroTts } from '../lib/kokoroClient';
-import { isValidAppUserId, sanitizeExternalHttpsUrl } from '../lib/revenuecat';
+import { isValidAppUserId, sanitizeExternalHttpsUrl } from '../lib/billingShared';
 import { formatBytes } from '../lib/storageDb';
 import { DE_NOVO_LICENSE_OPTIONS, resolveDerivativeLicense } from '../lib/zimLicense';
 import { CatalogCollection } from '../types/enzime';
+import { platform } from '../platform';
+import type { CatalogDownloadChoice } from '../context/EnzimeContext';
 
 /* R06 · Notes & Highlights */
 export const NotesView: React.FC = () => {
@@ -688,7 +690,7 @@ export const ArchiveImportView: React.FC = () => {
         <section className="lg:col-span-5 min-w-0 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-md">
           <h2 className="font-title text-title-md text-on-surface">Choose a file</h2>
           <p className="text-body-sm text-on-surface-variant">
-            Any .zim book works: Wikipedia, WikiMed, Project Gutenberg and the rest. In a browser, a book over 256 MiB will not open; shrink it with DynDon first.
+            Any .zim book works: Wikipedia, WikiMed, Project Gutenberg and the rest.
           </p>
           <label className="flex flex-col items-center justify-center gap-gutter-sm border-2 border-dashed border-outline-variant hover:border-primary rounded-md p-gutter-xl cursor-pointer bg-surface-container-lowest transition-colors text-center">
             <span className="material-symbols-outlined text-primary text-[32px]" aria-hidden="true">
@@ -775,7 +777,8 @@ export const ArchiveImportView: React.FC = () => {
 const SplitDownloadButton: React.FC<{
   primaryLabel: string;
   busy: boolean;
-  browserDownloadHref: string;
+  /** Address the person's own browser can save the whole file from, or null when this device has none. */
+  browserDownloadHref: string | null;
   filename: string;
   minHeightClass?: string;
   onDirectDownload: () => void;
@@ -871,6 +874,8 @@ const SplitDownloadButton: React.FC<{
               </div>
             </button>
           )}
+          {browserDownloadHref && (
+            <>
           <div className="px-2 py-1.5 rounded bg-surface-container border border-outline-variant/80">
             <span className="block font-label text-[11px] font-semibold uppercase tracking-wide text-tertiary">
               Whole book, full size
@@ -903,6 +908,8 @@ const SplitDownloadButton: React.FC<{
               </span>
             </div>
           </a>
+            </>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -1004,15 +1011,12 @@ export const CatalogsView: React.FC = () => {
   const [tailoringItem, setTailoringItem] = useState<CatalogCollection | null>(null);
 
   useEffect(() => {
-    if (navigator.storage?.estimate) {
-      navigator.storage
-        .estimate()
-        .then((est) => {
-          const free = Math.max(0, (est.quota ?? 0) - (est.usage ?? 0));
-          if (free > 0) setDeviceFreeBytes(free);
-        })
-        .catch(() => {});
-    }
+    platform.space
+      .freeBytes()
+      .then((free) => {
+        if (free && free > 0) setDeviceFreeBytes(free);
+      })
+      .catch(() => {});
   }, [archives.length]);
 
   const rawPreDynDonBytes =
@@ -1028,30 +1032,10 @@ export const CatalogsView: React.FC = () => {
     let cancelled = false;
     setEnzimeLoading(true);
     setEnzimeError(null);
-    fetch('/api/catalog/enzime')
-      .then((r) => r.json())
-      .then((data: { items?: Array<Record<string, unknown>> }) => {
-        if (cancelled) return;
-        const mapped: CatalogCollection[] = (data.items ?? []).map((it) => {
-          const sizeBytes = Number(it.sizeBytes ?? 0);
-          return {
-            id: String(it.id),
-            source: 'enzime',
-            filename: String(it.filename),
-            title: String(it.title),
-            language: String(it.language ?? 'en'),
-            tier: it.tier === 'pro_lite' ? 'pro_lite' : 'free',
-            publisher: String(it.publisher ?? 'EnZIME'),
-            sizeBytes,
-            sizeGib: Number((sizeBytes / (1024 * 1024 * 1024)).toFixed(4)),
-            articleCount: Number(it.articleCount ?? 0),
-            description: String(it.description ?? ''),
-            domains: Array.isArray(it.domains) ? (it.domains as string[]) : [],
-            sha256: String(it.sha256 ?? ''),
-            downloadUrl: String(it.downloadUrl ?? ''),
-          };
-        });
-        setEnzimeItems(mapped);
+    platform.catalog
+      .listEnzime()
+      .then((items) => {
+        if (!cancelled) setEnzimeItems(items);
       })
       .catch((err) => {
         if (!cancelled) setEnzimeError(err instanceof Error ? err.message : 'The EnZIME book list did not load');
@@ -1073,50 +1057,8 @@ export const CatalogsView: React.FC = () => {
     setKiwixLoading(true);
     setKiwixError(null);
     try {
-      const url = `/api/catalog/kiwix?q=${encodeURIComponent(q)}&lang=${encodeURIComponent(
-        lang
-      )}&media=${encodeURIComponent(media)}&category=${encodeURIComponent(category)}&count=18`;
-      const resp = await fetch(url);
-      const data = (await resp.json()) as {
-        error?: string;
-        entries?: Array<{
-          id: string;
-          title: string;
-          filename: string;
-          description: string;
-          language: string;
-          publisher: string;
-          acquisitionUrl: string;
-          advertisedSizeBytes: number;
-          articleCount?: number;
-          flavour?: string;
-          mediaBadge?: string;
-          featured?: boolean;
-        }>;
-      };
-      if (!resp.ok || data.error) {
-        setKiwixError(data.error || `Kiwix Library returned HTTP ${resp.status}`);
-        setKiwixItems([]);
-        return;
-      }
-      const mapped: CatalogCollection[] = (data.entries ?? []).map((entry) => ({
-        id: entry.id,
-        source: 'kiwix',
-        filename: entry.filename,
-        title: entry.title,
-        language: entry.language,
-        tier: 'free',
-        publisher: entry.publisher,
-        sizeBytes: entry.advertisedSizeBytes,
-        sizeGib: Number((entry.advertisedSizeBytes / (1024 * 1024 * 1024)).toFixed(4)),
-        articleCount: entry.articleCount ?? 0,
-        description: entry.description,
-        acquisitionUrl: entry.acquisitionUrl,
-        flavour: entry.flavour,
-        mediaBadge: entry.mediaBadge,
-        featured: entry.featured,
-      }));
-      setKiwixItems(mapped);
+      const found = await platform.catalog.searchKiwix({ q, lang, media, category, start: 0, count: 18 });
+      setKiwixItems(found.items);
     } catch (err) {
       setKiwixError(err instanceof Error ? err.message : 'The public book list could not be reached');
     } finally {
@@ -1133,19 +1075,16 @@ export const CatalogsView: React.FC = () => {
   const handleResolveMetalink = async (item: CatalogCollection) => {
     if (!item.acquisitionUrl) return;
     try {
-      const resp = await fetch(
-        `/api/catalog/kiwix/resolve?url=${encodeURIComponent(item.acquisitionUrl)}`
-      );
-      const data = await resp.json();
-      if (resp.ok) {
-        setMetalinkInfo((prev) => ({ ...prev, [item.id]: data }));
+      const res = await platform.catalog.resolveSource(item.acquisitionUrl);
+      if (res.ok) {
+        setMetalinkInfo((prev) => ({ ...prev, [item.id]: res.value }));
       }
     } catch {
       // ignore transient error
     }
   };
 
-  const handleDownload = async (item: CatalogCollection) => {
+  const handleDownload = async (item: CatalogCollection, choice?: CatalogDownloadChoice) => {
     setDownloadingId(item.id);
     setDownloadingTitle(item.title);
     setDownloadProgress({ receivedBytes: 0, totalBytes: item.sizeBytes, pct: 0 });
@@ -1154,9 +1093,13 @@ export const CatalogsView: React.FC = () => {
       delete next[item.id];
       return next;
     });
-    const res = await downloadCatalogZim(item, (prog) => {
-      setDownloadProgress(prog);
-    });
+    const res = await downloadCatalogZim(
+      item,
+      (prog) => {
+        setDownloadProgress(prog);
+      },
+      choice
+    );
     setDownloadingId(null);
     setDownloadingTitle(null);
     setDownloadProgress(null);
@@ -1600,16 +1543,14 @@ export const CatalogsView: React.FC = () => {
                       <div className="bg-surface-container border border-tertiary/60 rounded-md p-gutter-md flex flex-col gap-gutter-sm">
                         <p className="text-body-sm text-tertiary">{err}</p>
                         <p className="text-[12px] text-on-surface-variant">
-                          If the download here fails, save the whole file with your browser, then add it with <strong>Open a file</strong>.
+                          {platform.catalog.outsideSaveUrl
+                            ? <>If the download here fails, save the whole file with your browser, then add it with <strong>Open a file</strong>.</>
+                            : <>Nothing was kept from this try. Check the connection and the free space, then download it again.</>}
                         </p>
                         <div className="flex flex-wrap items-center gap-gutter-xs">
+                          {platform.catalog.outsideSaveUrl && (
                           <a
-                            href={
-                              meta?.mirrors?.[0] ||
-                              `/api/catalog/download?source=kiwix&url=${encodeURIComponent(
-                                item.acquisitionUrl || ''
-                              )}&redirect=1`
-                            }
+                            href={platform.catalog.outsideSaveUrl?.(item, meta?.mirrors?.[0])}
                             download={item.filename}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -1620,6 +1561,7 @@ export const CatalogsView: React.FC = () => {
                             </span>
                             <span>Save the whole file with your browser</span>
                           </a>
+                          )}
                           <button
                             type="button"
                             onClick={() => navigate('R03')}
@@ -1657,12 +1599,7 @@ export const CatalogsView: React.FC = () => {
                             : 'Download whole book'
                         }
                         busy={busy}
-                        browserDownloadHref={
-                          meta?.mirrors?.[0] ||
-                          `/api/catalog/download?source=kiwix&url=${encodeURIComponent(
-                            item.acquisitionUrl || ''
-                          )}&redirect=1`
-                        }
+                        browserDownloadHref={platform.catalog.outsideSaveUrl?.(item, meta?.mirrors?.[0]) ?? null}
                         filename={item.filename}
                         onDirectDownload={() =>
                           preDynDonEnabled ? setTailoringItem(item) : handleDownload(item)
@@ -1735,14 +1672,14 @@ export const CatalogsView: React.FC = () => {
                       <div className="bg-surface-container border border-tertiary/60 rounded-md p-gutter-md flex flex-col gap-gutter-sm">
                         <p className="text-body-sm text-tertiary">{err}</p>
                         <p className="text-[12px] text-on-surface-variant">
-                          If the download here fails, save the whole file with your browser, then add it with <strong>Open a file</strong>.
+                          {platform.catalog.outsideSaveUrl
+                            ? <>If the download here fails, save the whole file with your browser, then add it with <strong>Open a file</strong>.</>
+                            : <>Nothing was kept from this try. Check the connection and the free space, then download it again.</>}
                         </p>
                         <div className="flex flex-wrap items-center gap-gutter-xs">
+                          {platform.catalog.outsideSaveUrl && (
                           <a
-                            href={
-                              item.downloadUrl ||
-                              `/api/catalog/download?source=enzime&id=${encodeURIComponent(item.id)}`
-                            }
+                            href={platform.catalog.outsideSaveUrl?.(item)}
                             download={item.filename}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -1753,6 +1690,7 @@ export const CatalogsView: React.FC = () => {
                             </span>
                             <span>Save the whole file with your browser</span>
                           </a>
+                          )}
                           <button
                             type="button"
                             onClick={() => navigate('R03')}
@@ -1786,10 +1724,7 @@ export const CatalogsView: React.FC = () => {
                             : 'Download'
                         }
                         busy={busy}
-                        browserDownloadHref={
-                          item.downloadUrl ||
-                          `/api/catalog/download?source=enzime&id=${encodeURIComponent(item.id)}`
-                        }
+                        browserDownloadHref={platform.catalog.outsideSaveUrl?.(item) ?? null}
                         filename={item.filename}
                         minHeightClass="min-h-[44px]"
                         onDirectDownload={() =>
@@ -1814,7 +1749,7 @@ export const CatalogsView: React.FC = () => {
           config={preDynDonConfig}
           onConfigChange={setPreDynDonConfig}
           onClose={() => setTailoringItem(null)}
-          onStartDownload={(chosen) => handleDownload(chosen)}
+          onStartDownload={(chosen, choice) => handleDownload(chosen, choice)}
         />
       )}
     </div>
@@ -1823,20 +1758,27 @@ export const CatalogsView: React.FC = () => {
 
 /* D07 · Storage Locations (Live Browser Storage Telemetry) */
 export const StorageLocationsView: React.FC = () => {
-  const { storageLocations, setActiveStorageLocation, totalZimBytes, isProActive, openUpgradeModal } =
-    useEnzime();
-  const [quotaInfo, setQuotaInfo] = useState<{ usage: number; quota: number } | null>(null);
+  const {
+    storageLocations,
+    setActiveStorageLocation,
+    refreshStorageLocations,
+    totalZimBytes,
+    isProActive,
+    openUpgradeModal,
+  } = useEnzime();
+  const [placesError, setPlacesError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (navigator.storage?.estimate) {
-      navigator.storage
-        .estimate()
-        .then((est) => {
-          setQuotaInfo({ usage: est.usage ?? 0, quota: est.quota ?? 0 });
-        })
-        .catch(() => {});
-    }
-  }, [totalZimBytes]);
+    let cancelled = false;
+    refreshStorageLocations().then((res) => {
+      if (!cancelled) setPlacesError(res.ok ? null : res.error ?? null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshStorageLocations, totalZimBytes]);
+
+  const activePlace = storageLocations.find((loc) => loc.isActive);
 
   return (
     <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-xl">
@@ -1850,21 +1792,34 @@ export const StorageLocationsView: React.FC = () => {
         </p>
       </section>
 
-      {quotaInfo && (
-        <div className="bg-surface-container-low border border-primary rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md font-mono text-mono-sm tabular-nums">
-          <span>
-            In use: <strong className="text-primary">{formatBytes(quotaInfo.usage)}</strong>{' '}
-            (books: {formatBytes(totalZimBytes)})
-          </span>
-          <span className="text-on-surface-variant">
-            Room this device allows: {formatBytes(quotaInfo.quota)}
-          </span>
+      {placesError && (
+        <div className="bg-surface-container border border-tertiary rounded-md p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
+          <p className="text-body-sm text-tertiary">{placesError}</p>
+          <button
+            type="button"
+            onClick={() =>
+              refreshStorageLocations().then((res) => setPlacesError(res.ok ? null : res.error ?? null))
+            }
+            className="min-h-[40px] px-gutter-md rounded bg-secondary-container text-on-surface border border-outline-variant font-label text-label-sm font-semibold"
+          >
+            Look again
+          </button>
         </div>
       )}
 
+      <div className="bg-surface-container-low border border-primary rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md font-mono text-mono-sm tabular-nums">
+        <span>
+          Your books take: <strong className="text-primary">{formatBytes(totalZimBytes)}</strong>
+        </span>
+        {activePlace?.freeBytes != null && (
+          <span className="text-on-surface-variant">
+            Free on {activePlace.name}: {formatBytes(activePlace.freeBytes)}
+          </span>
+        )}
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
         {storageLocations.map((loc) => {
-          const isBrowserSupported = loc.id === 'loc-idb';
           return (
             <article
               key={loc.id}
@@ -1880,8 +1835,8 @@ export const StorageLocationsView: React.FC = () => {
                       IN USE
                     </span>
                   ) : (
-                    <span className="font-mono text-mono-sm text-outline bg-surface-container px-gutter-sm py-0.5 rounded-sm">
-                      NOT ON THIS DEVICE
+                    <span className="font-mono text-mono-sm text-on-surface-variant bg-surface-container px-gutter-sm py-0.5 rounded-sm tabular-nums">
+                      {loc.freeBytes != null ? `${formatBytes(loc.freeBytes)} free` : 'ATTACHED'}
                     </span>
                   )}
                 </div>
@@ -1890,19 +1845,14 @@ export const StorageLocationsView: React.FC = () => {
                   {loc.mountPath}
                 </p>
               </div>
-              {isBrowserSupported ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveStorageLocation(loc.id)}
-                  className="min-h-[40px] px-gutter-lg rounded font-label text-label-lg bg-secondary-container text-on-surface border border-outline-variant"
-                >
-                  Books are kept here
-                </button>
-              ) : (
-                <div className="min-h-[40px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant flex items-center justify-center font-label text-label-sm text-outline text-center">
-                  This device does not offer it
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => setActiveStorageLocation(loc.id)}
+                disabled={loc.isActive}
+                className="min-h-[44px] px-gutter-lg rounded font-label text-label-lg bg-secondary-container text-on-surface border border-outline-variant disabled:opacity-70"
+              >
+                {loc.isActive ? 'Books are kept here' : 'Keep books here'}
+              </button>
             </article>
           );
         })}
@@ -2298,9 +2248,7 @@ export const ReadinessView: React.FC = () => {
 
   const runLiveChecks = async () => {
     setRunning(true);
-    if ('serviceWorker' in navigator) {
-      setSwActive(Boolean(navigator.serviceWorker.controller));
-    }
+    setSwActive(await platform.connectivity.offlineReady().catch(() => false));
     try {
       if ('caches' in window) {
         const cacheNames = await caches.keys();
@@ -2531,12 +2479,10 @@ export const PreferencesView: React.FC = () => {
   };
 
   const handleCopyAccountId = () => {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard
-        .writeText(entitlement.appUserId)
-        .then(() => showToast('Copied'))
-        .catch(() => showToast('Copying failed. Select the ID and copy it by hand.'));
-    }
+    platform.exportFile
+      .copyText(entitlement.appUserId)
+      .then((res) => showToast(res.ok ? 'Copied' : 'Copying failed. Select the ID and copy it by hand.'))
+      .catch(() => showToast('Copying failed. Select the ID and copy it by hand.'));
   };
 
   const budgetDisplay = preferences.budgetUnlimited

@@ -1547,20 +1547,14 @@ export function exportThemeToJsonString(theme: EnzimeThemeDefinition): string {
   return JSON.stringify(buildExportEnvelope(theme), null, 2);
 }
 
-export function downloadThemeJsonFile(theme: EnzimeThemeDefinition): void {
-  const json = exportThemeToJsonString(theme);
+/** File name a theme is saved under: `<slug>.enzime-theme.json`. */
+export function themeFileName(theme: EnzimeThemeDefinition): string {
   const slug =
     theme.name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'custom-theme';
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${slug}.enzime-theme.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  return `${slug}.enzime-theme.json`;
 }
 
 function toBase64Url(str: string): string {
