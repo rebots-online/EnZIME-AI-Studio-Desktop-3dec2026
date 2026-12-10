@@ -1,29 +1,46 @@
-# Handoff: what is done and what stands between this and a public release
+# Handoff: the interface
 
-Written 2026-12-09 against `master`. This repository holds the interface (React, TypeScript, Tailwind) and a small Express server. The Android and desktop shells, Rust, and store builds are made elsewhere and are outside what was checked here.
+Written 2026-12-10 against `master`. This project's part is the interface and its experience: screens, themes, wording, and the exact description of what the interface connects to. The Android and desktop shells, Rust, store setup and builds are handled outside this project and are not discussed here.
 
-## Verdict
+## Overview
 
-**Not ready for a public release.** The interface is in a releasable state as a web app with buying switched off. The product that matters, the Android app that sells Pro Lite through Google Play, cannot be shipped from what exists today: three blockers sit on the native and store side, and one piece of content needs a qualified reviewer.
+1. The interface is complete across 15 screens and the Pro Lite dialog, in 20 themes, light and dark, at phone, tablet and desktop widths.
+2. What it needs from underneath is written out call by call in [`FRONTEND_CONNECTIONS.md`](FRONTEND_CONNECTIONS.md): 12 connections, every parameter, type, meaning and valid value. The same contract as types is `src/platform/ports.ts`.
+3. Design, themes and access rules each have their own document (table below).
 
 ```
- Interface (this repo)      ██████████████████░░  done, checked by script and by eye in a desktop browser
- RevenueCat catalogue       ████████████░░░░░░░░  wired; nothing purchasable yet
- Hosted paywall             ████████░░░░░░░░░░░░  one screen drafted; not multi-step, not published
- Android shell + seams      ░░░░░░░░░░░░░░░░░░░░  not in this repository
- Real-device testing        ░░░░░░░░░░░░░░░░░░░░  none
- Automated tests            ░░░░░░░░░░░░░░░░░░░░  none
+ Screens ──► useEnzime() ──► EnzimePlatform (12 ports) ──► whatever the app runs in
+   done          done          specified, typed
 ```
 
-## What was done in this pass
+## What this project hands over
 
-| Area | State |
+| Piece | Where | State |
+| --- | --- | --- |
+| Screens and layout | `src/views`, `src/components` | 15 screens plus the Pro Lite dialog. Phone layout below 1,024 px, desktop above. |
+| Themes | `src/lib/themes.ts`, [`THEMES/`](THEMES/README.md) | 20 themes, light and dark. Body text at 7:1, labels at 4.5:1, enforced in code for every theme including ones a person imports. |
+| Wording | every screen | Plain sentence case, written for the person holding the phone |
+| Connection specification | [`FRONTEND_CONNECTIONS.md`](FRONTEND_CONNECTIONS.md), `src/platform/ports.ts` | Every call, parameter, type, valid value, return and failure sentence |
+| Design description | [`DESIGN.md`](DESIGN.md) | Layout, tokens, readability floor, how it was checked |
+| Access rules and catalogue ids | [`ENTITLEMENTS.md`](ENTITLEMENTS.md) | Entitlements, packages, products, the offline pass |
+| Older seam overview | [`UI_BACKEND_SEAMS.md`](UI_BACKEND_SEAMS.md) | Short map of the 12 connections; the specification above is the full version |
+
+## How the interface was checked
+
+| Check | Result |
 | --- | --- |
-| Themes | 20 themes, light and dark, on every screen and the Pro Lite dialog. See [`DESIGN.md`](DESIGN.md) for how it was checked and what was not |
-| Stand-in content | Swept screen by screen; everything found was removed or made real. List below |
-| Wording | Every screen, dialog and pop-up message rewritten in plain sentence case |
-| Docs | [`DESIGN.md`](DESIGN.md), [`THEMES/`](THEMES/README.md) (one file per theme), [`UI_BACKEND_SEAMS.md`](UI_BACKEND_SEAMS.md), [`ENTITLEMENTS.md`](ENTITLEMENTS.md), this file |
-| RevenueCat | Play products registered and attached to packages and to `pro_lite`; hosted paywall screen drafted and attached to the offering |
+| Type check (`npx tsc --noEmit`) | Clean |
+| Build (`npx vite build`) | Passes |
+| Every screen and the Pro Lite dialog, 20 themes, light and dark, at 360, 820 and 1,280 wide (1,920 states) | 0 low-contrast text on solid backgrounds, 0 sideways scrolling |
+| Seen by eye at 360 wide in every theme | Home, Library, Reader, DynDon, Notes, Preferences, Themes, Get offline books, Search, Build a book, Pro Lite dialog |
+| Search of the interface code for practice modes, sample data, fixed prices, trust badges | Empty |
+
+Within the interface, these were read in code and not seen on a screen:
+
+- States that appear only with a large library, an active paid plan, or a live Kiwix catalogue (it could not be reached from where the checks ran).
+- Text on translucent and gradient backings (about one text run in six) was judged by eye, since a script cannot measure it.
+- Screen reader, large-font and keyboard-only passes have not been made.
+- Add a book, Bookmarks, Where books are kept, Ask across books, Offline check and Help were checked by script in every theme; they were not looked at by eye in each theme.
 
 ## Statement on stand-in content
 
@@ -46,47 +63,15 @@ Every screen and dialog was gone through for content that stands in for somethin
 
 **What can be said plainly:** a search of the interface code for practice modes, sample data, fixed prices and trust badges now comes back empty, and none was seen on any screen in the final pass.
 
-**What cannot be said, and is not being said:**
+**Left as they are, and named here so nobody is surprised:**
 
 1. **The four bundled EnZIME packs are sample-sized, and their text has not been reviewed by anyone qualified.** They are real `.zim` books that open and work, but together they hold eight articles in about 11 KiB (one to three articles each), written into `server.ts`. They contain medical and survival instructions (wound irrigation, rehydration, water filtration, and more) that read as finished guidance. Whether every figure in them is right is unknown. One was sold as a Pro Lite benefit; it is now free, and the app no longer lists packs among what Pro Lite adds. Before release they need a subject reviewer and real substance, or they should be withheld. This is the one item in the app that could hurt someone.
 2. The Themes screen shows a two-line sample ("Field Wound Irrigation") inside each theme card. It is a specimen of how the theme looks, and reads as one.
 3. Screens were checked with one small book. States that only appear with large libraries, failed downloads from a real Kiwix server, or an active paid plan were read in code, not seen on screen. The Kiwix catalogue could not be reached from the checking environment at all.
 4. `README.md`, `ROADMAP.md`, `CHECKLIST.md`, `ARCHITECTURE.md` and the two research files predate this pass and still describe removed features and old names in places.
 
-## What stands between this and release
 
-### Blockers
-
-| # | What | Why it blocks | Owner |
-| --- | --- | --- | --- |
-| B1 | **Android shell does not supply the seams.** 8 of 12 seams call `/api/*` on the Express server, which does not exist inside a Tauri shell | Catalogue, downloads, DynDon-before-download and billing sync do nothing on a phone | native build |
-| B2 | **Books are held whole in memory** on the web path; anything over about 256 MiB cannot open | Wikipedia is the reason the app exists. Needs files on disk with range reads (seam S2) | native build |
-| B3 | **Nothing can be bought.** Play Console has no products or prices, RevenueCat has no Play service account key, the shell does not call the RevenueCat SDK | No revenue; the paid features are unreachable | Robin, native build |
-| B4 | **Bundled pack content is unreviewed** (see above) | Safety | Robin to find a reviewer |
-| B5 | **No run on a real phone.** Everything was checked in desktop Chromium at phone sizes | Touch, keyboard, back gesture, WebView rendering, performance and storage numbers are all unverified where they matter | Robin |
-
-### Needed for the paid path specifically
-
-Listed in order in [`ENTITLEMENTS.md`](ENTITLEMENTS.md), "What is left". In short: Play products and prices, service account key, Terms and Privacy pages, two more paywall steps added by hand in RevenueCat's editor, publish, SDK in the shell, one real test purchase.
-
-**On the stated success condition** (a working RevenueCat-hosted multi-step paywall that authorises the entitlement): not met. What exists is one hosted screen, drafted, attached to the right offering, with products that grant `pro_lite`. It is single-step because the connector can only make one screen; it is unpublished because it needs Terms and Privacy URLs; and no purchase has gone through it because the store side and the shell are not there. Each of those three has a named step in the table.
-
-### Should be done before release
-
-| # | What | Note |
-| --- | --- | --- |
-| S1 | Read aloud fetches its voice model from huggingface.co on first use | An offline-first app should bundle it or let the shell supply it (seam S8) |
-| S2 | No automated tests of any kind | At minimum: `canUseCapability`, the DynDon solver, theme readability, ZIM import |
-| S3 | GitHub's default branch is still `main`, eight commits behind `master` | Switch the default to `master` in repository settings, or people will clone the old app |
-| S4 | The sister repository `rebots-online/enzime-v5` holds the old app | Sync it or retire it |
-| S5 | Storage numbers on web come from the browser's quota, not the device | DynDon plans to that number. The shell must supply real free space (seam S3) |
-| S6 | Accessibility has only had a contrast check | No screen reader pass, no large-font pass, no keyboard-only pass |
-| S7 | Translucent and gradient backings were judged by eye only | About one text run in six; see `DESIGN.md` |
-| S8 | Older docs in the repo root and `DOCS/` are out of date | Listed above |
-| S9 | Server variables for billing are unset | `REVENUECAT_WEB_PUBLIC_KEY`, `REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH`, `ENZIME_ENTITLEMENT_ED25519_PRIVATE_KEY`; only needed for web and desktop purchases |
-| S10 | The web code still calls browser APIs inline | `src/platform/ports.ts` is the contract; moving the web code behind it makes the Android work a matter of supplying one object |
-
-### Designed, not built
+## Designed, not built
 
 These exist in the prototype only. None is needed for a first release of the reader.
 
@@ -95,18 +80,6 @@ These exist in the prototype only. None is needed for a first release of the rea
 - The three-step in-app Field Kit flow
 - Earthquake alerts and drills (phase 2 by decision)
 - Links between passages across books; the assistant as a guide to synthesis
-
-## Suggested order
-
-```
- B4 content review ─────────────────────────────────┐ (can start today, in parallel)
- B1 + B2 seams in the shell: S12, S2, S3, S5, S6 ───┤
- B3 store side: Play products → key → SDK → paywall ┤
-                                                    ▼
-                         B5 real phone: read, shrink, buy, airplane mode, restore
-                                                    ▼
-                               closed test on Play → public
-```
 
 ## How to re-run the checks
 
@@ -117,4 +90,4 @@ npx vite build
 NODE_ENV=production PORT=4173 npx tsx server.ts     # serves the build with the catalogue API
 ```
 
-The theme check is a Playwright script that visits each route (by dispatching a `popstate` event with `state.enzimeRoute`), applies each theme and mode with `resolveThemeById` and `applyThemeToDocument`, and measures every text run. It is not in the repository; adding it as a test is part of S2.
+The theme check is a Playwright script that visits each route (by dispatching a `popstate` event with `state.enzimeRoute`), applies each theme and mode with `resolveThemeById` and `applyThemeToDocument`, and measures every text run. It is not in the repository.

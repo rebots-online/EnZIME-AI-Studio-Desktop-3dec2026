@@ -935,7 +935,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (cfg.webBillingEnabled || cfg.serverVerificationEnabled) {
         const res = await syncCustomerEntitlement(entitlement.appUserId);
         if (!res.ok) {
-          const errMsg = res.error || 'Could not reach RevenueCat to restore purchases.';
+          const errMsg = res.error || 'The store did not answer, so your plan stays as it was. Nothing was charged.';
           setBillingError(errMsg);
           showToast(errMsg);
           return { ok: false, active: isProActive, message: errMsg };
@@ -945,7 +945,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           applySyncedEntitlement(res);
           const active = Boolean(res.tier && res.tier !== 'free');
           const msg = active
-            ? 'Subscription restored and verified via RevenueCat.'
+            ? 'Found your Pro Lite plan. It is active on this device.'
             : 'No Pro Lite plan was found for this sign-in.';
           if (active) closeUpgradeModal();
           showToast(msg);

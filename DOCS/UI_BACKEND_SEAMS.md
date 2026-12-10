@@ -2,6 +2,8 @@
 
 Every place the EnZIME interface reaches outside itself, and the one standard connector each shell (Android, desktop, web, installed PWA) has to supply for it.
 
+**The full specification, with every parameter, type and valid value, is [`FRONTEND_CONNECTIONS.md`](FRONTEND_CONNECTIONS.md).** This page is the short map.
+
 Checked against the code on `master`, 2026-12-09 (second pass the same day, after the stand-in sweep). The connector contract in TypeScript is `src/platform/ports.ts`.
 
 ## The shape
