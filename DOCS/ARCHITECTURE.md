@@ -140,3 +140,102 @@ Audited against `rebots-online/EnZIME-v4` `master@25764bae0a9d52d53dd94c9681bdc4
 - **Server-Only Secrets**: `GEMINI_API_KEY` and RevenueCat server keys remain strictly in server `process.env` (never exposed to browser/Tauri frontend).
 - **SSRF & Content Sanitization**: Catalog proxy routes restrict outbound fetches to allowlisted HTTPS hosts (`library.kiwix.org`, `download.kiwix.org`, `mirrors.dotsrc.org`, and configured EnZIME catalog origin) and block private/loopback IP ranges; ZIM HTML is sanitized via DOMPurify / `crates/zim-anzimmerman::sanitize` before rendering.
 - **Honest Failure Handling**: Missing API keys, upstream errors, or invalid checksums surface explicit user-facing errors and never fall back silently to fabricated AI outputs or fake verification passes.
+
+---
+
+## 7. Amendment AMD-1 (2026-12-10) — Assimilate the Tauri 2 shell and bind the interface to it
+
+Status: **PROPOSED, awaiting operator sign-off.** No code is written under this amendment until it is signed off, and none until `CHECKLIST.md` rows derived from it are signed off (Admin-Manual Rule 0a).
+
+### 7.1 Observed state (map)
+
+CodeGraph is not installed in the cloud session that wrote this; the map below comes from reading the named files in full.
+
+- This repository at `master` contains no Tauri 2 code: no `src-tauri/`, no `@tauri-apps/*` dependency, no Rust. Sections 2 and 3 above specify a "Typed Service Facade (Tauri IPC Bridge / PWA IndexedDB Adapter)" and a v4 shell; neither was built here.
+- Every screen reaches data through `src/context/EnzimeContext.tsx`, which calls IndexedDB (`src/lib/storageDb.ts`), browser APIs, and 13 addresses on the Express server in `server.ts`. `src/platform/ports.ts` declares the 12 connections as types; nothing imports it.
+- The working Tauri 2 application is `rebots-online/EnZIME-v4` (`apps/reader/src-tauri`, identifier `mba.robin.enzime`, 20 crates, 4 vendored trees, Android `SharedStoragePlugin.kt`). `lib.rs` registers 41 commands. Its front end calls them through six service files (`apps/reader/src/services/*.ts`) with `invoke` from `@tauri-apps/api/core`.
+- Section 1 above pins v4 by commit reference. That contradicts the vendoring rule (real files in this tree, never a pointer) and is superseded by 7.2.
+
+### 7.2 Vendoring (INC-15: clone once, at home, lock, assimilate)
+
+| Path in this repository | Holds | Source |
+| --- | --- | --- |
+| `VENDORED/rebots-online/EnZIME-v4/` | The whole v4 tree as plain files: `apps/`, `crates/`, `VENDOR/` (tauri 2.11.1, wllama3, AnZIMmermanLib-src, knowledge-pysanky), `schemas/`, `scripts/`, `services/`, `signing/`, `tools/`, `DOCS/`, `LIBS/`, `LOGS/`, manifests and lock files. Untouched after the clone. | `https://github.com/rebots-online/EnZIME-v4` `master` |
+| `VENDORED/rebots-online/EnZIME-v4.UPSTREAM-VENDOR.lock` | Remote URL, branch, commit hash, commit date, vendor date, method, verification recipe. Written before the embedded `.git` is removed. | this repository |
+
+`dist/` of v4 (910 MB of built installers and one 103.7 MB source tarball) is not source and is not needed to build; GitHub refuses files over 100 MB. It is the one directory left out, and the lock file says so.
+
+### 7.3 End-state layout
+
+```text
+repo root
+├── src/                      interface (React 19, the redesigned screens)
+│   └── platform/
+│       ├── ports.ts          the 12 connections (exists; the contract)
+│       ├── index.ts          picks the adapter once at start: Tauri when
+│       │                     window.__TAURI_INTERNALS__ exists, else browser
+│       ├── tauri/            adapter 1: invoke() to the commands in 7.4
+│       └── browser/          adapter 2: today's IndexedDB and browser code,
+│                             moved here unchanged in behaviour
+├── src-tauri/                the shell that is built: starts as a copy of
+│                             VENDORED/.../apps/reader/src-tauri, then gains
+│                             the commands in 7.5; frontendDist = ../dist
+├── Cargo.toml                workspace: src-tauri + the crates, by path into
+│                             VENDORED/rebots-online/EnZIME-v4/
+├── build_all.sh              the only place a version is set
+└── VENDORED/                 7.2
+```
+
+Screens and `EnzimeContext.tsx` call `platform.<connection>.<operation>()` only. No screen calls `fetch('/api/…')`, `invoke`, IndexedDB or a browser storage API directly. Tauri 2 targets Android, Windows and Linux; the browser adapter is the Web target of the organizational default and needs no server to open and read a book. `server.ts` stays in the tree and is no longer something the app requires.
+
+### 7.4 Entity table — connections bound to commands that exist in v4
+
+Command names and argument names are the ones registered in v4 `lib.rs` and used by its services. Arguments are camelCase on the wire.
+
+| Connection (`ports.ts`) | Operation | Tauri command | Arguments | Returns |
+| --- | --- | --- | --- | --- |
+| S2 books | open a book | `reader_open` | `packId` | `OpenPackResponse { packId, title, mainPageKey }` |
+| S2 books | read an article | `reader_article` | `packId, articleKey` | `ArticleResponse { title, rawHtml, mimeType, internalLinks }` |
+| S2 books | search titles | `reader_search_titles` | `packId, query, offset?, limit?` | `ReaderTitleSearchPage` |
+| S2 books | list installed | `pack_list` | `offset?, limit?` | `PageResult<PackManifest>` |
+| S3 space | list places | `storage_roots_list` | none | `StorageDestination[]` |
+| S3 space | ask for access | `shared_storage_request_access` | none | nothing |
+| S4 catalog | search | `catalog_search` | `query, languageBcp47?, category?, offset?, limit?` | `CatalogPage` |
+| S4 catalog | plan / cut to size | `install_plan` | `catalogEntryId, destinationStorageRootId, budgetBytes?, cutStrategy?, preferredDomain?, selectionProfileId?` | `InstallPlan` |
+| S4 catalog | download | `install_start`, `install_cancel`, `job_list` | `installPlanId`; page | `DownloadJob`; `PageResult<DownloadJob>` |
+| S1 home | resume and readiness | `home_snapshot`, `readiness_get`, `app_bootstrap` | none | `HomeSnapshot`, `ReadinessReport` |
+| notes | list, create, change, remove, restore | `annotation_list`, `annotation_create`, `annotation_update`, `annotation_delete`, `annotation_restore` | as in v4 `annotationService.ts` | `AnnotationRecord` |
+| S9 capture | store a sketch, voice clip, photo | `annotation_asset_begin`, `annotation_asset_chunk`, `annotation_asset_commit`, `annotation_assets_list` | as in v4 | `AnnotationRecord` |
+| notes | notebooks and tags | `notebook_tree`, `notebook_create`, `notebook_update`, `tag_list`, `tag_create` | as in v4 | `NotebookNode`, `TagSummary` |
+| S5 import | bring in a notes layer | `sidecar_layers`, `sidecar_import_plan`, `sidecar_import_commit` | `bytesBase64`; plan id | `SidecarImportPlan`, `SidecarLayer` |
+| S7 billing | plan state | `billing_status`, `billing_plans`, `entitlement_decisions`, `entitlement_refresh`, `entitlement_restore` | `licenseId` for restore | `BillingStatus`, `Plan[]` |
+| S12 shell | open a link outside | `tauri-plugin-opener` | url | nothing |
+
+### 7.5 Entity table — operations the interface has and v4 has no command for
+
+These are added to `src-tauri/src/ipc/` in this repository (never by editing `VENDORED/`). Names are fixed here so the adapter and the Rust side are written to the same words.
+
+| Connection | Operation | Command to add | Arguments | Returns | Built on |
+| --- | --- | --- | --- | --- | --- |
+| S1 kv | read / write the workspace and preferences | `settings_get`, `settings_set` | `key`; `key, valueJson` | `string or null`; nothing | v4 `settings.rs` (`settings` table) |
+| S2 books | remove a book, keep its notes | `pack_remove` | `packId` | freed bytes | `zim-cluster-cache`, `storage-sqlite` |
+| S5 import | add a `.zim` already on the device | `pack_import_local` | `sourcePath, destinationStorageRootId` | `DownloadJob` | `transfer-file`, `install_start` path with `local_copy` |
+| S2 books | bookmarks and history | `bookmark_list`, `bookmark_set`, `history_list` | `packId?, articleKey, on` | rows | `storage-sqlite` |
+| S6 export | write notes out | `sidecar_export` | `layerId, destinationPath` | bytes written | `sidecar` crate |
+| S7 billing | buy through Google Play | `billing_purchase`, `billing_offerings` | `packageIdentifier` | `PurchaseOutcome`, `BillingPackage[]` | RevenueCat Android SDK in a Kotlin plugin beside `SharedStoragePlugin.kt` |
+| S8 speech | read aloud | none: WebView speech in both adapters | | | `kokoroClient.ts` as today |
+| S10 connectivity | signal state | none: WebView `navigator.onLine` | | | |
+| S11 synthesis | cited answers | none for v1.0: stays switched off (section 5.1) | | | |
+
+Themes, layout, navigation and every screen are interface-only and do not change.
+
+### 7.6 How the result is verified
+
+By running it, not by unit tests: `build_all.sh` produces the Linux build and the Android APK; on each, start in airplane mode, open a book, read an article, attach a note, close, reopen, return to the passage (section 5.3). Committed, built, installed and observed-working are reported as four separate states.
+
+### 7.7 Decisions this amendment asks the operator to confirm
+
+1. `VENDORED/rebots-online/EnZIME-v4/` as the vendored home, with v4 `dist/` left out.
+2. The shell that gets built lives at repo-root `src-tauri/`, and new commands are added there.
+3. The command names in 7.5.
+4. Billing on Android goes through RevenueCat (section 3) in place of v4's checkout and portal commands, which stay for desktop.
