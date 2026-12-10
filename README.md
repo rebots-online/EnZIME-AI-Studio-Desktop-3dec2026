@@ -8,6 +8,8 @@
 
 ---
 
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/rebots-online/enzime-ai-studio-desktop-3dec2026?utm_source=readme&utm_medium=badge)
+
 ## Overview
 
 **EnZIME** is an offline-first ZIM v6 knowledge workspace engineered for field reference, preparedness, travel, research, and low-connectivity environments. Standard offline archive tools force you to download a full 49–118 GiB Wikipedia archive before you can do anything with it. EnZIME solves this directly with **Pre-Download DynDon**, a live HTTP `Range` cluster-remapping engine that probes remote ZIM v6 archives, admits only the clusters that fit your chosen space budget, rewrites cluster pointers on the fly, and streams a valid, compact ZIM v6 book straight into your offline library.
