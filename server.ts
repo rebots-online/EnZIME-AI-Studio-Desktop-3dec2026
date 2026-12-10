@@ -1975,7 +1975,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(process.cwd(), 'dist');
+    const distPath = path.resolve(process.cwd(), 'dist-web');
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
       const indexHtml = path.join(distPath, 'index.html');

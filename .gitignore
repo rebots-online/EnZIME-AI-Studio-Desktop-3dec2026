@@ -1,6 +1,17 @@
 node_modules/
 build/
-dist/
+# Web build output (disposable); the shell bundles it from here.
+dist-web/
+
+# Release artifacts ARE tracked (CC12), as in EnZIME-v4.
+!/dist/
+# Outputs above GitHub's 100 MiB object limit stay on disk in dist/ and in the build
+# manifest (name, size, SHA-256) but are not committed; there is no LFS budget.
+/dist/*-android-universal-release-signed.aab
+/dist/*-android-native-debug-symbols.zip
+
+# Local build signing values stay on the build host, as in EnZIME-v4.
+/signing/build-credentials.json
 coverage/
 .DS_Store
 *.log

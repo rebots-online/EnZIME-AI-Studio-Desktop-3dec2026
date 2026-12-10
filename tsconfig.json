@@ -24,5 +24,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["dist", "VENDORED", "src-tauri", "target", "node_modules"]
+  "exclude": ["dist", "dist-web","VENDORED", "src-tauri", "target", "node_modules"]
 }

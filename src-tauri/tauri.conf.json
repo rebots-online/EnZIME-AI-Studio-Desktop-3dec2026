@@ -4,10 +4,10 @@
   "version": "1.28.8977",
   "identifier": "mba.robin.enzime",
   "build": {
-    "frontendDist": "../dist",
+    "frontendDist": "../dist-web",
     "devUrl": "http://localhost:41847",
-    "beforeDevCommand": "npx vite --port 41847 --strictPort",
-    "beforeBuildCommand": "npm run build"
+    "beforeDevCommand": "pnpm exec vite --port 41847 --strictPort",
+    "beforeBuildCommand": "pnpm build"
   },
   "app": {
     "windows": [
