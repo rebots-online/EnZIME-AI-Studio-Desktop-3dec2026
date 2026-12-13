@@ -168,6 +168,8 @@ Client persists updated `EntitlementState` + `offlineLease` to IndexedDB -> Pro 
 
 ## 3. Phased Product & Engineering Roadmap
 
+**First priority immediately after successful Lite beta upload · 2026-12-13** — Start hosted inference integration in the next development build (S11, CHK-08H), ahead of authoring, creator monetization and on-device inference. Keep the Lite beta disconnected with no chat or AI credit offers. The credit flows above describe the subsequent hosted work. Engineering starts while store review proceeds.
+
 ### Phase 0 — Rapid-Response v1.0 GA (Ship Immediately — Zero Subsidy, Zero Ad Burn)
 - [x] Offline-first ZIM v6 Reader (`AnZimmermanLib` parity), zero-copy multi-GB local `.zim` mounting, Kokoro-82M offline neural read-aloud
 - [x] Live Pre-Download DynDon on-the-fly HTTP 206 Range cluster remapping (`49 GiB Wikipedia -> 3.45 MiB valid ZIM` in seconds)

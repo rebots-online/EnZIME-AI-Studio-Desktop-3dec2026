@@ -6,6 +6,7 @@ Document:         CHECKLIST.md
 Version:          5.0.0-rc1
 Date:             2026-12-08
 Status:           Active Execution (Phase 0 Published)
+Priority update:  2026-12-13 · S11 · CHK-08H · owner: hosted integration engineer
 Source Revisions:
   - EnZIME v5 UI Repo (AI Studio):  branch `main` -> normalized to `origin/master`
   - EnZIME v4 Engine Repo:          https://github.com/rebots-online/EnZIME-v4
@@ -68,7 +69,14 @@ Assignment Rule:  Every item below is independently assignable and specifies wha
 
 ---
 
-## Milestone 2 — T+48h Working Hosted Inference
+## Milestone 2 — Hosted inference first after Lite beta upload
+
+- [ ] **CHK-08H · P0 · Connect hosted inference in the next development build** (architecture §4, S11). Start immediately on successful Lite beta upload. Record the uploaded build ID and source revision. The checked CHK-08 records the scaffold only.
+  - Reuse the existing retrieval, provider and citation code. Connect the Reader to the hosted service in the development build. Keep the uploaded Lite beta isolated.
+  - Ask one question requiring both a real archive passage and a saved note. Verify each citation opens its source. Disconnect the network and confirm local search remains available.
+  - Record the tested revision and result. Verify server-side credit reconciliation before paid use. On-device work follows the hosted proof.
+
+### Historical scaffold record · superseded by CHK-08H for timing and UI
 
 - [x] **CHK-08 · Hosted Gemini Synthesis Proxy (`POST /api/synthesis`), Cost-Plus Metering & Dual-Source Citations (Roughed In · Disconnected for v1.0 GA)** *(Milestone: 48h · Deps: CHK-03, CHK-07)*
   - **What the coder changes:** Keep Express `POST /api/synthesis` (`@google/genai`, `ENZIME_HOSTED_MODEL || 'gemini-4-hydrogen'`, full cost-plus `1.35×` token metering, HTTP 402 zero-subsidy guard) and the Reader/Research dual-source citation UI **roughed in and disconnected by default for v1.0 GA** (`ENZIME_ENABLE_HOSTED_SYNTHESIS=false`, `VITE_ENABLE_SYNTHESIS_CHATBOT=false`) so v1.0 ships with zero inference exposure.
@@ -87,6 +95,8 @@ Assignment Rule:  Every item below is independently assignable and specifies wha
 ---
 
 ## Store-Launch & GTM Track (Billing, PWA & Multi-Platform Releases)
+
+**Lite beta exception to CHK-10.** Test Lite subscription and restore only. Keep inference credit offers hidden. Hosted credit testing belongs to CHK-08H.
 
 - [x] **CHK-10 · RevenueCat Billing, Full Cost-Plus AI Credits, 5-Note Taste-Test & Day-31 Grace** *(Milestone: GTM · Deps: CHK-03, CHK-05, CHK-08 · Web/PWA gating, prepaid credits, Upgrade sheet & Day-31 QA complete; native Play Kotlin SDK pending Android build)*
   - **What the coder changes:** Implement unified `EntitlementStore` (`free` | `pro_lite` | `pro_plus_local_ai`) + separate prepaid consumable `hostedAiCreditsCents` (zero subsidy on Free or Pro Lite); implement 5-note Free Rich Annotation Taste-Test (starter ZIM unlimited); implement Upgrade Sheet with RevenueCat Play/Web Pro Lite subscription AND `$5`/`$20` consumable full cost-plus AI credit top-ups + Restore Purchases; enforce **Day-31 Offline Grace** (Read/Edit/Basic-Note/Export always allowed, new Pro actions paused with clear banner) plus a Preferences QA toggle to verify Day-31 field behavior.

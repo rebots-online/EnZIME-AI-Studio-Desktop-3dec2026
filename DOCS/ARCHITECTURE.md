@@ -6,6 +6,7 @@ Document:         DOCS/ARCHITECTURE.md
 Version:          5.0.0-rc1
 Date:             2026-12-08
 Status:           Approved Baseline (Phase 0 Published)
+Priority update:  2026-12-13 · S11 · first engineering priority immediately after Lite beta upload
 Source Revisions:
   - EnZIME v5 UI Repo (AI Studio):  branch `main` (working tree synced to `origin/master`)
   - EnZIME v4 Engine Repo:          https://github.com/rebots-online/EnZIME-v4
@@ -104,10 +105,12 @@ Audited against `rebots-online/EnZIME-v4` `master@25764bae0a9d52d53dd94c9681bdc4
 
 ## 4. Engineering Milestones & Store-Launch Schedule
 
+**S11 sequencing decision · 2026-12-13.** Preserve the hosted inference scaffolding. Keep it disconnected and invisible in the Lite beta, including chat controls and AI credit offers. As soon as the beta upload succeeds, hosted inference becomes the first engineering priority. Start integration in the next development build while beta review proceeds. Store approval, public release and on-device inference are independent of this trigger. The upload itself does not switch on any service for beta users. This decision supersedes the earlier timing and UI instructions for S11.
+
 | Track | Target | Milestone | Acceptance Gate |
 | --- | --- | --- | --- |
 | **Engineering** | **T+36h** | **Pro-Prepper Lite Core** (Reader + Dual Browse Library + DynDon + Annotations) | Real `.zim` via `AnZimmermanLib` -> passage note saved -> close & reopen in airplane mode -> click note returns to passage. Separate step verifies anchor survival (or honest excluded-passage fallback) after DynDon resize. Dual Browse Library downloads, verifies, and opens offline from both Kiwix and EnZIME. DynDon global/domain/topic prune recovers measurable disk bytes. |
-| **Engineering** | **T+48h** | **Working Hosted Inference (Roughed In; Disconnected for v1.0 GA)** | `POST /api/synthesis` defaults to disconnected (`HTTP 503`, `ENZIME_ENABLE_HOSTED_SYNTHESIS=false`, `VITE_ENABLE_SYNTHESIS_CHATBOT=false`) for v1.0 GA. When enabled in QA/post-v1.0, rejects uncredited calls (`HTTP 402`), answers one real question using **both a real ZIM passage and a personal note**, returns clickable citations reopening each source, verifies `ENZIME_HOSTED_MODEL`, and deducts full cost-plus (`1.35×`). |
+| **Engineering** | **Immediately after Lite beta upload** | **Working Hosted Inference (Roughed In; Disconnected for v1.0 GA)** | `POST /api/synthesis` defaults to disconnected (`HTTP 503`, `ENZIME_ENABLE_HOSTED_SYNTHESIS=false`, `VITE_ENABLE_SYNTHESIS_CHATBOT=false`) for v1.0 GA. When enabled in QA/post-v1.0, rejects uncredited calls (`HTTP 402`), answers one real question using **both a real ZIM passage and a personal note**, returns clickable citations reopening each source, verifies `ENZIME_HOSTED_MODEL`, and deducts full cost-plus (`1.35×`). |
 | **Engineering** | **T+72h** | **Working On-Device Inference Proof (Post-v1.0 Add-On)** | `VENDOR/wllama3` (`3.5.1`) + `crates/inference-wllama` + `crates/retrieval` execute the same dual-source (ZIM passage + personal note) cited question air-gapped. Commercial release date for On-Device AI Add-On decided independently. |
 | **Store-Launch / GTM** | **Days 4–7** | **RevenueCat Enforcement & Multi-Platform Builds** | RevenueCat Play Billing (Android Kotlin plugin) + Web Billing (Desktop/PWA) issuing signed `enzime.entitlement.cbor.v1`; chatbot remains disconnected for v1.0 GA (zero inference exposure); Day-31 grace enforced; signed CI lanes from `origin/master` (Android AAB/APK, Linux cross-compiled Windows EXE+NSIS, Windows native MSI/MSIX for MS Store, Linux AppImage/deb/rpm, PWA Lighthouse pass). |
 | **Store-Launch / GTM** | **Week 2–3** | **Compliance, Closed Beta & v1.0 GA** | Content attributions (Wikipedia CC BY-SA, FAA, iFixit, Appropedia), medical/aviation disclaimers, offline-first privacy policy, closed beta track, public launch. |
@@ -225,7 +228,7 @@ These are added to `src-tauri/src/ipc/` in this repository (never by editing `VE
 | S7 billing | buy through Google Play | `billing_purchase`, `billing_offerings` | `packageIdentifier` | `PurchaseOutcome`, `BillingPackage[]` | RevenueCat Android SDK in a Kotlin plugin beside `SharedStoragePlugin.kt` |
 | S8 speech | read aloud | none: WebView speech in both adapters | | | `kokoroClient.ts` as today |
 | S10 connectivity | signal state | none: WebView `navigator.onLine` | | | |
-| S11 synthesis | cited answers | none for v1.0: stays switched off (section 5.1) | | | |
+| S11 synthesis | cited answers | Lite beta disconnected. Hosted integration first after upload (§4, CHK-08H) | | | |
 
 Themes, layout, navigation and every screen are interface-only and do not change.
 
