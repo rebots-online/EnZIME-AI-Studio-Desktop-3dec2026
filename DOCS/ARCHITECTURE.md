@@ -105,26 +105,26 @@ Audited against `rebots-online/EnZIME-v4` `master@25764bae0a9d52d53dd94c9681bdc4
 
 ## 4. Engineering Milestones & Store-Launch Schedule
 
-**S11 sequencing decision · 2026-12-13.** Preserve the hosted inference scaffolding. Keep it disconnected and invisible in the Lite beta, including chat controls and AI credit offers. As soon as the beta upload succeeds, hosted inference becomes the first engineering priority. Start integration in the next development build while beta review proceeds. Store approval, public release and on-device inference are independent of this trigger. The upload itself does not switch on any service for beta users. This decision supersedes the earlier timing and UI instructions for S11.
+**S11 sequencing decision · 2026-12-13.** **Lite includes hosted inference after beta. Local LLM inference is permanently excluded from Lite**, including model downloads, local provider selection and local generation. Offline search and Reader read-aloud are independent. Preserve the hosted inference scaffolding. Keep it disconnected and invisible in the Lite beta, including chat controls and AI credit offers. As soon as the beta upload succeeds, hosted inference becomes the first engineering priority. Start integration in the next Lite development build while beta review proceeds. Store approval, public release and on-device inference are independent of this trigger. The upload itself does not switch on any service for beta users. This decision supersedes the earlier timing and UI instructions for S11.
 
 | Track | Target | Milestone | Acceptance Gate |
 | --- | --- | --- | --- |
 | **Engineering** | **T+36h** | **Pro-Prepper Lite Core** (Reader + Dual Browse Library + DynDon + Annotations) | Real `.zim` via `AnZimmermanLib` -> passage note saved -> close & reopen in airplane mode -> click note returns to passage. Separate step verifies anchor survival (or honest excluded-passage fallback) after DynDon resize. Dual Browse Library downloads, verifies, and opens offline from both Kiwix and EnZIME. DynDon global/domain/topic prune recovers measurable disk bytes. |
-| **Engineering** | **Immediately after Lite beta upload** | **Working Hosted Inference (Roughed In; Disconnected for v1.0 GA)** | `POST /api/synthesis` defaults to disconnected (`HTTP 503`, `ENZIME_ENABLE_HOSTED_SYNTHESIS=false`, `VITE_ENABLE_SYNTHESIS_CHATBOT=false`) for v1.0 GA. When enabled in QA/post-v1.0, rejects uncredited calls (`HTTP 402`), answers one real question using **both a real ZIM passage and a personal note**, returns clickable citations reopening each source, verifies `ENZIME_HOSTED_MODEL`, and deducts full cost-plus (`1.35×`). |
-| **Engineering** | **T+72h** | **Working On-Device Inference Proof (Post-v1.0 Add-On)** | `VENDOR/wllama3` (`3.5.1`) + `crates/inference-wllama` + `crates/retrieval` execute the same dual-source (ZIM passage + personal note) cited question air-gapped. Commercial release date for On-Device AI Add-On decided independently. |
-| **Store-Launch / GTM** | **Days 4–7** | **RevenueCat Enforcement & Multi-Platform Builds** | RevenueCat Play Billing (Android Kotlin plugin) + Web Billing (Desktop/PWA) issuing signed `enzime.entitlement.cbor.v1`; chatbot remains disconnected for v1.0 GA (zero inference exposure); Day-31 grace enforced; signed CI lanes from `origin/master` (Android AAB/APK, Linux cross-compiled Windows EXE+NSIS, Windows native MSI/MSIX for MS Store, Linux AppImage/deb/rpm, PWA Lighthouse pass). |
+| **Engineering** | **Immediately after Lite beta upload** | **Hosted inference in Lite** | Connect the hosted provider in the next Lite build. Verify answers citing both a ZIM passage and a personal note, navigation to each source, cost-plus accounting and offline search fallback. |
+| **Engineering** | **T+72h** | **On-device inference proof (higher edition only, permanently outside Lite)** | `VENDOR/wllama3` (`3.5.1`) + `crates/inference-wllama` + `crates/retrieval` execute the same dual-source (ZIM passage + personal note) cited question air-gapped. Commercial release date for On-Device AI Add-On decided independently. |
+| **Store-Launch / GTM** | **Days 4–7** | **RevenueCat Enforcement & Multi-Platform Builds** | RevenueCat Play Billing (Android Kotlin plugin) + Web Billing (Desktop/PWA) issuing signed `enzime.entitlement.cbor.v1`; chatbot disconnected in the initial Lite beta; Day-31 grace enforced; signed CI lanes from `origin/master` (Android AAB/APK, Linux cross-compiled Windows EXE+NSIS, Windows native MSI/MSIX for MS Store, Linux AppImage/deb/rpm, PWA Lighthouse pass). |
 | **Store-Launch / GTM** | **Week 2–3** | **Compliance, Closed Beta & v1.0 GA** | Content attributions (Wikipedia CC BY-SA, FAA, iFixit, Appropedia), medical/aviation disclaimers, offline-first privacy policy, closed beta track, public launch. |
 
 ---
 
 ## 5. Entitlement Matrix, Day-31 Grace Policy & Offline Acceptance Criteria
 
-### 5.1 Entitlement Matrix (v1.0 GA — Chatbot Disconnected & Roughed In; Zero-Subsidy Policy)
+### 5.1 Entitlement Matrix (Lite beta and subsequent hosted Lite releases)
 
 - **Free (v1.0 GA)**: Full offline ZIM Reader (`AnZimmermanLib` clean-room engine — zero upstream `libzim`), local `.zim` import & SHA-256 verify, title search, bookmarks, Kiwix & EnZIME public catalog downloads, unlimited plain-text notes, JSON backup export, and **Rich Annotation Taste-Test** (unlimited on bundled starter `.zim` + up to **5 rich multimedia annotations** across user `.zim` files).
 - **Pro-Prepper Pro Lite (v1.0 GA · RevenueCat Subscription)**: Unlimited rich annotations (sketch, voice, photo, video), Sidecar `.cbor` export/import, DynDon global/per-domain/per-topic resizing, excerpting & stitching, and curated Pro-Prepper packs. **Includes zero subsidized hosted LLM tokens.**
-- **Hosted Inference — Full Cost-Plus Prepaid Credits (Roughed In · Disconnected for v1.0 GA)**: Kept roughed in behind `ENZIME_ENABLE_HOSTED_SYNTHESIS=false` and `VITE_ENABLE_SYNTHESIS_CHATBOT=false` for v1.0 GA. Post-v1.0 production provider must be **OpenRouter** or **Venice.ai** using server-side admin-key provisioning so each user's app receives a short-TTL scoped user API key whose hard spend limit is set at **40% off their prepaid amount** (60% provider spend cap, 40% covering store fees, payment processing, and margin — zero subsidy risk).
-- **On-Device AI Add-On (Roughed In · Post-v1.0 Commercial Release)**: Air-gapped local LLM synthesis via `VENDOR/wllama3` (`crates/inference-wllama`), proved at T+72h and released on a separate commercial schedule (zero marginal server inference cost).
+- **Lite hosted inference — full cost-plus prepaid credits**: Start integration immediately after the initial beta upload. The production provider must be **OpenRouter** or **Venice.ai** using server-side admin-key provisioning so each user's app receives a short-TTL scoped user API key whose hard spend limit is set at **40% off their prepaid amount** (60% provider spend cap, 40% covering store fees, payment processing, and margin — zero subsidy risk).
+- **On-Device AI Add-On (higher edition only, never Lite)**: Air-gapped local LLM synthesis via `VENDOR/wllama3` (`crates/inference-wllama`), proved at T+72h and released on a separate commercial schedule (zero marginal server inference cost).
 
 ### 5.2 Day-31 Offline Grace Policy (After 30-Day Offline Lease Expires)
 
@@ -228,7 +228,7 @@ These are added to `src-tauri/src/ipc/` in this repository (never by editing `VE
 | S7 billing | buy through Google Play | `billing_purchase`, `billing_offerings` | `packageIdentifier` | `PurchaseOutcome`, `BillingPackage[]` | RevenueCat Android SDK in a Kotlin plugin beside `SharedStoragePlugin.kt` |
 | S8 speech | read aloud | none: WebView speech in both adapters | | | `kokoroClient.ts` as today |
 | S10 connectivity | signal state | none: WebView `navigator.onLine` | | | |
-| S11 synthesis | cited answers | Lite beta disconnected. Hosted integration first after upload (§4, CHK-08H) | | | |
+| S11 synthesis | cited answers | Lite beta disconnected. Hosted Lite integration first after upload (§4, CHK-08H) | | | |
 
 Themes, layout, navigation and every screen are interface-only and do not change.
 

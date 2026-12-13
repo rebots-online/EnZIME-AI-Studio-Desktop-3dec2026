@@ -71,10 +71,10 @@ Assignment Rule:  Every item below is independently assignable and specifies wha
 
 ## Milestone 2 — Hosted inference first after Lite beta upload
 
-- [ ] **CHK-08H · P0 · Connect hosted inference in the next development build** (architecture §4, S11). Start immediately on successful Lite beta upload. Record the uploaded build ID and source revision. The checked CHK-08 records the scaffold only.
-  - Reuse the existing retrieval, provider and citation code. Connect the Reader to the hosted service in the development build. Keep the uploaded Lite beta isolated.
+- [ ] **CHK-08H · P0 · Connect hosted inference in the next Lite build** (architecture §4, S11). Start immediately on successful Lite beta upload. Record the uploaded build ID and source revision. The checked CHK-08 records the scaffold only.
+  - Reuse the existing retrieval, provider and citation code. Connect the Reader to the hosted service in the Lite development build. Keep the uploaded Lite beta isolated.
   - Ask one question requiring both a real archive passage and a saved note. Verify each citation opens its source. Disconnect the network and confirm local search remains available.
-  - Record the tested revision and result. Verify server-side credit reconciliation before paid use. On-device work follows the hosted proof.
+  - Record the tested revision and result. Verify server-side credit reconciliation before paid use. Verify Lite exposes no local LLM provider, model download or local generation path, even with a higher-tier account.
 
 ### Historical scaffold record · superseded by CHK-08H for timing and UI
 
@@ -85,7 +85,7 @@ Assignment Rule:  Every item below is independently assignable and specifies wha
 
 ---
 
-## Milestone 3 — T+72h Working On-Device Inference Proof
+## Milestone 3 — T+72h Working On-Device Inference Proof (higher edition only, permanently excluded from Lite)
 
 - [ ] **CHK-09 · On-Device Inference Provider Slot (`VENDOR/wllama3` / `crates/inference-wllama`)** *(Milestone: 72h · Deps: CHK-08 · Web provider slot complete; native Rust/wllama3 GGUF wiring pending Tauri build)*
   - **What the coder changes:** Abstract synthesis behind `SynthesisProvider` (`hosted_gemini` | `offline_extractive` | `on_device_wllama`); add Preferences (`S01`) provider & GGUF model status panel and Tauri command bindings for `crates/inference-wllama` so the 72h native build runs the identical dual-source cited query air-gapped.

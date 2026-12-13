@@ -155,7 +155,7 @@ Client persists updated `EntitlementState` + `offlineLease` to IndexedDB -> Pro 
   - `pro_catalog` (curated `pro_lite` packs in EnZIME Library)
   - `pro_author` *(Phase 2)* (WYSIWYG ZIM Editor + Web/PDF-to-ZIM Ingestion Studio)
 - **Zero-Subsidy Prepaid Capabilities:**
-  - `hosted_synthesis` (disconnected by default for v1.0 GA via `VITE_ENABLE_SYNTHESIS_CHATBOT="false"`; when enabled, requires positive `hostedAiCreditsCents`, bills `1.35×` upstream cost, returns HTTP 402 at `$0`).
+  - `hosted_synthesis` (disconnected in the initial Lite beta via `VITE_ENABLE_SYNTHESIS_CHATBOT="false"`; when enabled, requires positive `hostedAiCreditsCents`, bills `1.35×` upstream cost, returns HTTP 402 at `$0`).
 
 #### Flow F: Android Native (Tauri v2 + Google Play Billing) Parity Checklist for Assisting Agents
 1. In the Tauri Android Kotlin plugin (`mba.robin.enzime`), initialize the RevenueCat Android SDK with the **exact same `appUserId`** stored in EnZIME's local workspace (allowing users who linked an email/Account ID on Web to restore immediately on Android, and vice versa).
@@ -168,7 +168,7 @@ Client persists updated `EntitlementState` + `offlineLease` to IndexedDB -> Pro 
 
 ## 3. Phased Product & Engineering Roadmap
 
-**First priority immediately after successful Lite beta upload · 2026-12-13** — Start hosted inference integration in the next development build (S11, CHK-08H), ahead of authoring, creator monetization and on-device inference. Keep the Lite beta disconnected with no chat or AI credit offers. The credit flows above describe the subsequent hosted work. Engineering starts while store review proceeds.
+**First priority immediately after successful Lite beta upload · 2026-12-13** — Start hosted inference integration in the next **Lite** build (S11, CHK-08H), ahead of authoring, creator monetization and on-device inference. Keep the Lite beta disconnected with no chat or AI credit offers. The credit flows above describe the subsequent hosted work. Engineering starts while store review proceeds. Hosted inference is part of Lite. Local LLM inference is permanently reserved for higher editions.
 
 ### Phase 0 — Rapid-Response v1.0 GA (Ship Immediately — Zero Subsidy, Zero Ad Burn)
 - [x] Offline-first ZIM v6 Reader (`AnZimmermanLib` parity), zero-copy multi-GB local `.zim` mounting, Kokoro-82M offline neural read-aloud
@@ -189,7 +189,7 @@ Client persists updated `EntitlementState` + `offlineLease` to IndexedDB -> Pro 
 - [ ] Launch **Integrated EnZIME Creator Distribution** directly inside the **EnZIME Library** tab (`creator_packs` offering + Stripe Connect Express 75/25 revenue share + automated license & SHA-256 preflight validator) per `§6`
 - [ ] Persist server `webhookLedger` in durable DB (SQLite/PostgreSQL) for multi-instance Cloud Run high availability
 
-### Phase 2 — Community Launch, Off-Grid Mesh & On-Device AI Add-On (v1.2)
+### Phase 2 — Community Launch, Off-Grid Mesh & On-Device AI Add-On (v1.2, higher edition only)
 - [ ] Launch self-hosted User/Prepper Community Portal and flip `VITE_ENABLE_COMMUNITY_PORTAL="true"`
 - [ ] Implement **LoRa Mesh Support** (`VITE_ENABLE_LORA_MESH`): Web Bluetooth / Web Serial + Android BLE/USB bridge to Meshtastic / MeshCore radios for off-grid messenger/SMS routing and micro-ZIM emergency chunk transfer
 - [ ] Implement **Helium IoT LoRaWAN Relay** (`VITE_ENABLE_HELIUM_RELAY`): encrypted emergency check-in / SOS-to-SMS gateway over surviving Helium hotspots
