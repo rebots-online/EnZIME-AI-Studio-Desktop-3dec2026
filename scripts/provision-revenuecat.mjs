@@ -15,7 +15,10 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 
+import { hydrateSecretsFromPointers } from '../src/server/secretPointers.ts';
+
 dotenv.config();
+hydrateSecretsFromPointers();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BLUEPRINT_PATH = path.resolve(__dirname, '..', 'revenuecat-blueprint.json');
@@ -26,7 +29,7 @@ const projectId = (process.env.REVENUECAT_PROJECT_ID || '').trim();
 
 if (!v2Key || !projectId) {
   console.error(
-    'Missing required environment variables: REVENUECAT_V2_SECRET_KEY and REVENUECAT_PROJECT_ID.'
+    'Missing required configuration: REVENUECAT_V2_SECRET_KEY_FILE (pointer into Admin-Manual) and REVENUECAT_PROJECT_ID.'
   );
   console.error(
     'Create a RevenueCat project in https://app.revenuecat.com, generate an API v2 secret key with project_configuration write scopes, and set both env vars before running npm run revenuecat:provision.'
