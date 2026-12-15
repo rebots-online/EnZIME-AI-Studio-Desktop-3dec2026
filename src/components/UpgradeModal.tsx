@@ -545,12 +545,14 @@ export const UpgradeModal: React.FC = () => {
                       {formatShortDate(entitlement.graceExpiresAtIso)}
                     </span>
                   </div>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-outline text-[11px]">Search credits</span>
-                    <span className="text-on-surface">
-                      ${(entitlement.hostedAiCreditsCents / 100).toFixed(2)}
-                    </span>
-                  </div>
+                  {SYNTHESIS_CHATBOT_ENABLED && (
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-outline text-[11px]">Search credits</span>
+                      <span className="text-on-surface">
+                        ${(entitlement.hostedAiCreditsCents / 100).toFixed(2)}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-gutter-sm pt-1">

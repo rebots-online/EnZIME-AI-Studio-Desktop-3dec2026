@@ -26,7 +26,7 @@ import {
 } from './views/WorkspaceViews';
 
 const ActiveRouteView: React.FC = () => {
-  const { route, hydrated } = useEnzime();
+  const { route, hydrated, chatbotEnabled } = useEnzime();
 
   if (!hydrated) {
     return (
@@ -61,7 +61,8 @@ const ActiveRouteView: React.FC = () => {
     case 'R04':
       return <SearchView />;
     case 'O01':
-      return <ResearchView />;
+      // The assistant is hidden in this release; its screen is not reachable by any route.
+      return chatbotEnabled ? <ResearchView /> : <HomeView />;
     case 'T01':
       return <ThemeStudioView />;
     case 'R03':
