@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist-web server.js",
     "lint": "tsc --noEmit",
-    "revenuecat:provision": "node scripts/provision-revenuecat.mjs"
+    "revenuecat:provision": "node scripts/provision-revenuecat.mjs",
+    "test": "node --test tests/*.test.ts"
   },
   "dependencies": {
     "@fontsource/bricolage-grotesque": "^5.3.1",
