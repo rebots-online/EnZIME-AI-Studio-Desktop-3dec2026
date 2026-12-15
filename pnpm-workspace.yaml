@@ -1,0 +1,8 @@
+# pnpm 12 stops the install when a dependency's build script has no decision recorded.
+# esbuild's script places its platform binary (Vite needs it). The other three belong to
+# kokoro-js's Node path, which the browser bundle does not use.
+allowBuilds:
+  esbuild: true
+  onnxruntime-node: false
+  protobufjs: false
+  sharp: false
