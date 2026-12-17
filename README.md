@@ -1,6 +1,6 @@
 # EnZIME — Offline-First ZIM Knowledge Workspace & DynDon Engine
 
-> **Read, annotate, and tailor multi-gigabyte offline encyclopedias and field manuals to the exact storage you have—before downloading a single unneeded cluster.**
+> **Build a field guide that learns from your experience. Keep what you discover and choose how much detail to carry.**
 
 [![License: Proprietary](https://img.shields.io/badge/License-Proprietary%20(All%20Rights%20Reserved)-8b2635.svg)](./LICENSE)
 [![Runtime: React 19 + Express](https://img.shields.io/badge/Stack-React%2019%20%7C%20TypeScript%20%7C%20Express%20%7C%20Vite-2d6a4f.svg)](#tech-stack)
@@ -12,7 +12,13 @@
 
 ## Overview
 
-**EnZIME** is an offline-first ZIM v6 knowledge workspace engineered for field reference, preparedness, travel, research, and low-connectivity environments. Standard offline archive tools force you to download a full 49–118 GiB Wikipedia archive before you can do anything with it. EnZIME solves this directly with **Pre-Download DynDon**, a live HTTP `Range` cluster-remapping engine that probes remote ZIM v6 archives, admits only the clusters that fit your chosen space budget, rewrites cluster pointers on the fly, and streams a valid, compact ZIM v6 book straight into your offline library.
+A pump manual tells you which parts fit. Your note records which spare you actually brought. **EnZIME’s goal is to bring those two sources together offline**, so you can check the evidence, correct the answer and save a guide that fits your situation.
+
+In the planned full edition and appliance, a local language model synthesizes your annotations and reference books. You decide what becomes part of your guide. When storage gets tight, DynDon lets you choose which details to let atrophy. The design preserves your own work and identifies any evidence you would need to restore from the original archive.
+
+**Lite** focuses on reading, annotation and DynDon. Hosted inference is the first development priority after beta upload. Local LLM inference belongs to full EnZIME and the appliance.
+
+[Follow the offline demonstration and acceptance checks](./CHECKLIST.md#flagship-acceptance--adapt-a-field-guide-offline)
 
 ---
 

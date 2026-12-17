@@ -7,6 +7,7 @@ Version:          5.0.0-rc1
 Date:             2026-12-08
 Status:           Approved Baseline (Phase 0 Published)
 Priority update:  2026-12-13 · S11 · first engineering priority immediately after Lite beta upload
+Product decision: 2026-12-17 · K01–K04 · full EnZIME and appliance · target design
 Source Revisions:
   - EnZIME v5 UI Repo (AI Studio):  branch `main` (working tree synced to `origin/master`)
   - EnZIME v4 Engine Repo:          https://github.com/rebots-online/EnZIME-v4
@@ -23,6 +24,18 @@ Dependencies:
 ```
 
 ---
+
+## Primary product requirement — personal knowledge that evolves offline
+
+**EnZIME’s #1 differentiator is the ability to annotate, synthesize and adapt knowledge locally, then deliberately let selected detail atrophy.** The local LLM enables this workflow in full EnZIME and on the appliance. The reader decides which conclusions to adopt and how much source detail to carry. This section defines the intended behavior. K01–K04 in CHECKLIST.md track implementation and proof.
+
+1. **Annotate.** Keep the personal observation, attachments, source edition, passage address, quoted text and surrounding context together. A later edit creates a new revision. Preserve the original source separately.
+2. **Synthesize locally.** Retrieve relevant passages and annotations from the selected collection. Generate an editable draft entirely on the device or designated offline appliance. Identify the source of each claim, flag disagreement, and let the reader correct or reject the draft. Save accepted revisions explicitly with their evidence links.
+3. **Adapt.** A saved synthesis can become a field note or checklist for a particular situation. Track the inputs used. A revised observation marks dependent conclusions for review and preserves the previously accepted wording until the reader approves a revision.
+4. **Allow deliberate atrophy.** DynDon previews the effect of reducing global, domain or topic depth. Distinguish retained evidence, omitted detail, preserved personal work, recoverable bytes and the source required to restore depth. Keep accepted work and its provenance independently of the source archive. Mark omitted evidence unavailable and preserve the identifying reference. Never present a generated summary as the original passage.
+5. **Verify before reclaiming space.** Stage the derived edition, reopen it offline, verify retained material and personal work, then commit the replacement with rollback on failure. Report actual space reclaimed separately from the size difference. Restore omitted detail only from an available matching source. Resolve ambiguous matches with the reader.
+
+**Edition boundary.** Lite shares the Reader, annotation and DynDon foundations. Hosted inference is its first development priority after the beta upload. Only Lite permanently excludes local LLM inference. The flagship offline workflow must work without cloud access, including after a cold restart.
 
 ## 1. Branch & Repository Normalization Rule (`main` vs. `master`)
 
@@ -124,7 +137,7 @@ Audited against `rebots-online/EnZIME-v4` `master@25764bae0a9d52d53dd94c9681bdc4
 - **Free (v1.0 GA)**: Full offline ZIM Reader (`AnZimmermanLib` clean-room engine — zero upstream `libzim`), local `.zim` import & SHA-256 verify, title search, bookmarks, Kiwix & EnZIME public catalog downloads, unlimited plain-text notes, JSON backup export, and **Rich Annotation Taste-Test** (unlimited on bundled starter `.zim` + up to **5 rich multimedia annotations** across user `.zim` files).
 - **Pro-Prepper Pro Lite (v1.0 GA · RevenueCat Subscription)**: Unlimited rich annotations (sketch, voice, photo, video), Sidecar `.cbor` export/import, DynDon global/per-domain/per-topic resizing, excerpting & stitching, and curated Pro-Prepper packs. **Includes zero subsidized hosted LLM tokens.**
 - **Lite hosted inference — full cost-plus prepaid credits**: Start integration immediately after the initial beta upload. The production provider must be **OpenRouter** or **Venice.ai** using server-side admin-key provisioning so each user's app receives a short-TTL scoped user API key whose hard spend limit is set at **40% off their prepaid amount** (60% provider spend cap, 40% covering store fees, payment processing, and margin — zero subsidy risk).
-- **On-Device AI Add-On (higher edition only, never Lite)**: Air-gapped local LLM synthesis via `VENDOR/wllama3` (`crates/inference-wllama`), proved at T+72h and released on a separate commercial schedule (zero marginal server inference cost).
+- **On-Device AI Add-On (higher edition only, never Lite)**: Air-gapped local LLM synthesis via `VENDOR/wllama3` (`crates/inference-wllama`), targeted for the CHK-09 proof and released on a separate commercial schedule (zero marginal server inference cost).
 
 ### 5.2 Day-31 Offline Grace Policy (After 30-Day Offline Lease Expires)
 

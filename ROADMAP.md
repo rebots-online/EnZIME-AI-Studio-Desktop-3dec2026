@@ -6,6 +6,14 @@
 
 ---
 
+## EnZIME’s #1 selling point — personal knowledge that evolves offline
+
+Full EnZIME and the appliance are designed to turn reference material and personal observations into a working guide that reflects the reader’s circumstances. Local LLM inference brings the evidence together. The reader can correct the synthesis, keep the result and let less useful detail atrophy through DynDon.
+
+The flagship demonstration is the offline pump-repair exercise in [K01–K04](./CHECKLIST.md#flagship-acceptance--adapt-a-field-guide-offline). Show what happens when a premise changes and when the original catalogue is no longer on the device. Claim the complete workflow once those checks pass on the advertised target.
+
+Lite alone excludes local LLM inference. Its hosted integration starts immediately after beta upload.
+
 ## 1. Documentation & Architecture Map
 
 | Document | Scope |

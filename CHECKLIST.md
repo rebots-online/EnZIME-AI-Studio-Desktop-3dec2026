@@ -7,6 +7,8 @@ Version:          5.0.0-rc1
 Date:             2026-12-08
 Status:           Active Execution (Phase 0 Published)
 Priority update:  2026-12-13 · S11 · CHK-08H · owner: hosted integration engineer
+Product decision: 2026-12-17 · K01–K04 · target acceptance · full EnZIME and appliance
+Architecture:     DOCS/ARCHITECTURE.md · Primary product requirement
 Source Revisions:
   - EnZIME v5 UI Repo (AI Studio):  branch `main` -> normalized to `origin/master`
   - EnZIME v4 Engine Repo:          https://github.com/rebots-online/EnZIME-v4
@@ -20,6 +22,15 @@ Assignment Rule:  Every item below is independently assignable and specifies wha
 ```
 
 ---
+
+## Flagship acceptance — adapt a field guide offline
+
+Use a pump manual, a parts catalogue and a passage note recording which spare is actually on hand. Begin with the archives and model installed. Disconnect the internet. Record the build, device, source editions and observed result for each card. These cards track the full product and appliance independently of Lite beta acceptance.
+
+- [ ] **K01 · Annotation storage · CHK-03.** Save the spare-part observation with a photo. Restart offline. Reopen the exact passage from the note and confirm both the quotation and photo survive.
+- [ ] **K02 · Local inference · K01 and CHK-09.** Ask which listed spare fits. Require a local draft citing the manual, catalogue and observation. Open each citation. Change the note to contradict the catalogue and verify the conflict is visible. Verify zero outbound provider requests.
+- [ ] **K03 · Reader and notes · K02.** Correct and accept the draft as a personalized checklist. Revise the observation. Confirm the checklist flags the changed premise, preserves the accepted version and saves a replacement only on approval. Reject another draft and confirm it never replaces personal work.
+- [ ] **K04 · DynDon and recovery · K03, CHK-05 and CHK-06.** Keep the relevant manual section and omit the catalogue detail. Preview the impact, interrupt one resize and verify the original still opens. Complete a second resize, restart offline and reopen the accepted checklist, photo and retained passage. Confirm the omitted citation names its source and shows its unavailable state. Measure actual bytes freed. Test restoration with the source absent, then reconnect the matching local archive and reopen the citation.
 
 ## Phase 0 — Repository Normalization & Baseline Publication
 
