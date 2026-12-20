@@ -193,3 +193,11 @@ Owner: release engineering | Toronto 2026-12-20 | master | Source: Admin-Manual 
 - [x] RA1. Implement pre-build stamping, scoped push, credential resolution, release outputs, links, and evidence checks.
 - [x] RA2. Wire the local entry and manual workflows, remove automatic unsigned paths and preserve product-specific requirements.
 - [x] RA3. Exercise the actual release controller, inspect workflow contracts and record outstanding live evidence. Commit and push each completed step.
+
+
+## RA-20261220B · Four-platform hosted release
+
+Owner: release engineering | Date: 2026-12-20 Toronto | Branch: master | Architecture: RA-20261220B | KStore: enzime/release/20261220B | Sequence: architecture → checklist → code → build → evidence | Dependencies: existing controller, locked toolchains, authorized local signer
+
+- [ ] RA-B1. Align scripts/release.py, .github/workflows/hosted-native.yml and DOCS/RELEASE-OPERATIONS.md to exactly four platforms. Windows produces standalone EXE and NSIS setup only; web includes enabled PWA resources in the ZIP; Linux produces three packages; Android produces release APK/AAB plus native symbols ZIP. Preserve historic macOS/MSI outputs. Hosted Android builds unsigned intermediates; local trusted signer verifies/signs; never export the shared key. Acceptance inventory expects web 1, linux 3, windows 2, android 3. Keep the single reservation job, no automatic deployments. Verify syntax and matrix before committing.
+- [ ] RA-B2. Dispatch the hosted matrix from master with one new stamp, verify run URL, revision and per-platform outcomes. Preserve failure evidence. Use the central key only on trusted host to sign Android intermediates; record artifacts separately from feature acceptance. No debug APK or fabricated success.
