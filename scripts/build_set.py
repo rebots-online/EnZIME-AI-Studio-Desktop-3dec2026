@@ -465,9 +465,9 @@ def finalize(build, results):
                 and all(row.status == "unavailable" for row in results if row.id in deferred))
     monetization = {name: "set" if os.environ.get(name) else "unset" for name in MONETIZATION_ENV}
     if any(monetization[name] == "unset" for name in MONETIZATION_ENV[:3]):
-        report("build-set", "WARNING: billing environment unset; these artifacts ship with purchasing disabled")
+        report("build-set", "WARNING: desktop license-server configuration incomplete; Android uses RevenueCat Play separately")
     if monetization["ENZIME_REVENUECAT_ANDROID_KEY"] == "unset":
-        report("build-set", "WARNING: ENZIME_REVENUECAT_ANDROID_KEY unset; the Android artifacts ship with Google Play purchases off")
+        report("build-set", "Android uses the bundled public EnZIME RevenueCat Play SDK key. Store availability is checked at runtime.")
     manifest = {"schema": SCHEMA, "version": build.version, "version_code": build.version_code,
         "status": "complete" if complete else "incomplete", "source": {"commit": build.source_commit,
         "archive_sha256": build.source_archive_sha256, "archive_filename": build.source_archive_filename},
