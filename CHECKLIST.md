@@ -170,3 +170,5 @@ Owner: release engineering | target: master | dependencies: production signer, L
 - [ ] LP4 Verify live RevenueCat Web Billing for browser and desktop with the same Lite entitlement. Validate a real order and restore across devices before marking complete.
 
 - [ ] LP2a · release engineering · §7.12.1 · Run bash scripts/lite-apk.sh on the existing signer. Require a clean committed snapshot, real release signature, manifest identity, ABI coverage, 16 KB alignment, revision and checksums before delivery. No Play service key or runner registration prerequisite.
+
+- [ ] LP4a · release engineering · §7.12.2 · Use private .env only for price targets. Maintain blank .env.example fields. Export configured values locally for store provisioning. Compare live store prices with targets before certifying a sale. Never request values in chat.
