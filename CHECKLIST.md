@@ -168,3 +168,5 @@ Owner: release engineering | target: master | dependencies: production signer, L
 - [ ] LP2 Run signed universal APK checkpoint from master on push and workflow_dispatch. Verify package, version, ABI, alignment and signer. Attach standalone APK and checksums to a versioned release.
 - [ ] LP3 Install APK, exercise reader and annotation persistence, check Play offer and restore. Confirm store configuration, then AAB and native symbols. Validate paid entitlement after relaunch and reconcile receipt before reporting purchase success.
 - [ ] LP4 Verify live RevenueCat Web Billing for browser and desktop with the same Lite entitlement. Validate a real order and restore across devices before marking complete.
+
+- [ ] LP2a · release engineering · §7.12.1 · Run bash scripts/lite-apk.sh on the existing signer. Require a clean committed snapshot, real release signature, manifest identity, ABI coverage, 16 KB alignment, revision and checksums before delivery. No Play service key or runner registration prerequisite.
