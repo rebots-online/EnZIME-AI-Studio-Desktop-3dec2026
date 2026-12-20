@@ -15,7 +15,25 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 
-dotenv.config();
+dotenv.config({ quiet: true });
+
+if (process.argv.includes('--price-plan')) {
+  const prices = [];
+  for (const [plan, product] of [['MONTHLY', 'pro_lite:monthly'], ['ANNUAL', 'pro_lite:annual'], ['LIFETIME', 'pro_lite_lifetime']]) {
+    const key = 'ENZIME_PRO_LITE_' + plan + '_CAD';
+    const amount = process.env[key]?.trim();
+    if (!amount) continue;
+    if (!/^(0|[1-9]\\d{0,6})(\\.\\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
+      console.error('Invalid positive CAD amount for ' + key);
+      process.exit(1);
+    }
+    const [whole, fraction = ''] = amount.split('.');
+    const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+    prices.push({ store_identifier: product, currency: 'CAD', country: 'CA', amount_micros: cents * 10000 });
+  }
+  process.stdout.write(JSON.stringify({ prices }, null, 2) + '\\n');
+  process.exit(0);
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BLUEPRINT_PATH = path.resolve(__dirname, '..', 'revenuecat-blueprint.json');
