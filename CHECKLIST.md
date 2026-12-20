@@ -160,3 +160,11 @@ Markers: `[ ]` not started, `[X]` written, `✅` observed working by running it.
 - [ ] **A1-10 · Re-attest the documents**
   - **Do:** Bring `DOCS/FRONTEND_CONNECTIONS.md`, `DOCS/UI_BACKEND_SEAMS.md`, `DOCS/HANDOFF.md` and §1–§3 of the architecture into agreement with the built end state. Additive: superseded text is marked superseded, not removed.
   - **Accept:** Every command named in the documents is registered in `src-tauri/src/lib.rs`.
+
+## ENZIME-LITE-PLAY · 2026-12-20 · §7.12
+
+Owner: release engineering | target: master | dependencies: production signer, Linux self-hosted runner | KStore: ENZIME-LITE-PLAY | execution: serial, record evidence per step
+- [ ] LP1 Bind the public production Google SDK key. Attempt actual purchase and restore. Surface genuine failures and permit retry. No credential requirement for compilation.
+- [ ] LP2 Run signed universal APK checkpoint from master on push and workflow_dispatch. Verify package, version, ABI, alignment and signer. Attach standalone APK and checksums to a versioned release.
+- [ ] LP3 Install APK, exercise reader and annotation persistence, check Play offer and restore. Confirm store configuration, then AAB and native symbols. Validate paid entitlement after relaunch and reconcile receipt before reporting purchase success.
+- [ ] LP4 Verify live RevenueCat Web Billing for browser and desktop with the same Lite entitlement. Validate a real order and restore across devices before marking complete.
