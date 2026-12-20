@@ -623,7 +623,7 @@ function syncFailure(raw: unknown): EntitlementSync {
       ok: false,
       mode: 'preview',
       verified: false,
-      error: 'Buying is switched off in this build, so nothing was charged and nothing changed.',
+      error: 'Google Play could not start. Reopen EnZIME and try Restore purchases.',
     };
   }
   return { ok: false, mode: 'live', verified: false, error: sentence(raw, 'The store did not answer.') };
@@ -738,7 +738,7 @@ function storeFailure(raw: unknown): EntitlementSync & { cancelled?: boolean } {
   if (text.startsWith('store_unavailable')) {
     return { ok: false, mode: 'live', verified: false, error: 'Google Play did not offer this plan. Nothing was charged.' };
   }
-  return { ok: false, mode: 'live', verified: false, error: 'Google Play did not answer. Nothing was charged.' };
+  return { ok: false, mode: 'live', verified: false, error: 'Payment status is unknown. Check Google Play and restore purchases before trying again.' };
 }
 
 async function storeCustomer(command: string, args?: Record<string, unknown>): Promise<EntitlementSync> {
@@ -831,7 +831,7 @@ const billing: BillingPort = {
         return { ok: true, result: storeSync(customer) };
       } catch (raw) {
         const failure = storeFailure(raw);
-        return { ok: false, cancelled: failure.cancelled, error: failure.error ?? 'Nothing was charged.' };
+        return { ok: false, cancelled: failure.cancelled, error: failure.error ?? 'Check Google Play and restore purchases before retrying.' };
       }
     }
     let licenseId: string;
@@ -918,7 +918,7 @@ const shell: ShellPort = {
       return { ok: true, result: storeSync(closed.customer) };
     } catch (raw) {
       const failure = storeFailure(raw);
-      return { ok: false, cancelled: failure.cancelled, error: failure.error ?? 'Nothing was charged.' };
+      return { ok: false, cancelled: failure.cancelled, error: failure.error ?? 'Check Google Play and restore purchases before retrying.' };
     }
   },
   async openExternal(url): Promise<PortResult> {
