@@ -373,3 +373,7 @@ A self-hosted Linux runner on trusted master pushes or manual dispatch prepares 
 #### 7.12.1 Direct execution · 2026-12-20 · ENZIME-LITE-PLAY / LP2
 
 The same APK checkpoint runs directly on the release host when a repository runner is absent. The script reads HEAD into a new root-local build directory, leaves the checkout unchanged, stamps the snapshot once and writes verified outputs under dist/<version>/. The signer stays on the host. An existing output is never overwritten. No remote runner registration is required. Standard CI and the direct host both use scripts/build-lane.sh for signing.
+
+#### 7.12.2 Price configuration · 2026-12-20 · ENZIME-LITE-PLAY / LP4
+
+Private deployment .env sets Canadian target amounts in decimal CAD for monthly, annual and lifetime. Empty fields in .env.example document the interface. Do not request pricing in conversation or include amounts in source, client bundles or build logs. A local operator can export the configured target prices by store identifier for provisioning. Omitted values make no change. This is independent of APK compilation. Actual checkout and UI always use localized store offers. Never charge an amount based on client configuration.
