@@ -202,7 +202,9 @@ def android(data, folder, prefix, started, env):
             'application-debuggable' not in label, 'Android identity mismatch')
     run(tools / 'zipalign', '-c', '-P', '16', '4', apk)
     run(tools / 'apksigner', 'verify', apk)
-    sig = run('jarsigner', '-J-Duser.language=en', '-verify', aab, read=True)
+    verifier = (['jarsigner', '-J-Duser.language=en'] if shutil.which('jarsigner') else
+                ['java','-Duser.language=en','-m','jdk.jartool/sun.security.tools.jarsigner.Main'])
+    sig = run(*verifier, '-verify', aab, read=True)
     require('jar verified.' in sig and 'unsigned entries' not in sig, 'Bundle signing failed')
     symbols = folder / (prefix + 'native-debug-symbols.zip')
     with zipfile.ZipFile(apk) as package, zipfile.ZipFile(aab) as bundle:
@@ -343,6 +345,7 @@ def accept(evidence):
     folder = DIST / ('v'+data['version'])
     proof = json.loads(evidence.read_text())
     require(proof['version'] == data['version'], 'Evidence is for another version')
+    require(re.fullmatch(r'[0-9a-f]{40}', proof['revision']), 'Missing source revision')
     for target in PLATFORMS:
         report = json.loads((folder / (SLUG+'-v'+data['version']+'-'+target+'-manifest.json')).read_text())
         require(report['version']==data['version'] and report['product']==SLUG
@@ -354,8 +357,12 @@ def accept(evidence):
                 and report['platform']==target and report['artifacts'], 'Incomplete build set')
         for item in report['artifacts']:
             path = folder / item['name']
-            require(path.parent==folder and sha(path)==item['sha256']
-                    and (DIST / path.name).samefile(path), 'Artifact changed')
+            require(path.parent == folder and not path.is_symlink() and path.is_file()
+                    and path.name.startswith(SLUG+'-v'+data['version']+'-'+target+'-')
+                    and path.stat().st_size == item['bytes'] and sha(path) == item['sha256'],
+                    'Artifact changed')
+            current(path)
+        current(folder / (SLUG+'-v'+data['version']+'-'+target+'-manifest.json'))
     for step in ('installation','functionality','purchase','deployment'):
         check = proof[step]
         require(check['file'] and not Path(check['file']).is_absolute(), 'Use relative evidence paths')
@@ -429,4 +436,7 @@ def local_build(args, revision):
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, KeyError, subprocess.CalledProcessError) as error:
+        sys.exit('Release incomplete: ' + str(error))

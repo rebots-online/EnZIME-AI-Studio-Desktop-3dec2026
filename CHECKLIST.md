@@ -192,4 +192,4 @@ Owner: release engineering | Toronto 2026-12-20 | master | Source: Admin-Manual 
 
 - [x] RA1. Implement pre-build stamping, scoped push, credential resolution, release outputs, links, and evidence checks.
 - [x] RA2. Wire the local entry and manual workflows, remove automatic unsigned paths and preserve product-specific requirements.
-- [ ] RA3. Exercise the actual release controller, inspect workflow contracts and record outstanding live evidence. Commit and push each completed step.
+- [x] RA3. Exercise the actual release controller, inspect workflow contracts and record outstanding live evidence. Commit and push each completed step.
