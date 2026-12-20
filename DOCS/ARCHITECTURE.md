@@ -361,3 +361,11 @@ State on 2026-12-10: the Rust side compiles (`cargo check --locked -p reader`, e
 - Build logs go to `~/Admin-Manual/LOGS/EnZIME-v5/build-sets/`.
 
 Observed 2026-12-10 in the cloud session (`python3 scripts/build_set.py`): the preparation phase completes (source snapshot of the commit, version stamp, frozen install, command-name check, type check, web build, `cargo fetch`) and the source and web archives are produced. The Linux, Windows and SBOM lanes stop at `cargo tauri` and `cargo cyclonedx`, which this session does not have, and the Android lane stops at the signing keystore. The stamp and the partial artifact set from that run were not kept.
+
+### 7.12 Lite production bootstrap — 2026-12-20
+
+Owner: release engineering | KStore: ENZIME-LITE-PLAY | baseline: 39ed2c9f | status: implementation authorized | supersedes §7.10 missing-key fallback on Android
+
+Ship the existing Lite reader, annotations and DynDon. Keep inference, synthesis, atrophy and PAL outside this release. Android uses Google Play via RevenueCat EnZIME (proj4170079b / app31c8ead410), default offering, pro_lite. Use its production public SDK key by default. Private Play service credentials stay in RevenueCat. Store setup and store availability errors belong in the running purchase/restore flow. Never grant on failure or claim an uncertain payment failed. Desktop and web retain their existing billing paths.
+
+A self-hosted Linux runner on trusted master pushes or manual dispatch prepares the root web frontend and signs a universal release APK using the existing production identity. Publish the verified APK directly for device and credential setup before the AAB. This checkpoint does not certify a Play sale, increment the full-build counter or replace §7.11. Record version, revision, checksum and verification. No debug fallback.
