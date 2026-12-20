@@ -184,3 +184,12 @@ Owner: release engineering | Date: 2026-12-20 Toronto | Branch: master | Referen
 GH2 workflow d47b78bd started [Actions run 50595750583](https://github.com/rebots-online/EnZIME-AI-Studio-Desktop-3dec2026/actions/runs/50595750583). Build results pending.
 
 GH3 • Verified 2026-12-20. [Linux x64 DEB, RPM, AppImage and Apple Silicon DMG](https://github.com/rebots-online/EnZIME-AI-Studio-Desktop-3dec2026/actions/runs/50595750583) succeeded. [Windows retry](https://github.com/rebots-online/EnZIME-AI-Studio-Desktop-3dec2026/actions/runs/50596784584) includes reader.exe, NSIS and MSI using icons/icon.ico. [Android retry](https://github.com/rebots-online/EnZIME-AI-Studio-Desktop-3dec2026/actions/runs/50597285757) completed with the matching Tauri callback and Kotlin 2.1 compiler. Verified artifact digests and APK/AAB integrity. The unsigned ARM64 APK reports mba.robin.enzime, 1.29.8988 (100029), corresponding to build 1.29.08988. The APK and AAB contain identical unstripped app libraries with DWARF. Hosted outputs expire after three days. No signing, device verification, live transaction or deployment in these builds.
+
+
+## Release automation · RA-20261220 · EnZIME Lite
+
+Owner: release engineering | Toronto 2026-12-20 | master | Source: Admin-Manual CC2, CC4, CC11, CC12, CC14, TC10 | Execution: sequential, scoped pushes | KStore key: enzime/release/20261220
+
+- [ ] RA1. Implement pre-build stamping, scoped push, credential resolution, release outputs, links, and evidence checks.
+- [ ] RA2. Wire the local entry and manual workflows, remove automatic unsigned paths and preserve product-specific requirements.
+- [ ] RA3. Exercise the actual release controller, inspect workflow contracts and record outstanding live evidence. Commit and push each completed step.
