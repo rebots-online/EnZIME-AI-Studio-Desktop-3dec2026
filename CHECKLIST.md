@@ -178,5 +178,7 @@ Owner: release engineering | target: master | dependencies: production signer, L
 
 Owner: release engineering | Date: 2026-12-20 Toronto | Branch: master | Reference: DOCS/ARCHITECTURE.md GH-NATIVE-20261220
 
-- [ ] GH2. Commit the hosted build workflow and trigger independent release builds.
+- [x] GH2. Commit the hosted build workflow and trigger independent release builds.
 - [ ] GH3. Verify individual run results and artifact inventory before reporting success. No automatic deployment.
+
+GH2 workflow d47b78bd started [Actions run 50595750583](https://github.com/rebots-online/EnZIME-AI-Studio-Desktop-3dec2026/actions/runs/50595750583). Build results pending.
