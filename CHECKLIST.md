@@ -172,3 +172,11 @@ Owner: release engineering | target: master | dependencies: production signer, L
 - [ ] LP2a · release engineering · §7.12.1 · Run bash scripts/lite-apk.sh on the existing signer. Require a clean committed snapshot, real release signature, manifest identity, ABI coverage, 16 KB alignment, revision and checksums before delivery. No Play service key or runner registration prerequisite.
 
 - [ ] LP4a · release engineering · §7.12.2 · Use private .env only for price targets. Maintain blank .env.example fields. Export configured values locally for store provisioning. Compare live store prices with targets before certifying a sale. Never request values in chat.
+
+
+## GH-NATIVE-20261220 · EnZIME Lite
+
+Owner: release engineering | Date: 2026-12-20 Toronto | Branch: master | Reference: DOCS/ARCHITECTURE.md GH-NATIVE-20261220
+
+- [ ] GH2. Commit the hosted build workflow and trigger independent release builds.
+- [ ] GH3. Verify individual run results and artifact inventory before reporting success. No automatic deployment.
