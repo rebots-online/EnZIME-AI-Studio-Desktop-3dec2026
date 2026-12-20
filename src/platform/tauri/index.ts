@@ -623,7 +623,7 @@ function syncFailure(raw: unknown): EntitlementSync {
       ok: false,
       mode: 'preview',
       verified: false,
-      error: 'Google Play could not start. Reopen EnZIME and try Restore purchases.',
+      error: 'The billing service is unavailable. Try again when connected.',
     };
   }
   return { ok: false, mode: 'live', verified: false, error: sentence(raw, 'The store did not answer.') };
@@ -695,7 +695,16 @@ function packageRank(pkg: BillingPackage): number {
   return 3;
 }
 
+function confirmPlayPurchase(customer: StoreCustomer): PurchaseOutcome {
+  const result = storeSync(customer);
+  if (!result.verified || result.tier === 'free' || !result.tier || result.isSandbox) {
+    return { ok: false, error: 'Live access is unconfirmed. Check Google Play and restore purchases before paying again.' };
+  }
+  return { ok: true, result };
+}
+
 function storeSync(customer: StoreCustomer): EntitlementSync {
+  customer = { ...customer, entitlements: customer.entitlements.filter((item) => !item.isSandbox) };
   const localAi = customer.entitlements.find((e) => e.identifier === ENTITLEMENT_IDS.localAi);
   const proLite = customer.entitlements.find((e) => e.identifier === ENTITLEMENT_IDS.proLite);
   const held = localAi ?? proLite;
@@ -730,9 +739,9 @@ function storeFailure(raw: unknown): EntitlementSync & { cancelled?: boolean } {
   if (text.startsWith('store_not_configured')) {
     return {
       ok: false,
-      mode: 'preview',
+      mode: 'live',
       verified: false,
-      error: 'Buying is switched off in this build, so nothing was charged and nothing changed.',
+      error: 'Google Play could not start. Reopen EnZIME and try Restore purchases.',
     };
   }
   if (text.startsWith('store_unavailable')) {
@@ -828,7 +837,7 @@ const billing: BillingPort = {
           offeringId: STORE_OFFERING,
           packageId: packageIdentifier,
         });
-        return { ok: true, result: storeSync(customer) };
+        return confirmPlayPurchase(customer);
       } catch (raw) {
         const failure = storeFailure(raw);
         return { ok: false, cancelled: failure.cancelled, error: failure.error ?? 'Check Google Play and restore purchases before retrying.' };
@@ -912,10 +921,11 @@ const shell: ShellPort = {
         'store_present_paywall',
         { offeringId: STORE_OFFERING }
       );
-      if (closed.result === 'cancelled' || !closed.customer) {
+      if (closed.result === 'cancelled') {
         return { ok: false, cancelled: true, error: 'Closed without buying. Nothing was charged.' };
       }
-      return { ok: true, result: storeSync(closed.customer) };
+      if (!closed.customer) return { ok: false, error: 'Restore purchases to confirm your Google Play access.' };
+      return confirmPlayPurchase(closed.customer);
     } catch (raw) {
       const failure = storeFailure(raw);
       return { ok: false, cancelled: failure.cancelled, error: failure.error ?? 'Check Google Play and restore purchases before retrying.' };
