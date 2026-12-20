@@ -1,65 +1,9 @@
-name: EnZIME Lite signed APK
+name: Run canonical release
 on:
   workflow_dispatch:
-  push:
-    branches: [master]
-    paths:
-      - '.github/workflows/lite-apk.yml'
-      - 'src/**'
-      - 'src-tauri/**'
-      - 'scripts/build-lane.sh'
-      - 'version.txt'
 permissions:
   contents: write
-concurrency:
-  group: enzime-lite-apk
-  cancel-in-progress: false
 jobs:
   release:
-    if: github.ref == 'refs/heads/master'
-    runs-on: [self-hosted, linux]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          clean: false
-          path: source-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Prepare release frontend and sign universal APK
-        working-directory: source-${{ github.run_id }}-${{ github.run_attempt }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.local/share/pnpm:$PATH"
-          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
-          if [[ ! -d "$ANDROID_HOME" && -d "$HOME/android-sdk" ]]; then export ANDROID_HOME="$HOME/android-sdk"; fi
-          export ANDROID_SDK_ROOT="$ANDROID_HOME"
-          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          bash scripts/update-version.sh
-          pnpm install --frozen-lockfile
-          python3 scripts/check-ipc-commands.py
-          pnpm exec tsc --noEmit
-          pnpm exec vite build
-          cargo fetch
-          version="$(cat version.txt)"
-          out="$PWD/dist/$version"
-          export ENZIME_APK_CHECKPOINT=1
-          python3 - "$out" <<'PY'
-          import os, sys, subprocess
-          from pathlib import Path
-          from scripts.build_set import signing_environment
-          root = Path.cwd()
-          env = signing_environment(os.environ.copy(), root)
-          subprocess.run(['bash','scripts/build-lane.sh','android',str(root),
-                          str(root / 'target/android-release'),sys.argv[1]],env=env,check=True)
-          PY
-          cd "$out"
-          sha256sum *.apk > SHA256SUMS
-          echo "version=$version" >> "$GITHUB_ENV"
-          echo "out=$out" >> "$GITHUB_ENV"
-      - name: Publish standalone release APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          cd "$out"
-          gh release create "lite-v$version-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "EnZIME Lite v$version · signed APK" --notes "Release build from $GITHUB_SHA for installation and Play setup. Device and purchase checks pending." ./*.apk SHA256SUMS artifacts.json
+    uses: ./.github/workflows/hosted-native.yml
+    secrets: inherit

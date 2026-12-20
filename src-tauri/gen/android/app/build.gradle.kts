@@ -24,6 +24,16 @@ android {
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
     }
+    signingConfigs {
+        if (System.getenv("LITE_SIGN_RELEASE") == "1") {
+            create("production") {
+                storeFile = file(requireNotNull(System.getenv("ANDROID_KEYSTORE_PATH")))
+                storePassword = requireNotNull(System.getenv("ANDROID_KEYSTORE_PASSWORD"))
+                keyAlias = requireNotNull(System.getenv("ANDROID_KEY_ALIAS"))
+                keyPassword = requireNotNull(System.getenv("ANDROID_KEY_PASSWORD"))
+            }
+        }
+    }
     buildTypes {
         getByName("debug") {
             manifestPlaceholders["usesCleartextTraffic"] = "true"
@@ -32,6 +42,9 @@ android {
             isMinifyEnabled = false
         }
         getByName("release") {
+            if (System.getenv("LITE_SIGN_RELEASE") == "1") {
+                signingConfig = signingConfigs.getByName("production")
+            }
             ndk.debugSymbolLevel = "FULL"
             isMinifyEnabled = true
             proguardFiles(
@@ -60,8 +73,6 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.lifecycle:lifecycle-process:2.10.0")
     // Google Play purchases and the dashboard-designed paywall (RevenueCatPlugin.kt).
-    // 10.30.7 is the newest release built with Kotlin 2.0, which this project's
-    // Kotlin 1.9.25 compiler can read; 11.x is built with Kotlin 2.2 and cannot be read.
     implementation("com.revenuecat.purchases:purchases:10.30.7")
     implementation("com.revenuecat.purchases:purchases-ui:10.30.7")
     testImplementation("junit:junit:4.13.2")

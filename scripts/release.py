@@ -194,6 +194,9 @@ def android(data, folder, prefix, started, env):
     apk = single(outputs / 'apk', '**/release/*.apk', started)
     aab = single(outputs / 'bundle', '**/*.aab', started)
     label = run(tools / 'aapt', 'dump', 'badging', apk, read=True)
+    header = label.splitlines()[0]
+    names = [data['version'], '.'.join(str(int(n)) for n in data['version'].split('.'))]
+    require(any("versionName='" + n + "'" in header for n in names), 'APK version name mismatch')
     require("name='" + APP + "'" in label.splitlines()[0] and
             "versionCode='" + str(data['versionCode']) + "'" in label.splitlines()[0] and
             'application-debuggable' not in label, 'Android identity mismatch')
@@ -220,6 +223,26 @@ def android(data, folder, prefix, started, env):
         os.link(native, out)
         files.append(out)
     return files
+
+
+def msix(folder, prefix, exe, data):
+    import xml.etree.ElementTree as ET
+    manifest = ROOT / 'Package.appxmanifest'
+    identity = ET.parse(manifest).find('{*}Identity')
+    require(identity.get('Name') == APP and identity.get('Version') == data['versionBase']+'.0.0',
+            'MSIX identity mismatch')
+    sdk = Path(os.environ['ProgramFiles(x86)']) / 'Windows Kits/10/bin'
+    tool = max(sdk.glob('*/x64/makeappx.exe'), key=lambda p: p.parts[-3])
+    mapping = folder / (prefix + 'makeappx.map')
+    files = [(exe, 'sanctissimissa.exe'), (manifest, 'AppxManifest.xml'), (ROOT/'version.json','version.json')]
+    for logo in ('StoreLogo','Square44x44Logo','Square150x150Logo','Square310x310Logo','Square71x71Logo'):
+        files.append((ROOT/'src-tauri/icons'/(logo+'.png'), 'Assets\\'+logo+'.png'))
+    mapping.write_text('[Files]\n'+''.join(f'"{src}" "{dest}"\n' for src,dest in files))
+    out = folder / (prefix + 'unsigned.msix')
+    run(tool, 'pack', '/f', mapping, '/p', out)
+    with zipfile.ZipFile(out) as z:
+        require(hashlib.sha256(z.read('sanctissimissa.exe')).hexdigest() == sha(exe), 'MSIX mismatch')
+    return out
 
 
 def lane(target, revision):
@@ -298,6 +321,8 @@ def lane(target, revision):
                     out = folder / (prefix + label + native.suffix)
                     os.link(native, out)
                     artifacts.append(out)
+                if SAM and target == 'windows':
+                    artifacts.append(msix(folder,prefix,artifacts[0],data))
         for path in artifacts:
             require(path.stat().st_size > 0, 'Empty artifact')
             report['artifacts'].append(dict(name=path.name, bytes=path.stat().st_size, sha256=sha(path)))
@@ -322,6 +347,9 @@ def accept(evidence):
         report = json.loads((folder / (SLUG+'-v'+data['version']+'-'+target+'-manifest.json')).read_text())
         require(report['version']==data['version'] and report['product']==SLUG
                 and report['versionCode']==data['versionCode'], 'Mismatched build identity')
+        expected = {'android':3,'linux':3,'windows':4 if SAM else 3,'macos':1,'web':1}
+        require(len({a['name'] for a in report['artifacts']}) == expected[target],
+                'Incomplete platform artifact inventory')
         require(report['status']=='built' and report['revision']==proof['revision']
                 and report['platform']==target and report['artifacts'], 'Incomplete build set')
         for item in report['artifacts']:
@@ -330,7 +358,9 @@ def accept(evidence):
                     and (DIST / path.name).samefile(path), 'Artifact changed')
     for step in ('installation','functionality','purchase','deployment'):
         check = proof[step]
-        path = evidence.parent / check['file']
+        require(check['file'] and not Path(check['file']).is_absolute(), 'Use relative evidence paths')
+        path = (evidence.parent / check['file']).resolve()
+        require(path.is_relative_to(evidence.parent.resolve()), 'Evidence outside review directory')
         require(check['passed'] is True and path.is_file() and path.stat().st_size
                 and sha(path)==check['sha256'], 'Missing or mismatched evidence: '+step)
     print('Build set and evidence files agree. Operator review required before publication.')
