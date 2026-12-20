@@ -182,24 +182,38 @@ try:
                        'i686-linux-android', 'x86_64-linux-android'):
             run(['cargo', 'clean', '--release', '--offline', '-p', 'tauri', '-p', 'wry',
                  '--target', triple], cwd=snapshot)
-        run(['cargo', 'tauri', 'android', 'build', '--apk', '--aab', '--config', config, '--', '--locked'])
+        apk_only = env.get('ENZIME_APK_CHECKPOINT') == '1'
+        run(['cargo', 'tauri', 'android', 'build', '--apk', *([] if apk_only else ['--aab']), '--config', config, '--', '--locked'])
         generated = app / 'src-tauri/gen/android/app/src/main/java/mba/robin/enzime/generated'
         for name in ('TauriActivity.kt', 'WryActivity.kt'):
             if not (generated / name).is_file():
                 fail('Generated Android Kotlin missing: ' + name)
         android = app / 'src-tauri/gen/android/app/build/outputs'
         apk = one(android / 'apk', '**/*universal*release*unsigned.apk')
-        aab = one(android / 'bundle', '**/*release.aab')
+        aab = None if apk_only else one(android / 'bundle', '**/*release.aab')
         require_abis(apk, 'lib/')
-        require_abis(aab, 'base/lib/')
+        if not apk_only:
+            require_abis(aab, 'base/lib/')
         signed_apk = output / (prefix + 'android-universal-release-signed.apk')
         signed_aab = output / (prefix + 'android-universal-release-signed.aab')
         aligned = target / 'release-aligned.apk'
-        run([sdk_tool('zipalign'), '-f', '-p', '4', apk, aligned])
+        run([sdk_tool('zipalign'), '-f', '-P', '16', '4', apk, aligned])
         run([sdk_tool('apksigner'), 'sign', '--ks', keystore, '--ks-key-alias', alias,
              '--ks-pass', 'env:ENZIME_KEYSTORE_PASSWORD', '--key-pass', 'env:ENZIME_KEY_PASSWORD',
              '--out', signed_apk, aligned])
         run([sdk_tool('apksigner'), 'verify', '--verbose', signed_apk])
+        run([sdk_tool('zipalign'), '-c', '-P', '16', '4', signed_apk])
+        if apk_only:
+            manifest = run([sdk_tool('aapt'), 'dump', 'badging', signed_apk], capture=True)
+            header = manifest.splitlines()[0]
+            if ("name='mba.robin.enzime'" not in header
+                    or f"versionCode='{version_data['versionCode']}'" not in header
+                    or not any(f"versionName='{v}'" in header for v in (version, semver))
+                    or 'application-debuggable' in manifest):
+                fail('Invalid Lite release manifest')
+            emit(signed_apk, 'android-apk', 'android', 'apk', 'android-universal-release-signed.apk', 'verified')
+            (output / 'artifacts.json').write_text(json.dumps(artifacts, indent=2) + '\n')
+            sys.exit(0)
         shutil.copy2(aab, signed_aab)
         run(['jarsigner', '-keystore', keystore, '-storepass:env', 'ENZIME_KEYSTORE_PASSWORD',
              '-keypass:env', 'ENZIME_KEY_PASSWORD', signed_aab, alias])
