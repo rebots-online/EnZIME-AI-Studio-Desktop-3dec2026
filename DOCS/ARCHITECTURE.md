@@ -384,3 +384,14 @@ Private deployment .env sets Canadian target amounts in decimal CAD for monthly,
 Owner: release engineering | Date: 2026-12-20 Toronto | Branch: master | Status: authorized build attempt | Scope: CI only
 
 Use a dedicated, manually dispatchable GitHub-hosted workflow to build release-mode candidates on Windows, Linux and macOS, with Android on Linux. A narrow workflow-file push trigger starts the initial attempt. Run each target independently and retain downloadable artifacts briefly. No deployment, production promotion, billing changes or debug signing. The existing self-hosted workflow remains available. Unsigned output is for verification only. Use the repository version manifest and locked dependencies. Keep private prices and credentials outside artifacts.
+
+
+## Release automation · RA-20261220 · EnZIME Lite
+
+Owner: release engineering | Toronto 2026-12-20 | master | Source: Admin-Manual CC2, CC4, CC11, CC12, CC14, TC10 | Execution: sequential, scoped pushes | KStore key: enzime/release/20261220
+
+The public entry is `bash build_all.sh`. The same release controller drives local builds and manual hosted jobs. Allocate one fresh minor and Play code through the product stamper before building. Push the scoped metadata first. Each independent platform consumes that exact revision. A fresh dispatch, including a retry, allocates another stamp. A failed push cannot authorize builds. No automatic push-triggered releases. Preserve previous artifacts.
+
+Android uses the shared Admin-Manual PlayStore key locally, or the same key supplied by protected runner configuration. Require release mode and signed APK/AAB, include native symbols and never hand back unsigned intermediates. Keep credentials outside source, manifests, and artifacts. Use the EnZIME storage namespace and billing environment. Never supply prices or secrets in workflow text.
+
+Use root dist/v<display-version>/ and per-file links, plus immutable per-platform hash inventories. Native packaging tools may require their internal output paths. Document those limitations. Continue independent work on failures, bound transient retries, and preserve failure evidence. Separate build status from acceptance. Require evidence of installation, functionality, purchase and deployment before completion. Do not auto-publish.
