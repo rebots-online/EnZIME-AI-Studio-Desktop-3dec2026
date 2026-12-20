@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(github.event_name == 'push' && '[{"platform":"Windows","os":"windows-latest","bundles":"nsis,msi"}]' || '[{"platform":"Windows","os":"windows-latest","bundles":"nsis,msi"},{"platform":"Linux","os":"ubuntu-24.04","bundles":"deb,rpm,appimage"},{"platform":"macOS","os":"macos-latest","bundles":"app,dmg"},{"platform":"Android","os":"ubuntu-24.04","bundles":"apk"}]') }}
+        include: ${{ fromJSON(github.event_name == 'push' && '[{"platform":"Android","os":"ubuntu-24.04","bundles":"apk"}]' || '[{"platform":"Windows","os":"windows-latest","bundles":"nsis,msi"},{"platform":"Linux","os":"ubuntu-24.04","bundles":"deb,rpm,appimage"},{"platform":"macOS","os":"macos-latest","bundles":"app,dmg"},{"platform":"Android","os":"ubuntu-24.04","bundles":"apk"}]') }}
     defaults:
       run:
         shell: bash
@@ -72,6 +72,8 @@ jobs:
           sed -i 's/"""cargo"""/"""tauri"""/;s/listOf("tauri", "android", "android-studio-script")/listOf("android", "android-studio-script")/' "$task"
           grep -q 'listOf("android", "android-studio-script")' "$task"
           tauri --version
+          # AndroidX brings Kotlin 2.1 metadata. Use a compatible compiler in the hosted checkout.
+          sed -i 's/kotlin-gradle-plugin:1.9.25/kotlin-gradle-plugin:2.1.21/' src-tauri/gen/android/build.gradle.kts
           chmod +x src-tauri/gen/android/gradlew
           export CARGO_PROFILE_RELEASE_DEBUG=1 CARGO_PROFILE_RELEASE_STRIP=none
           tauri android build --ci --target aarch64 --config "$PWD/hosted.json" --apk --aab
