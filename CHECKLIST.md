@@ -190,6 +190,6 @@ GH3 • Verified 2026-12-20. [Linux x64 DEB, RPM, AppImage and Apple Silicon DMG
 
 Owner: release engineering | Toronto 2026-12-20 | master | Source: Admin-Manual CC2, CC4, CC11, CC12, CC14, TC10 | Execution: sequential, scoped pushes | KStore key: enzime/release/20261220
 
-- [ ] RA1. Implement pre-build stamping, scoped push, credential resolution, release outputs, links, and evidence checks.
+- [x] RA1. Implement pre-build stamping, scoped push, credential resolution, release outputs, links, and evidence checks.
 - [ ] RA2. Wire the local entry and manual workflows, remove automatic unsigned paths and preserve product-specific requirements.
 - [ ] RA3. Exercise the actual release controller, inspect workflow contracts and record outstanding live evidence. Commit and push each completed step.
