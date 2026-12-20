@@ -377,3 +377,10 @@ The same APK checkpoint runs directly on the release host when a repository runn
 #### 7.12.2 Price configuration · 2026-12-20 · ENZIME-LITE-PLAY / LP4
 
 Private deployment .env sets Canadian target amounts in decimal CAD for monthly, annual and lifetime. Empty fields in .env.example document the interface. Do not request pricing in conversation or include amounts in source, client bundles or build logs. A local operator can export the configured target prices by store identifier for provisioning. Omitted values make no change. This is independent of APK compilation. Actual checkout and UI always use localized store offers. Never charge an amount based on client configuration.
+
+
+## GH-NATIVE-20261220 · EnZIME Lite hosted builds
+
+Owner: release engineering | Date: 2026-12-20 Toronto | Branch: master | Status: authorized build attempt | Scope: CI only
+
+Use a dedicated, manually dispatchable GitHub-hosted workflow to build release-mode candidates on Windows, Linux and macOS, with Android on Linux. A narrow workflow-file push trigger starts the initial attempt. Run each target independently and retain downloadable artifacts briefly. No deployment, production promotion, billing changes or debug signing. The existing self-hosted workflow remains available. Unsigned output is for verification only. Use the repository version manifest and locked dependencies. Keep private prices and credentials outside artifacts.
