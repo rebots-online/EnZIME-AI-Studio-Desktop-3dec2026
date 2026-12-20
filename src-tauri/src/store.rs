@@ -9,7 +9,8 @@
 //! The public Play key is build configuration, read like the billing values
 //! in `billing.rs`: `ENZIME_REVENUECAT_ANDROID_KEY` from the process
 //! environment at run time, else the value present when the shell was
-//! compiled. With no key the store stays off.
+//! compiled. Android falls back to the public EnZIME Play SDK identifier.
+//! Store credentials and payment verification remain with RevenueCat.
 
 use std::sync::OnceLock;
 
@@ -27,7 +28,8 @@ fn play_key() -> Option<String> {
         .ok()
         .or_else(|| option_env!("ENZIME_REVENUECAT_ANDROID_KEY").map(str::to_string))
         .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
+        .filter(|s| s.starts_with("goog_"))
+        .or_else(|| cfg!(target_os = "android").then(|| "goog_hkTbFLGlCvlYDarbywJRFawetcI".to_owned()))
 }
 
 /// Registers the Kotlin plugin class with Tauri's mobile plugin boundary.
@@ -37,10 +39,12 @@ pub fn init() -> tauri::plugin::TauriPlugin<tauri::Wry> {
         .setup(|_app, api| {
             #[cfg(target_os = "android")]
             {
-                let handle = api
-                    .register_android_plugin("mba.robin.enzime", "RevenueCatPlugin")
-                    .map_err(|e| format!("store_plugin_registration_failed: {e:?}"))?;
-                let _ = PLUGIN.set(handle);
+                let registration = api
+                    .register_android_plugin("mba.robin.enzime", "RevenueCatPlugin");
+                match registration {
+                    Ok(handle) => { let _ = PLUGIN.set(handle); }
+                    Err(e) => eprintln!("Play registration unavailable: {e:?}"),
+                }
             }
             #[cfg(not(target_os = "android"))]
             {
