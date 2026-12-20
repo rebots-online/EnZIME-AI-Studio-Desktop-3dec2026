@@ -19,7 +19,7 @@ os.chdir(ROOT)
 SAM = (ROOT / 'scripts/stamp-version.mjs').is_file()
 SLUG = 'sanctissimissa' if SAM else 'enzime'
 APP = 'mba.robin.helloword' if SAM else 'mba.robin.enzime'
-PLATFORMS = ('web', 'linux', 'windows', 'macos', 'android')
+PLATFORMS = ('web', 'linux', 'windows', 'macos', 'android') if SAM else ('web', 'linux', 'windows', 'android')
 DIST = ROOT / 'dist'
 GRADLE = ROOT / 'src-tauri/gen/android'
 CREDENTIAL_NAMES = ('ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD',
@@ -247,6 +247,33 @@ def msix(folder, prefix, exe, data):
     return out
 
 
+def windows_msi_signer():
+    """EnZIME MSI is explicitly opt-in; the certificate must already be installed."""
+    if os.getenv('ENZIME_WINDOWS_MSI', '0') != '1':
+        return None
+    require(platform.system() == 'Windows', 'MSI requires native Windows')
+    thumbprint = os.getenv('ENZIME_WINDOWS_MSI_CERT_SHA1', '').replace(' ', '').upper()
+    require(re.fullmatch(r'[0-9A-F]{40}', thumbprint) and
+            os.getenv('ENZIME_WINDOWS_DEVELOPER_ACCOUNT', '').strip(),
+            'MSI requires an installed signing certificate and developer-account configuration')
+    sdk = Path(os.environ['ProgramFiles(x86)']) / 'Windows Kits/10/bin'
+    tools = list(sdk.glob('*/x64/signtool.exe'))
+    require(bool(tools), 'Windows SDK SignTool is required for MSI signing')
+    return max(tools, key=lambda p: p.parts[-3]), thumbprint
+
+
+def sign_windows_msi(path, signer):
+    tool, thumbprint = signer
+    run(tool, 'sign', '/sha1', thumbprint, '/fd', 'SHA256', path)
+    run(tool, 'verify', '/pa', '/all', path)
+    # Verify the specific expected certificate, not merely any valid signature.
+    env = dict(os.environ, ENZIME_MSI_CHECK_PATH=str(path), ENZIME_MSI_CHECK_CERT=thumbprint)
+    run('powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
+        "$s=Get-AuthenticodeSignature -LiteralPath $env:ENZIME_MSI_CHECK_PATH; "
+        "if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Thumbprint -ne $env:ENZIME_MSI_CHECK_CERT) { exit 1 }",
+        env=env)
+
+
 def lane(target, revision):
     require(git('rev-parse', 'HEAD') == revision, 'Wrong source revision')
     data = meta()
@@ -265,6 +292,7 @@ def lane(target, revision):
         env = dict(os.environ, CI='true', VITE_COMMERCE_CHANNEL='play' if target=='android' else 'web',
                    CARGO_TARGET_DIR=str(ROOT / 'target' / ('v'+v) / target))
         credentials = signing() if target == 'android' else {}
+        msi_signer = windows_msi_signer() if target == 'windows' and not SAM else None
         if SAM:
             run('npm', 'ci', env=env, network=True)
             run('node', 'scripts/generate-storage-config.mjs', env=env)
@@ -309,16 +337,21 @@ def lane(target, revision):
                     config_path, '--apk', '--aab', env=env)
                 artifacts = android(data, folder, prefix, start, env)
             else:
-                bundles = dict(windows='nsis,msi',linux='deb,rpm,appimage',macos='app,dmg')[target]
+                bundles = dict(windows='nsis,msi' if SAM or msi_signer else 'nsis',
+                               linux='deb,rpm,appimage',macos='app,dmg')[target]
                 run(*cli, 'build', '--ci', '--bundles', bundles, '--config', config_path, env=env)
                 base = Path(env['CARGO_TARGET_DIR']) / 'release'
                 patterns = dict(windows=['sanctissimissa.exe' if SAM else 'reader.exe',
-                                         'bundle/nsis/*.exe','bundle/msi/*.msi'],
+                                         'bundle/nsis/*.exe'] +
+                                        (['bundle/msi/*.msi'] if SAM or msi_signer else []),
                                 linux=['bundle/deb/*.deb','bundle/rpm/*.rpm','bundle/appimage/*.AppImage'],
                                 macos=['bundle/dmg/*.dmg'])[target]
                 artifacts = []
                 for pattern in patterns:
                     native = single(base, pattern, start)
+                    if not SAM and pattern == 'bundle/msi/*.msi':
+                        sign_windows_msi(native, msi_signer)
+                        report['msiSignatureVerified'] = True
                     label = 'setup' if 'nsis' in pattern else 'release'
                     out = folder / (prefix + label + native.suffix)
                     os.link(native, out)
@@ -350,7 +383,11 @@ def accept(evidence):
         report = json.loads((folder / (SLUG+'-v'+data['version']+'-'+target+'-manifest.json')).read_text())
         require(report['version']==data['version'] and report['product']==SLUG
                 and report['versionCode']==data['versionCode'], 'Mismatched build identity')
-        expected = {'android':3,'linux':3,'windows':4 if SAM else 3,'macos':1,'web':1}
+        expected = {'android':3,'linux':3,'windows':4 if SAM else 2,'macos':1,'web':1}
+        if not SAM and target == 'windows' and report.get('msiSignatureVerified') is True:
+            expected['windows'] = 3
+            require(sum(item['name'].endswith('.msi') for item in report['artifacts']) == 1,
+                    'Missing verified optional MSI')
         require(len({a['name'] for a in report['artifacts']}) == expected[target],
                 'Incomplete platform artifact inventory')
         require(report['status']=='built' and report['revision']==proof['revision']
@@ -422,7 +459,7 @@ def main():
 
 
 def local_build(args, revision):
-    native = {'Linux':['linux','android'], 'Windows':['windows'], 'Darwin':['macos']}
+    native = {'Linux':['linux','android'], 'Windows':['windows'], 'Darwin':['macos'] if SAM else []}
     targets = [args.platform] if args.platform else ['web', *native[platform.system()]]
     failures = []
     for target in targets:

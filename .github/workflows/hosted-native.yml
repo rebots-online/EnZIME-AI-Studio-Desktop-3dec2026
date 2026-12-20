@@ -1,7 +1,16 @@
 name: Hosted native releases
 on:
   workflow_dispatch:
+    inputs:
+      windows_msi:
+        description: 'Optional signed MSI (requires pre-provisioned Windows certificate and account)'
+        type: boolean
+        default: false
   workflow_call:
+    inputs:
+      windows_msi:
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -45,7 +54,6 @@ jobs:
         include:
           - {platform: web, os: ubuntu-24.04}
           - {platform: windows, os: windows-latest}
-          - {platform: macos, os: macos-latest}
           - {platform: linux, os: ubuntu-24.04}
           - {platform: android, os: ubuntu-24.04}
     defaults:
@@ -94,6 +102,10 @@ jobs:
           echo "NDK_HOME=$ndk" >> "$GITHUB_ENV"
       - name: Build desktop or web
         if: matrix.platform != 'android'
+        env:
+          ENZIME_WINDOWS_MSI: ${{ matrix.platform == 'windows' && inputs.windows_msi && '1' || '0' }}
+          ENZIME_WINDOWS_MSI_CERT_SHA1: ${{ matrix.platform == 'windows' && vars.ENZIME_WINDOWS_MSI_CERT_SHA1 || '' }}
+          ENZIME_WINDOWS_DEVELOPER_ACCOUNT: ${{ matrix.platform == 'windows' && vars.ENZIME_WINDOWS_DEVELOPER_ACCOUNT || '' }}
         run: bash build_all.sh --platform "$PLATFORM" --revision "$SHA"
       - name: Build with production signing
         if: matrix.platform == 'android'
