@@ -22,9 +22,7 @@
 import type {
   AnchoredNote,
   CatalogCollection,
-  CitationStation,
   EntitlementTier,
-  HostedAiBillingReceipt,
   OfflineEntitlementLease,
 } from '../types/enzime';
 
@@ -46,7 +44,7 @@ export interface TransferProgress {
 /** Small structured state: the whole workspace, as one JSON value per key. */
 export interface KeyValuePort {
   /**
-   * @param key the UI uses exactly one key: `workspace_meta_v5`.
+   * @param key `workspace_meta_v5` for the workspace; the assistant adds `assistant_*` keys.
    * @returns the stored value, or `undefined` when the key was never written.
    */
   get<T>(key: string): Promise<T | undefined>;
@@ -386,8 +384,6 @@ export interface EntitlementSync {
   subscriptionExpiresAtIso?: string | null;
   /** Until when access holds with no connection. 30 days after `verifiedAtIso`. */
   graceExpiresAtIso?: string;
-  /** Whole cents of prepaid assistant credit. 0 or more. */
-  hostedAiCreditsCents?: number;
   offlineLease?: OfflineEntitlementLease | null;
   /** One sentence for the person when `verified` is false and `ok` is true. */
   message?: string;
@@ -409,11 +405,8 @@ export interface BillingPort {
    */
   offerings(appUserId: string): Promise<{
     packages: BillingPackage[];
-    creditPackages: BillingPackage[];
     /** True when the store has its own full-screen paywall for the plans. */
     hasHostedPaywall: boolean;
-    /** True when the store has its own full-screen paywall for prepaid credit. */
-    hasCreditsPaywall: boolean;
     error?: string;
   }>;
   /**
@@ -504,63 +497,35 @@ export interface ConnectivityPort {
   promptInstall?: (() => Promise<boolean>) | null;
 }
 
-/* ── S11. Synthesis ──────────────────────────────────────────────────── */
+/* ── S11. Assistant model file ───────────────────────────────────────── */
 
-export interface SynthesisPassage {
-  /** The UI's own reference for this passage. Returned unchanged in `stations`. */
-  citeId: string;
-  zimId: string;
-  articleId: string;
-  articleTitle: string;
-  /** Stable id of the block inside the article. */
-  semanticAnchor: string;
-  semanticLabel: string;
-  /** Plain text. The first 700 characters are used. */
-  text: string;
+/** Where the on-device assistant's model file is kept. */
+export interface LocalModelPort {
+  /**
+   * The model file, fetched once when no copy is on the device yet.
+   * @param repo `owner/name` under APP_MODEL_BASE_URL. @param file its path in that repository.
+   * @param onProgress whole bytes while the file is fetched or read. `total` is 0 when unknown.
+   * Rejects with one sentence the person can read.
+   */
+  open(repo: string, file: string, onProgress: (loaded: number, total: number) => void): Promise<Blob>;
 }
 
-export interface SynthesisNote {
-  noteId: string;
-  zimId: string;
-  articleId: string;
-  articleTitle: string;
-  semanticAnchor: string;
-  semanticLabel: string;
-  /** Note text. The first 500 characters are used. */
-  content: string;
+/** Something the assistant sells through this device's own store. */
+export interface AssistantOffer {
+  /** `credit` for online answers; `on_device` for the on-device assistant and its updates. */
+  kind: 'credit' | 'on_device';
+  identifier: string;
+  title: string;
+  subtitle: string;
+  /** As the store writes it, with its currency. */
+  formattedPrice: string;
+  periodLabel: string;
 }
 
-export interface SynthesisRequest {
-  /** 1 to 800 characters. */
-  question: string;
-  /** 0 to 12 passages; with `personalNotes`, at least one source in total. The UI sends up to 6. */
-  passages: SynthesisPassage[];
-  /** 0 to 12 notes. The UI sends up to 6. */
-  personalNotes: SynthesisNote[];
-  /** `gemini-4-hydrogen` or `gemini-3.1-flash-lite`. Any other value falls back to the server's own choice. */
-  requestedModel?: string;
-  /** Whole cents of prepaid credit the person holds. The hosted path answers only above 0. */
-  prepaidCreditsCents?: number;
-  /** The person's plan: `free`, `pro_lite` or `pro_plus_local_ai`. */
-  entitlementTier?: string;
-}
-
-export interface SynthesisAnswer {
-  modelId: string;
-  latencyMs: number;
-  provider: 'hosted_gemini' | 'offline_extractive' | 'on_device_wllama';
-  /** Plain text with [1], [2] markers that point at `stations` in order. */
-  answer: string;
-  /** 0 to 6 sources the answer leaned on. */
-  stations: CitationStation[];
-  /** Present on the hosted path only. */
-  billing?: HostedAiBillingReceipt;
-}
-
-/** Asking a question across books. Later phase; may be absent. */
-export interface SynthesisPort {
-  available(): Promise<{ hosted: boolean; onDevice: boolean }>;
-  ask(request: SynthesisRequest): Promise<PortResult<SynthesisAnswer>>;
+export interface AssistantStorePort {
+  /** Null when this build does not sell through a store on the device; the web links in .env are used then. */
+  offers(appUserId: string): Promise<AssistantOffer[] | null>;
+  buy(appUserId: string, offer: AssistantOffer): Promise<{ ok: true } | { ok: false; cancelled?: boolean; error: string }>;
 }
 
 /* ── S12. Shell ──────────────────────────────────────────────────────── */
@@ -573,13 +538,12 @@ export interface ShellPort {
   /**
    * Show the store-hosted paywall when the shell has one.
    * @param appUserId as in `BillingPort`.
-   * @param opts.which `plans` (the Pro Lite offering) or `credits` (prepaid assistant credit). Absent is `plans`.
    * @param opts.htmlTarget element the web paywall draws into; shells with a full-screen paywall ignore it.
    * @param opts.customerEmail optional email address to prefill, trimmed.
    */
   presentNativePaywall?(
     appUserId: string,
-    opts?: { which?: 'plans' | 'credits'; htmlTarget?: HTMLElement; customerEmail?: string }
+    opts?: { htmlTarget?: HTMLElement; customerEmail?: string }
   ): Promise<PurchaseOutcome>;
   /** Open an https address outside the app (store's manage-subscription page, a book's licence page). */
   openExternal?(url: string): Promise<PortResult>;
@@ -671,7 +635,9 @@ export interface EnzimePlatform {
   capture: CapturePort;
   connectivity: ConnectivityPort;
   library: LibraryPort;
-  synthesis?: SynthesisPort;
+  /** Absent in the edition without the assistant. */
+  localModels?: LocalModelPort;
+  assistantStore?: AssistantStorePort;
   /** Native apps only: this app's notes as files in its private storage. */
   notes?: NotesPort;
 }

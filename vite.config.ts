@@ -43,8 +43,14 @@ const env = (key: string) => process.env[key] ?? '';
 
 export default defineConfig(() => {
   return {
-    // One non-secret shell key the interface names: the shared storage folder.
+    // Non-secret shell keys the interface uses: the shared storage folder, where model files come from, store offerings.
     define: {
+      ...Object.fromEntries(
+        ['APP_MODEL_BASE_URL', 'REVENUECAT_OFFERING_CREDITS', 'REVENUECAT_OFFERING_LOCAL_AI'].map((key) => [
+          `import.meta.env.${key}`,
+          JSON.stringify(env(key)),
+        ])
+      ),
       'import.meta.env.APP_STORAGE_NAMESPACE': JSON.stringify(env('APP_STORAGE_NAMESPACE')),
     },
     plugins: [

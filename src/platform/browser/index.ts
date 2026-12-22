@@ -6,8 +6,6 @@
 import { computeSha256Hex } from '../../lib/storageDb';
 import type { CatalogCollection } from '../../types/enzime';
 import type {
-  SynthesisAnswer,
-  SynthesisPort,
   BookStorePort,
   CatalogPort,
   CutToSizePreview,
@@ -365,38 +363,6 @@ const library: LibraryPort = {
   },
 };
 
-const synthesis: SynthesisPort = {
-  async available() {
-    return { hosted: true, onDevice: false };
-  },
-  async ask(request) {
-    try {
-      const resp = await fetch('/api/synthesis', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request),
-      });
-      const data = (await resp.json()) as Partial<SynthesisAnswer> & { error?: string };
-      if (!resp.ok || data.error) {
-        return { ok: false, error: data.error || `The online assistant did not answer (HTTP ${resp.status}).` };
-      }
-      return {
-        ok: true,
-        value: {
-          modelId: data.modelId ?? request.requestedModel ?? '',
-          latencyMs: data.latencyMs ?? 0,
-          provider: 'hosted_gemini',
-          answer: data.answer ?? '',
-          stations: data.stations ?? [],
-          billing: data.billing,
-        },
-      };
-    } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : 'The online assistant did not answer.' };
-    }
-  },
-};
-
 function browserKind(): PlatformKind {
   const standalone =
     typeof window !== 'undefined' &&
@@ -467,5 +433,9 @@ export const browserPlatform: EnzimePlatform = {
     },
   }),
   library,
-  synthesis,
+  // The assistant's edition only; the lite build leaves this code out.
+  localModels:
+    import.meta.env.VITE_ENABLE_SYNTHESIS_CHATBOT === 'true'
+      ? { open: async (...args) => (await import('./localModels')).openLocalModel(...args) }
+      : undefined,
 };

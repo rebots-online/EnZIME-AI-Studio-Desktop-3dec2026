@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { SynthesisRunResult, useEnzime } from '../context/EnzimeContext';
+import { AssistantPanel, SavedAnswer } from '../chat/screens';
+import { useEnzime } from '../context/EnzimeContext';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
 import { platform } from '../platform';
 import ZimEditor from '../components/ZimEditor';
@@ -8,7 +9,6 @@ import { KOKORO_VOICES } from '../lib/kokoroClient';
 import {
   AnchoredNote,
   ArticleBlock,
-  CitationStation,
   HighlightColorId,
   NoteCaptureKind,
 } from '../types/enzime';
@@ -317,14 +317,11 @@ export const ReaderView: React.FC = () => {
     clearPendingScrollAnchor,
     pendingFocusNoteId,
     clearPendingFocusNoteId,
-    scrollToLocalAiFlag,
-    clearScrollToLocalAiFlag,
     toggleBookmark,
     addOrFocusNote,
     updateNoteContent,
     deleteNote,
     chatbotEnabled,
-    runSynthesis,
     preferences,
     updatePreferences,
     entitlement,
@@ -362,15 +359,8 @@ export const ReaderView: React.FC = () => {
     w: number;
   }>({ visible: false, x: 0, y: 0, w: 0 });
 
-  // Synthesis state (only rendered when chatbotEnabled is true)
-  const [currentStep, setCurrentStep] = useState(0);
-  const [queryInput, setQueryInput] = useState('');
-  const [isSynthesizing, setIsSynthesizing] = useState(false);
-  const [synthesisResult, setSynthesisResult] = useState<SynthesisRunResult | null>(null);
-
   const mainRef = useRef<HTMLDivElement>(null);
   const readingCanvasRef = useRef<HTMLDivElement>(null);
-  const localAiRef = useRef<HTMLElement>(null);
   const tetherBaseRef = useRef<SVGPathElement>(null);
   const tetherBeamRef = useRef<SVGPathElement>(null);
   const dotStartRef = useRef<SVGCircleElement>(null);
@@ -477,11 +467,6 @@ export const ReaderView: React.FC = () => {
     return articleNotes[0] ?? null;
   }, [articleNotes, selectedNoteId]);
 
-  const activeStations: CitationStation[] = useMemo(() => {
-    if (synthesisResult?.stations?.length) return synthesisResult.stations;
-    return article?.synthesis.stations ?? [];
-  }, [synthesisResult, article]);
-
   // Dismiss floating/context menu on Escape or click outside
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -502,7 +487,8 @@ export const ReaderView: React.FC = () => {
 
   // Deterministic passage scroll-into-view when jumping from NotesView
   useEffect(() => {
-    if (!pendingScrollAnchor || !mainRef.current) return;
+    // An article the shell is still handing over has no passages yet; wait for them.
+    if (!pendingScrollAnchor || !mainRef.current || !article?.blocks.length) return;
     const escaped = pendingScrollAnchor.replace(/"/g, '\\"');
     const el = mainRef.current.querySelector(
       `[data-semantic-anchor="${escaped}"]`
@@ -515,11 +501,11 @@ export const ReaderView: React.FC = () => {
       return () => window.clearTimeout(timer);
     }
     clearPendingScrollAnchor();
-  }, [pendingScrollAnchor, article?.id, clearPendingScrollAnchor]);
+  }, [pendingScrollAnchor, article?.id, article?.blocks.length, clearPendingScrollAnchor]);
 
   // Focus specific note card when jumping from NotesView
   useEffect(() => {
-    if (!pendingFocusNoteId) return;
+    if (!pendingFocusNoteId || !article?.blocks.length) return;
     setSelectedNoteId(pendingFocusNoteId);
     const el = noteEditorRefs.current[pendingFocusNoteId];
     if (el) {
@@ -527,14 +513,7 @@ export const ReaderView: React.FC = () => {
       el.focus();
     }
     clearPendingFocusNoteId();
-  }, [pendingFocusNoteId, notes, article?.id, clearPendingFocusNoteId]);
-
-  useEffect(() => {
-    if (scrollToLocalAiFlag && localAiRef.current) {
-      localAiRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      clearScrollToLocalAiFlag();
-    }
-  }, [scrollToLocalAiFlag, clearScrollToLocalAiFlag]);
+  }, [pendingFocusNoteId, notes, article?.id, article?.blocks.length, clearPendingFocusNoteId]);
 
   // Animated SVG Bezier Tether Arrow connecting the hand-drawn highlight to its anchored Margin Note
   const updateTether = useCallback(() => {
@@ -725,21 +704,6 @@ export const ReaderView: React.FC = () => {
       }
     };
     reader.readAsDataURL(file);
-  };
-
-  const handleSynthesisSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = queryInput.trim();
-    if (!chatbotEnabled || !q) return;
-    setIsSynthesizing(true);
-    const result = await runSynthesis({
-      question: q,
-      currentArticleId: article.id,
-    });
-    setIsSynthesizing(false);
-    setSynthesisResult(result);
-    setCurrentStep(0);
-    if (result.ok) setQueryInput('');
   };
 
   const goPrevArticle = () => {
@@ -1806,6 +1770,11 @@ export const ReaderView: React.FC = () => {
                       </div>
                     )}
 
+                    {note.synthesis ? (
+                      <div onClick={(e) => e.stopPropagation()}>
+                        <SavedAnswer noteId={note.id} text={note.htmlContent} />
+                      </div>
+                    ) : (
                     <div
                       ref={(el) => {
                         noteEditorRefs.current[note.id] = el;
@@ -1825,6 +1794,7 @@ export const ReaderView: React.FC = () => {
                     >
                       {note.htmlContent}
                     </div>
+                    )}
 
                     {note.kind === 'draw' && (
                       <div onClick={(e) => e.stopPropagation()}>
@@ -1887,71 +1857,10 @@ export const ReaderView: React.FC = () => {
           )}
         </section>
 
-        {/* Grounded Synthesis Panel (quietly omitted unless explicitly enabled via env flag) */}
         {chatbotEnabled && (
-          <section
-            ref={localAiRef}
-            id="local-ai"
-            className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md"
-          >
-            <header className="flex items-center justify-between gap-gutter-sm">
-              <h2 className="font-title text-title-md text-on-surface">
-                Ask Across ZIMs &amp; Notes
-              </h2>
-              <span className="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-xs py-0.5 rounded-sm">
-                {isOnline ? 'Online' : 'Offline'}
-              </span>
-            </header>
-            <form onSubmit={handleSynthesisSubmit} className="flex items-center gap-gutter-sm">
-              <input
-                type="text"
-                value={queryInput}
-                onChange={(e) => setQueryInput(e.target.value)}
-                placeholder="Ask about this article and your notes..."
-                className="flex-1 min-h-[42px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={isSynthesizing}
-                className="inline-flex items-center justify-center min-w-[42px] h-[42px] px-gutter-md rounded bg-primary-container text-on-primary-container hover:bg-primary"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  {isSynthesizing ? 'hourglass_top' : 'send'}
-                </span>
-              </button>
-            </form>
-            {synthesisResult && synthesisResult.ok && (
-              <div className="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
-                <p className="text-body-sm text-on-surface">{synthesisResult.answer}</p>
-                {activeStations.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {activeStations.map((st, idx) => (
-                      <button
-                        key={`${st.citeId}-${idx}`}
-                        type="button"
-                        onClick={() => {
-                          setCurrentStep(idx);
-                          if (st.articleId) {
-                            navigate('R05', {
-                              articleId: st.articleId,
-                              semanticAnchor: st.semanticAnchor,
-                              focusNoteId: st.sourceKind === 'personal_note' ? st.sourceId : undefined,
-                            });
-                          }
-                        }}
-                        className={`px-2 py-1 rounded text-mono-sm font-mono border ${
-                          currentStep === idx
-                            ? 'bg-secondary-container text-primary border-primary'
-                            : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant'
-                        }`}
-                      >
-                        [{idx + 1}] {st.title}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+          <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 className="font-title text-title-md text-on-surface">Ask this ZIM and your notes</h2>
+            <AssistantPanel currentArticleId={article.id} />
           </section>
         )}
       </div>

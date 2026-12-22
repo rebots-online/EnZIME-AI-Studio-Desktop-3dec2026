@@ -21,7 +21,6 @@ const OFF_SENTENCE =
 /** What the last `offerings` call returned, kept so a purchase can find its store package. */
 let lastPackages: BillingPackageOption[] = [];
 let lastOffering: Offering | null = null;
-let lastCreditOffering: Offering | null = null;
 
 function toPortPackage(option: BillingPackageOption): BillingPackage {
   return {
@@ -50,14 +49,11 @@ export const browserBilling: BillingPort = {
 
   async offerings(appUserId) {
     const loaded = await loadBillingOfferings(appUserId);
-    lastPackages = [...loaded.packages, ...loaded.creditPackages];
+    lastPackages = loaded.packages;
     lastOffering = loaded.offering;
-    lastCreditOffering = loaded.creditOffering;
     return {
       packages: loaded.packages.map(toPortPackage),
-      creditPackages: loaded.creditPackages.map(toPortPackage),
       hasHostedPaywall: loaded.hasDashboardPaywall,
-      hasCreditsPaywall: Boolean(loaded.creditOffering?.hasPaywall),
       error: loaded.error,
     };
   },
@@ -89,8 +85,7 @@ export const browserBilling: BillingPort = {
   },
 
   trackPaywallShown(appUserId, placement) {
-    const offering = placement === 'ai_credits_cross_sell' ? lastCreditOffering : lastOffering;
-    trackCustomPaywallShown(appUserId, offering, `enzime_${placement}`).catch(() => {
+    trackCustomPaywallShown(appUserId, lastOffering, `enzime_${placement}`).catch(() => {
       // Telling the store a screen was shown never holds the screen up.
     });
   },
@@ -98,11 +93,11 @@ export const browserBilling: BillingPort = {
 
 export function presentBrowserPaywall(
   appUserId: string,
-  opts?: { which?: 'plans' | 'credits'; htmlTarget?: HTMLElement; customerEmail?: string }
+  opts?: { htmlTarget?: HTMLElement; customerEmail?: string }
 ): Promise<PurchaseOutcome> {
   return presentRevenueCatPaywall({
     appUserId,
-    offering: opts?.which === 'credits' ? lastCreditOffering : lastOffering,
+    offering: lastOffering,
     htmlTarget: opts?.htmlTarget,
     customerEmail: opts?.customerEmail,
   });

@@ -67,7 +67,6 @@ export interface SyncedEntitlementResult {
   verifiedAtIso?: string;
   subscriptionExpiresAtIso?: string | null;
   graceExpiresAtIso?: string;
-  hostedAiCreditsCents?: number;
   offlineLease?: OfflineEntitlementLease | null;
   message?: string;
   error?: string;
@@ -76,8 +75,6 @@ export interface SyncedEntitlementResult {
 // Plans and prices come only from the store. With no store reachable there is nothing to show,
 // so this list is empty: the paywall says plans could not be loaded and sells nothing.
 export const PREVIEW_FALLBACK_PACKAGES: BillingPackageOption[] = [];
-
-export const PREVIEW_AI_CREDIT_PACKAGES: BillingPackageOption[] = [];
 
 const GRACE_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -189,8 +186,6 @@ function mapPackagePeriodLabel(pkg: Package): { periodLabel: string; isAnnual: b
 export async function loadBillingOfferings(appUserId: string): Promise<{
   packages: BillingPackageOption[];
   offering: Offering | null;
-  creditPackages: BillingPackageOption[];
-  creditOffering: Offering | null;
   hasDashboardPaywall: boolean;
   isLive: boolean;
   config: BillingRuntimeConfig;
@@ -201,8 +196,6 @@ export async function loadBillingOfferings(appUserId: string): Promise<{
     return {
       packages: PREVIEW_FALLBACK_PACKAGES,
       offering: null,
-      creditPackages: PREVIEW_AI_CREDIT_PACKAGES,
-      creditOffering: null,
       hasDashboardPaywall: false,
       isLive: false,
       config,
@@ -234,21 +227,10 @@ export async function loadBillingOfferings(appUserId: string): Promise<{
     const offerings = await instance.getOfferings();
     const targetOffering =
       (config.offeringId && offerings.all[config.offeringId]) || offerings.current;
-    const creditOffering = offerings.all['ai_credits'] ?? null;
-    const creditPackages =
-      creditOffering && creditOffering.availablePackages.length > 0
-        ? creditOffering.availablePackages.map((pkg) => ({
-            ...mapRcPackage(pkg),
-            periodLabel: 'one-time pack',
-          }))
-        : PREVIEW_AI_CREDIT_PACKAGES;
-
     if (!targetOffering || targetOffering.availablePackages.length === 0) {
       return {
         packages: PREVIEW_FALLBACK_PACKAGES,
         offering: targetOffering ?? null,
-        creditPackages,
-        creditOffering,
         hasDashboardPaywall: Boolean(targetOffering?.hasPaywall),
         isLive: true,
         config,
@@ -267,8 +249,6 @@ export async function loadBillingOfferings(appUserId: string): Promise<{
     return {
       packages: mapped,
       offering: targetOffering,
-      creditPackages,
-      creditOffering,
       hasDashboardPaywall: Boolean(targetOffering.hasPaywall),
       isLive: true,
       config,
@@ -279,8 +259,6 @@ export async function loadBillingOfferings(appUserId: string): Promise<{
     return {
       packages: PREVIEW_FALLBACK_PACKAGES,
       offering: null,
-      creditPackages: PREVIEW_AI_CREDIT_PACKAGES,
-      creditOffering: null,
       hasDashboardPaywall: false,
       isLive: true,
       config,
@@ -495,7 +473,6 @@ export async function syncSubscriberFromServer(appUserId: string): Promise<Synce
       verifiedAtIso: data.subscriber.verifiedAtIso ?? new Date().toISOString(),
       subscriptionExpiresAtIso: data.subscriber.subscriptionExpiresAtIso ?? null,
       graceExpiresAtIso: data.subscriber.graceExpiresAtIso,
-      hostedAiCreditsCents: data.subscriber.hostedAiCreditsCents,
       offlineLease: data.lease ?? null,
     };
   } catch {

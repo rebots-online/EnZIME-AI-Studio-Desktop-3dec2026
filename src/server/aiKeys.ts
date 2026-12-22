@@ -101,6 +101,7 @@ export class AiKeyService {
       this.ledger.finishKey(account, made.keyId);
       return {
         key: made.key,
+        provider: this.provider.id,
         baseUrl: this.provider.baseUrl,
         model: this.model,
         limitUsd: toUsd(left),

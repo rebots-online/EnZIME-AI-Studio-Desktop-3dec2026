@@ -47,20 +47,18 @@ import { blocksToHtml, buildEditedZim, type EditedArticle } from '../lib/zimEdit
 import {
   AnchoredNote,
   CatalogCollection,
-  CitationStation,
   DynDonRecoveryReport,
   DynDonTopic,
   EntitlementState,
   EnzimePreferences,
   EnzimeThemeDefinition,
-  HostedAiBillingReceipt,
   NoteCaptureKind,
   RouteId,
   StorageLocation,
-  SynthesisProviderId,
   ZimArchive,
   ZimArticle,
 } from '../types/enzime';
+import type { ChatSource, SavedSynthesis } from '../chat/types';
 
 export type CapabilityKey =
   | 'read_offline'
@@ -70,8 +68,6 @@ export type CapabilityKey =
   | 'rich_annotation'
   | 'dyndon'
   | 'pro_catalog'
-  | 'hosted_synthesis'
-  | 'on_device_ai'
   /** Editing an article or writing a ZIM (spec §3: behind the upgrade). */
   | 'zim_author';
 
@@ -79,18 +75,6 @@ export interface CapabilityCheckResult {
   allowed: boolean;
   reason?: string;
   requiresReconnect?: boolean;
-}
-
-export interface SynthesisRunResult {
-  ok: boolean;
-  prompt: string;
-  provider: SynthesisProviderId;
-  modelId: string;
-  latencyMs: number;
-  answer: string;
-  stations: CitationStation[];
-  billing?: HostedAiBillingReceipt;
-  error?: string;
 }
 
 export interface NoteAnchorResolution {
@@ -105,7 +89,6 @@ interface NavigateOptions {
   articleId?: string;
   semanticAnchor?: string;
   focusNoteId?: string;
-  scrollToLocalAi?: boolean;
 }
 
 interface EnzimeContextValue {
@@ -125,8 +108,6 @@ interface EnzimeContextValue {
   clearPendingScrollAnchor: () => void;
   pendingFocusNoteId: string | null;
   clearPendingFocusNoteId: () => void;
-  scrollToLocalAiFlag: boolean;
-  clearScrollToLocalAiFlag: () => void;
 
   // Library multi-select
   librarySelectedZims: string[];
@@ -193,24 +174,22 @@ interface EnzimeContextValue {
   resolveNoteAnchor: (note: AnchoredNote) => NoteAnchorResolution;
   exportWorkspaceNotesJson: () => void;
 
-  // Synthesis (roughed in; disconnected for v1.0 GA unless VITE_ENABLE_SYNTHESIS_CHATBOT=true)
+  // The assistant (this edition only; see src/chat)
   chatbotEnabled: boolean;
+  /** Opens a note at its passage in the Reader. */
+  openNote: (noteId: string) => void;
+  /** Opens a cited passage, or the note it came from, in the Reader. */
+  openSource: (source: ChatSource) => void;
+  /** Keeps words the reader accepted as a note with their evidence, or puts them in place of an earlier saved answer. */
+  acceptSynthesis: (text: string, saved: SavedSynthesis, replacesNoteId?: string) => string;
   // Self-hosted User / Prepper Community Portal (roughed in, hidden unless VITE_ENABLE_COMMUNITY_PORTAL=true)
   communityPortalEnabled: boolean;
   communityPortalUrl: string;
-  runSynthesis: (params: {
-    question: string;
-    scopeZimIds?: string[];
-    currentArticleId?: string;
-  }) => Promise<SynthesisRunResult>;
-
   // Entitlements, RevenueCat Billing & Day-31 Offline Grace
   entitlement: EntitlementState;
   billingConfig: BillingRuntimeConfig | null;
   billingPackages: BillingPackageOption[];
-  billingCreditPackages: BillingPackageOption[];
   hasDashboardPaywall: boolean;
-  hasCreditsPaywall: boolean;
   billingLoading: boolean;
   billingError: string | null;
   isProActive: boolean;
@@ -242,8 +221,7 @@ interface EnzimeContextValue {
   ) => Promise<{ ok: boolean; cancelled?: boolean; error?: string }>;
   launchNativePaywall: (
     htmlTarget?: HTMLElement,
-    customerEmail?: string,
-    which?: 'plans' | 'credits'
+    customerEmail?: string
   ) => Promise<{ ok: boolean; cancelled?: boolean; error?: string }>;
   trackPaywallViewed: (placement?: PaywallPlacement) => void;
   linkBillingAccountId: (newAppUserId: string) => Promise<{ ok: boolean; error?: string }>;
@@ -352,13 +330,6 @@ function shellArticleStub(book: ZimArchive, articleKey: string): ZimArticle {
     lastReadLabel: 'Not opened yet',
     blocks: [],
     fromShell: true,
-    synthesis: {
-      prompt: `Summarize "${title}".`,
-      latencyLabel: 'Offline library search ready',
-      provider: 'offline_extractive',
-      responseParts: [],
-      stations: [],
-    },
   };
 }
 
@@ -414,7 +385,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [activeArticleId, setActiveArticleId] = useState<string>('');
   const [pendingScrollAnchor, setPendingScrollAnchor] = useState<string | null>(null);
   const [pendingFocusNoteId, setPendingFocusNoteId] = useState<string | null>(null);
-  const [scrollToLocalAiFlag, setScrollToLocalAiFlag] = useState(false);
 
   const [librarySelectedZims, setLibrarySelectedZims] = useState<string[]>([]);
   const [dyndonSourceZims, setDyndonSourceZims] = useState<string[]>([]);
@@ -435,9 +405,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Offers and upgrade buttons show only when a purchase can actually be completed.
   const purchasesAvailable = billingConfig?.buyingEnabled === true;
   const [billingPackages, setBillingPackages] = useState<BillingPackageOption[]>([]);
-  const [billingCreditPackages, setBillingCreditPackages] = useState<BillingPackageOption[]>([]);
   const [hasDashboardPaywall, setHasDashboardPaywall] = useState(false);
-  const [hasCreditsPaywall, setHasCreditsPaywall] = useState(false);
   const [billingLoading, setBillingLoading] = useState(false);
   const [billingError, setBillingError] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -703,7 +671,9 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [totalZimBytes]
   );
 
-  const aiWeightsGib = preferences.synthesisProvider === 'on_device_wllama' ? 2.4 : 0.0;
+  const aiWeightsGib = SYNTHESIS_CHATBOT_ENABLED
+    ? Number(((preferences.localModelBytes ?? 0) / (1024 * 1024 * 1024)).toFixed(2))
+    : 0;
   const userNotesGib = useMemo(() => {
     const noteBytes = notes.reduce(
       (sum, n) =>
@@ -780,7 +750,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setUpgradeModalPlacement(nextPlacement);
       setUpgradeModalFocusTab(
         opts?.focusTab ??
-          (nextPlacement === 'ai_credits_cross_sell' || nextPlacement === 'lifetime_cross_sell'
+          (nextPlacement === 'lifetime_cross_sell'
             ? 'cross_sell'
             : 'pro')
       );
@@ -811,16 +781,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return { allowed: true };
       }
 
-      if (cap === 'on_device_ai') {
-        if (entitlement.tier === 'pro_plus_local_ai' && !isGraceExpired) {
-          return { allowed: true };
-        }
-        return {
-          allowed: false,
-          reason: 'The on-device assistant runs in the installed app, not in a browser.',
-        };
-      }
-
       if (cap === 'rich_annotation') {
         if (isProActive) return { allowed: true };
         const arch = opts?.zimId ? archives.find((a) => a.id === opts.zimId) : undefined;
@@ -832,10 +792,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           allowed: false,
           reason: `The ${entitlement.richTasteTestLimit} free voice, sketch and photo notes are used. More are part of Pro Lite.`,
         };
-      }
-
-      if (cap === 'hosted_synthesis') {
-        return { allowed: true };
       }
 
       if (cap === 'zim_author') {
@@ -877,10 +833,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       isSandbox: Boolean(result.isSandbox),
       subscriptionExpiresAtIso: result.subscriptionExpiresAtIso ?? null,
       offlineLease: result.offlineLease ?? prev.offlineLease ?? null,
-      hostedAiCreditsCents:
-        typeof result.hostedAiCreditsCents === 'number'
-          ? Math.max(prev.hostedAiCreditsCents, result.hostedAiCreditsCents)
-          : prev.hostedAiCreditsCents,
     }));
   }, []);
 
@@ -894,9 +846,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       ]);
       setBillingConfig(cfg);
       setBillingPackages(loaded.packages.map(toPackageOption));
-      setBillingCreditPackages(loaded.creditPackages.map(toPackageOption));
       setHasDashboardPaywall(loaded.hasHostedPaywall);
-      setHasCreditsPaywall(loaded.hasCreditsPaywall);
       if (loaded.error) setBillingError(loaded.error);
     } catch (err) {
       setBillingError(err instanceof Error ? err.message : 'The plans did not load. Check your connection and open this again.');
@@ -922,9 +872,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ]);
         if (cancelled) return;
         setBillingPackages(offeringsRes.packages.map(toPackageOption));
-        setBillingCreditPackages(offeringsRes.creditPackages.map(toPackageOption));
         setHasDashboardPaywall(offeringsRes.hasHostedPaywall);
-        setHasCreditsPaywall(offeringsRes.hasCreditsPaywall);
         if (offeringsRes.error) setBillingError(offeringsRes.error);
         if (syncRes.verified) {
           applySyncedEntitlement(syncRes);
@@ -948,8 +896,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     ): Promise<{ ok: boolean; cancelled?: boolean; error?: string }> => {
       setBillingLoading(true);
       setBillingError(null);
-      const isCreditPack =
-        pkg.productId.includes('credits') || pkg.identifier.includes('credits');
       try {
         if (billingConfig?.buyingEnabled) {
           const outcome = await platform.billing.purchase(
@@ -970,7 +916,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           applySyncedEntitlement(outcome.result);
           closeUpgradeModal();
           showToast(
-            isCreditPack ? `${pkg.title} added.` : 'Pro Lite is on. It works offline for 30 days at a stretch, then checks in when you have signal.'
+            'Pro Lite is on. It works offline for 30 days at a stretch, then checks in when you have signal.'
           );
           return { ok: true };
         }
@@ -996,8 +942,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const launchNativePaywall = useCallback(
     async (
       htmlTarget?: HTMLElement,
-      customerEmail?: string,
-      which: 'plans' | 'credits' = 'plans'
+      customerEmail?: string
     ): Promise<{ ok: boolean; cancelled?: boolean; error?: string }> => {
       setBillingLoading(true);
       setBillingError(null);
@@ -1008,7 +953,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           return { ok: false, error: BILLING_OFF_MESSAGE };
         }
         const outcome = await platform.shell.presentNativePaywall(entitlement.appUserId, {
-          which,
           htmlTarget,
           customerEmail,
         });
@@ -1080,12 +1024,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   const downgradeToFree = useCallback(() => {
-    setEntitlement((prev) => ({
-      ...createDefaultEntitlement(prev.appUserId),
-      hostedAiCreditsCents: prev.hostedAiCreditsCents,
-      hostedAiTotalSpentCents: prev.hostedAiTotalSpentCents,
-      hostedAiRequestsCount: prev.hostedAiRequestsCount,
-    }));
+    setEntitlement((prev) => createDefaultEntitlement(prev.appUserId));
     showToast('Back on the free plan. Your ZIMs and notes stay on this device.');
   }, [showToast]);
 
@@ -1175,6 +1114,16 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       }
 
+      // A ZIM the shell keeps hands over one article at a time: the passage is there, only not read yet.
+      if (!exactArt?.blocks.length && archives.some((a) => a.id === note.zimId && a.keptBy === 'shell')) {
+        return {
+          status: 'resolved',
+          targetArticleId: note.articleId,
+          targetAnchor: note.semanticAnchor,
+          targetZimId: note.zimId,
+        };
+      }
+
       // Check whether the passage survived inside a DynDon-resized/excerpted ZIM via fingerprint or anchor suffix
       const anchorSuffix = note.semanticAnchor.split('::').pop();
       for (const art of articles) {
@@ -1196,7 +1145,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       return { status: 'excluded' };
     },
-    [articles]
+    [archives, articles]
   );
 
   const navigate = useCallback(
@@ -1239,9 +1188,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
       if (opts?.focusNoteId) {
         setPendingFocusNoteId(opts.focusNoteId);
-      }
-      if (opts?.scrollToLocalAi) {
-        setScrollToLocalAiFlag(true);
       }
 
       setMobileMenuOpen(false);
@@ -2020,223 +1966,85 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       .catch(() => showToast('The notes file was not saved.'));
   }, [archives.length, notes, showToast]);
 
-  // Real Synthesis Engine (Hosted Gemini via /api/synthesis OR Offline Extractive fallback)
-  const runSynthesis = useCallback(
-    async (params: {
-      question: string;
-      scopeZimIds?: string[];
-      currentArticleId?: string;
-    }): Promise<SynthesisRunResult> => {
-      const startedAt = Date.now();
-      const q = params.question.trim();
-      const keywords = q
-        .toLowerCase()
-        .split(/[^a-z0-9]+/)
-        .filter((w) => w.length > 2);
-
-      const scopedArticles = params.scopeZimIds?.length
-        ? articles.filter((a) => params.scopeZimIds!.includes(a.zimId))
-        : articles;
-
-      // Score ZIM passages
-      const scoredPassages = scopedArticles
-        .flatMap((art) =>
-          art.blocks
-            .filter((b) => b.type !== 'heading')
-            .map((b) => {
-              const hay = `${art.title} ${art.domain} ${art.topic} ${b.content}`.toLowerCase();
-              let score = art.id === params.currentArticleId ? 2 : 0;
-              for (const kw of keywords) {
-                if (hay.includes(kw)) score += 3;
-              }
-              return {
-                score,
-                citeId: b.semanticAnchor,
-                zimId: art.zimId,
-                articleId: art.id,
-                articleTitle: art.title,
-                semanticAnchor: b.semanticAnchor,
-                semanticLabel: b.semanticLabel,
-                text: b.content,
-              };
-            })
-        )
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 8);
-
-      // Score personal notes (include top notes so dual-source synthesis always sees user's notes!)
-      const scoredNotes = notes
-        .map((n) => {
-          const hay = `${n.articleTitle} ${n.semanticLabel} ${n.htmlContent}`.toLowerCase();
-          let score = n.articleId === params.currentArticleId ? 3 : 1;
-          for (const kw of keywords) {
-            if (hay.includes(kw)) score += 4;
-          }
-          return {
-            score,
-            noteId: n.id,
-            zimId: n.zimId,
-            articleId: n.articleId,
-            articleTitle: n.articleTitle,
-            semanticAnchor: n.semanticAnchor,
-            semanticLabel: n.semanticLabel,
-            content: n.htmlContent,
-          };
-        })
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 6);
-
-      // Online synthesis path (only when explicitly enabled)
-      if (
-        SYNTHESIS_CHATBOT_ENABLED &&
-        preferences.synthesisProvider === 'hosted_gemini' &&
-        platform.synthesis &&
-        platform.connectivity.isOnline()
-      ) {
-        const gate = canUseCapability('hosted_synthesis');
-        if (!gate.allowed) {
-          openUpgradeModal(gate.reason);
-          return {
-            ok: false,
-            prompt: q,
-            provider: 'hosted_gemini',
-            modelId: preferences.hostedAiModel,
-            latencyMs: Date.now() - startedAt,
-            answer: '',
-            stations: [],
-            error: gate.reason,
-          };
-        }
-
-        try {
-          const asked = await platform.synthesis!.ask({
-            question: q,
-            requestedModel: preferences.hostedAiModel,
-            entitlementTier: entitlement.tier,
-            prepaidCreditsCents: entitlement.hostedAiCreditsCents,
-            passages: scoredPassages,
-            personalNotes: scoredNotes,
-          });
-
-          if (!asked.ok) {
-            return {
-              ok: false,
-              prompt: q,
-              provider: 'hosted_gemini',
-              modelId: preferences.hostedAiModel,
-              latencyMs: Date.now() - startedAt,
-              answer: '',
-              stations: [],
-              error: asked.error,
-            };
-          }
-          const data = asked.value;
-
-          if (data.billing) {
-            const chargeCents = data.billing.billedCents;
-            setEntitlement((prev) => ({
-              ...prev,
-              hostedAiCreditsCents: Math.max(
-                0,
-                Number((prev.hostedAiCreditsCents - chargeCents).toFixed(4))
-              ),
-              hostedAiTotalSpentCents: Number(
-                (prev.hostedAiTotalSpentCents + chargeCents).toFixed(4)
-              ),
-              hostedAiRequestsCount: prev.hostedAiRequestsCount + 1,
-            }));
-          }
-
-          return {
-            ok: true,
-            prompt: q,
-            provider: 'hosted_gemini',
-            modelId: data.modelId || preferences.hostedAiModel,
-            latencyMs: data.latencyMs ?? Date.now() - startedAt,
-            answer: data.answer || '',
-            stations: data.stations ?? [],
-            billing: data.billing,
-          };
-        } catch (err) {
-          return {
-            ok: false,
-            prompt: q,
-            provider: 'hosted_gemini',
-            modelId: preferences.hostedAiModel,
-            latencyMs: Date.now() - startedAt,
-            answer: '',
-            stations: [],
-            error: err instanceof Error ? err.message : 'The online assistant did not answer.',
-          };
-        }
+  /** Opens a passage, first listing its article when the shell keeps the ZIM and it was never opened. */
+  const openPassage = useCallback(
+    (at: { zimId: string; articleId: string; semanticAnchor?: string }, focusNoteId?: string): boolean => {
+      if (!articles.some((a) => a.id === at.articleId)) {
+        const book = archives.find((a) => a.id === at.zimId);
+        if (book?.keptBy !== 'shell') return false;
+        const stub = shellArticleStub(book, at.articleId.slice(book.id.length + 2));
+        setArticles((prev) => (prev.some((a) => a.id === stub.id) ? prev : [stub, ...prev]));
       }
-
-      // Honest Offline Extractive Fallback (no fake LLM generation)
-      const topPassage = scoredPassages[0];
-      const topNote = scoredNotes[0];
-      const stations: CitationStation[] = [];
-      const answerChunks: string[] = [];
-
-      if (topPassage) {
-        stations.push({
-          stepIndex: stations.length,
-          citeId: topPassage.citeId,
-          sourceKind: 'zim_passage',
-          sourceId: topPassage.citeId,
-          articleId: topPassage.articleId,
-          semanticAnchor: topPassage.semanticAnchor,
-          title: topPassage.semanticLabel.slice(0, 44),
-          sourceRef: `${topPassage.zimId} · ${topPassage.articleTitle}`,
-          colorToken: 'primary',
-          aiNoteText: topPassage.text.slice(0, 180),
-        });
-        answerChunks.push(
-          `From mounted ZIM "${topPassage.articleTitle}": ${topPassage.text.slice(0, 210)} [${stations.length}]`
-        );
-      }
-
-      if (topNote) {
-        stations.push({
-          stepIndex: stations.length,
-          citeId: `note-${topNote.noteId}`,
-          sourceKind: 'personal_note',
-          sourceId: topNote.noteId,
-          articleId: topNote.articleId,
-          semanticAnchor: topNote.semanticAnchor,
-          title: `Personal note · ${topNote.semanticLabel.slice(0, 28)}`,
-          sourceRef: `Personal Note · ${topNote.articleTitle}`,
-          colorToken: 'tertiary',
-          aiNoteText: topNote.content.slice(0, 180),
-        });
-        answerChunks.push(
-          `Matching personal note: "${topNote.content.slice(0, 180)}" [${stations.length}]`
-        );
-      }
-
-      return {
-        ok: true,
-        prompt: q,
-        provider: 'offline_extractive',
-        modelId: 'offline-extractive-index',
-        latencyMs: Date.now() - startedAt,
-        answer:
-          answerChunks.join(' ') ||
-          'No matching offline ZIM passages or personal notes were found for that query.',
-        stations,
-      };
+      navigate('R05', { zimId: at.zimId, articleId: at.articleId, semanticAnchor: at.semanticAnchor, focusNoteId });
+      return true;
     },
-    [
-      articles,
-      canUseCapability,
-      entitlement.hostedAiCreditsCents,
-      entitlement.tier,
-      notes,
-      openUpgradeModal,
-      preferences.hostedAiModel,
-      preferences.localAiModel,
-      preferences.synthesisProvider,
-    ]
+    [archives, articles, navigate]
   );
+
+  const openNote = useCallback(
+    (noteId: string) => {
+      const note = notes.find((n) => n.id === noteId);
+      if (!note) {
+        showToast('That note has been deleted.');
+        return;
+      }
+      const at = resolveNoteAnchor(note);
+      if (at.status === 'excluded') {
+        navigate('R06');
+        return;
+      }
+      openPassage(
+        {
+          zimId: at.targetZimId ?? note.zimId,
+          articleId: at.targetArticleId ?? note.articleId,
+          semanticAnchor: at.targetAnchor,
+        },
+        note.id
+      );
+    },
+    [navigate, notes, openPassage, resolveNoteAnchor, showToast]
+  );
+
+  const openSource = useCallback(
+    (source: ChatSource) => {
+      if (source.kind === 'note') openNote(source.id);
+      else if (!openPassage(source)) showToast('That article is no longer on this device.');
+    },
+    [openNote, openPassage, showToast]
+  );
+
+  const acceptSynthesis = useCallback((text: string, saved: SavedSynthesis, replacesNoteId?: string): string => {
+    const updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const label = saved.question.length > 80 ? `${saved.question.slice(0, 79)}…` : saved.question;
+    if (replacesNoteId) {
+      setNotes((prev) =>
+        prev.map((n) => (n.id === replacesNoteId ? { ...n, htmlContent: text, synthesis: saved, updatedAt } : n))
+      );
+      return replacesNoteId;
+    }
+    // It sits at the first passage it rests on.
+    const at = saved.evidence.find((e) => e.kind === 'passage') ?? saved.evidence[0];
+    const id = `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setNotes((prev) => [
+      {
+        id,
+        zimId: at.zimId,
+        articleId: at.articleId,
+        articleTitle: at.articleTitle,
+        semanticAnchor: at.semanticAnchor,
+        semanticLabel: label,
+        anchorFingerprint: computePassageFingerprint(at.text),
+        badges: [saved.form === 'checklist' ? 'Checklist' : 'Answer'],
+        kind: 'type',
+        isAiGenerated: true,
+        htmlContent: text,
+        synthesis: saved,
+        updatedAt,
+      },
+      ...prev,
+    ]);
+    return id;
+  }, []);
 
   const refreshStorageLocations = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
     try {
@@ -2387,8 +2195,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         clearPendingScrollAnchor: () => setPendingScrollAnchor(null),
         pendingFocusNoteId,
         clearPendingFocusNoteId: () => setPendingFocusNoteId(null),
-        scrollToLocalAiFlag,
-        clearScrollToLocalAiFlag: () => setScrollToLocalAiFlag(false),
         librarySelectedZims,
         toggleLibrarySelectZim,
         setLibrarySelectedZims,
@@ -2414,12 +2220,12 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         chatbotEnabled: SYNTHESIS_CHATBOT_ENABLED,
         communityPortalEnabled: COMMUNITY_PORTAL_ENABLED,
         communityPortalUrl: COMMUNITY_PORTAL_URL,
-        runSynthesis,
+        openNote,
+        openSource,
+        acceptSynthesis,
         entitlement,
         billingConfig,
         billingPackages,
-        billingCreditPackages,
-        hasCreditsPaywall,
         hasDashboardPaywall,
         billingLoading,
         billingError,

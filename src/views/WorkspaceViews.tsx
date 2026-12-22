@@ -4,7 +4,8 @@ import {
   PreDownloadDynDonConfig,
   PreDownloadDynDonModal,
 } from '../components/PreDownloadDynDonModal';
-import { SynthesisRunResult, useEnzime } from '../context/EnzimeContext';
+import { AssistantPanel, AssistantSettings, SavedAnswer } from '../chat/screens';
+import { useEnzime } from '../context/EnzimeContext';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
 import { KOKORO_VOICES, KokoroEngineStatus, kokoroTts } from '../lib/kokoroClient';
 import { isValidAppUserId, sanitizeExternalHttpsUrl } from '../lib/billingShared';
@@ -22,6 +23,7 @@ export const NotesView: React.FC = () => {
     deleteNote,
     updateNoteContent,
     resolveNoteAnchor,
+    openNote,
     exportWorkspaceNotesJson,
     isProActive,
     openUpgradeModal,
@@ -169,6 +171,9 @@ export const NotesView: React.FC = () => {
                     {note.articleTitle} · {resolution.targetZimId ?? note.zimId}
                   </p>
 
+                  {note.synthesis ? (
+                    <SavedAnswer noteId={note.id} text={note.htmlContent} />
+                  ) : (
                   <div
                     contentEditable
                     suppressContentEditableWarning
@@ -181,6 +186,7 @@ export const NotesView: React.FC = () => {
                   >
                     {note.htmlContent}
                   </div>
+                  )}
 
                   {note.sketchDataUrl && (
                     <img
@@ -218,13 +224,7 @@ export const NotesView: React.FC = () => {
                     {resolution.status !== 'excluded' && (
                       <button
                         type="button"
-                        onClick={() =>
-                          navigate('R05', {
-                            articleId: resolution.targetArticleId,
-                            semanticAnchor: resolution.targetAnchor,
-                            focusNoteId: note.id,
-                          })
-                        }
+                        onClick={() => openNote(note.id)}
                         className="min-h-[36px] px-gutter-md rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-md font-semibold"
                       >
                         Jump to passage
@@ -559,172 +559,12 @@ export const SearchView: React.FC = () => {
 };
 
 /* O01 · Offline Cross-Archive Search & Research */
-export const ResearchView: React.FC = () => {
-  const {
-    archives,
-    notes,
-    runSynthesis,
-    navigate,
-  } = useEnzime();
-  const [selectedZims, setSelectedZims] = useState<string[]>(() => archives.map((z) => z.id));
-  const [question, setQuestion] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<SynthesisRunResult | null>(null);
-
-  useEffect(() => {
-    setSelectedZims(archives.map((z) => z.id));
-  }, [archives.length]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!question.trim()) return;
-    setLoading(true);
-    const res = await runSynthesis({
-      question,
-      scopeZimIds: selectedZims,
-    });
-    setLoading(false);
-    setResult(res);
-  };
-
-  return (
-    <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-xl">
-      <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
-        <div className="flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-sm text-primary uppercase">
-            Across your ZIMs
-          </span>
-          <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-            Ask across your ZIMs and notes
-          </h1>
-          <p className="text-body-md text-on-surface-variant max-w-prose">
-            Answers come from your ZIMs and your notes, with a link back to each passage used.
-          </p>
-        </div>
-      </section>
-
-      <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
-        <div className="flex flex-wrap items-center gap-gutter-sm">
-          <span className="font-label text-label-md text-on-surface mr-gutter-sm">ZIMs included:</span>
-          {archives.map((z) => {
-            const active = selectedZims.includes(z.id);
-            return (
-              <button
-                key={z.id}
-                type="button"
-                onClick={() =>
-                  setSelectedZims((prev) =>
-                    prev.includes(z.id) ? prev.filter((id) => id !== z.id) : [...prev, z.id]
-                  )
-                }
-                className={`min-h-[36px] px-gutter-md rounded border font-mono text-mono-sm transition-colors ${
-                  active
-                    ? 'bg-secondary-container text-primary border-primary'
-                    : 'bg-surface-container text-on-surface-variant border-outline-variant'
-                }`}
-              >
-                {z.shortLabel}
-              </button>
-            );
-          })}
-          <span className="font-mono text-mono-sm text-tertiary bg-tertiary-container px-gutter-sm py-1 rounded-sm">
-            plus your {notes.length} notes
-          </span>
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-gutter-sm">
-          <input
-            type="text"
-            value={question}
-            placeholder="Ask across your ZIMs and notes..."
-            onChange={(e) => setQuestion(e.target.value)}
-            className="flex-1 min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={loading || !question.trim()}
-            className="min-h-[44px] px-gutter-xl rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg font-semibold shrink-0 disabled:opacity-40"
-          >
-            {loading ? 'Searching...' : 'Search'}
-          </button>
-        </form>
-      </div>
-
-      {result && (
-        <section className="bg-surface-container-low border border-primary rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
-          <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-md">
-            <div className="flex items-center gap-gutter-sm">
-              <span className="font-label text-label-sm text-primary uppercase">
-                {result.ok ? 'What your ZIMs say' : 'Notice'}
-              </span>
-            </div>
-            <span className="font-mono text-mono-sm text-outline tabular-nums">
-              {(result.latencyMs / 1000).toFixed(2)}s
-            </span>
-          </div>
-
-          {!result.ok ? (
-            <p className="text-body-md text-tertiary">{result.error}</p>
-          ) : (
-            <>
-              <p className="text-body-md text-on-surface leading-relaxed">{result.answer}</p>
-
-              <div className="flex flex-col gap-gutter-sm">
-                <h2 className="font-title text-title-md text-on-surface">
-                  Passages used ({result.stations.length})
-                </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                  {result.stations.map((st, i) => {
-                    const isNote = st.sourceKind === 'personal_note';
-                    return (
-                      <button
-                        key={`${st.citeId}-${i}`}
-                        type="button"
-                        onClick={() =>
-                          isNote
-                            ? navigate('R05', {
-                                articleId: st.articleId,
-                                semanticAnchor: st.semanticAnchor,
-                                focusNoteId: st.sourceId,
-                              })
-                            : navigate('R05', {
-                                articleId: st.articleId,
-                                semanticAnchor: st.semanticAnchor,
-                              })
-                        }
-                        className="bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md text-left flex flex-col gap-1 transition-colors"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={`font-mono text-mono-sm px-gutter-xs py-0.5 rounded-sm ${
-                              isNote
-                                ? 'text-tertiary bg-tertiary-container'
-                                : 'text-primary bg-success-container'
-                            }`}
-                          >
-                            [{i + 1}] {isNote ? 'YOUR NOTE' : 'FROM A ZIM'}
-                          </span>
-                          <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">
-                            open_in_new
-                          </span>
-                        </div>
-                        <span className="font-label text-label-lg text-on-surface">{st.title}</span>
-                        <span className="font-mono text-mono-sm text-outline">{st.sourceRef}</span>
-                        <span className="text-body-sm text-on-surface-variant line-clamp-2">
-                          {st.aiNoteText}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </>
-          )}
-        </section>
-      )}
-    </div>
-  );
-};
+export const ResearchView: React.FC = () => (
+  <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[840px] w-full mx-auto flex flex-col gap-gutter-lg">
+    <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">Ask your ZIMs and notes</h1>
+    <AssistantPanel />
+  </div>
+);
 
 /* R03 · Import Real Local .zim & Verify SHA-256 */
 export const ArchiveImportView: React.FC = () => {
@@ -3056,6 +2896,7 @@ export const PreferencesView: React.FC = () => {
 
         {/* Right: Account, Subscription & Billing Center (5 cols) */}
         <div className="lg:col-span-5 flex flex-col gap-gutter-lg">
+          <AssistantSettings />
           <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-md">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-gutter-sm">

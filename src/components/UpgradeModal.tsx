@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useEnzime } from '../context/EnzimeContext';
 import { PaywallPlacement, sanitizeExternalHttpsUrl } from '../lib/billingShared';
-import { SYNTHESIS_CHATBOT_ENABLED } from '../data/initialData';
 
 function formatShortDate(iso: string | null | undefined): string {
   if (!iso) return '—';
@@ -24,7 +23,6 @@ interface PlacementCopy {
     | 'pro_packs'
     | 'backups'
     | 'lifetime'
-    | 'ai_credits'
     | 'editor';
 }
 
@@ -103,13 +101,6 @@ const PLACEMENT_COPY: Record<PaywallPlacement, PlacementCopy> = {
     subheadline: 'For kits and devices that may never see a card or a connection again.',
     highlightFeatureKey: 'lifetime',
   },
-  ai_credits_cross_sell: {
-    kicker: 'Hosted search credits',
-    headline: 'Credits for answers written from your ZIMs',
-    subheadline:
-      'A credit is spent only when you ask for a written answer. Searching your ZIMs costs nothing.',
-    highlightFeatureKey: 'ai_credits',
-  },
   zim_author_studio: {
     kicker: 'ZIM editor',
     headline: 'Edit articles and write your own ZIMs',
@@ -167,8 +158,6 @@ export const UpgradeModal: React.FC = () => {
     closeUpgradeModal,
     billingConfig,
     billingPackages,
-    billingCreditPackages,
-    hasCreditsPaywall,
     hasDashboardPaywall,
     billingLoading,
     billingError,
@@ -187,7 +176,6 @@ export const UpgradeModal: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'pro' | 'cross_sell'>('pro');
   const [selectedPkgId, setSelectedPkgId] = useState<string>('');
-  const [selectedCreditPkgId, setSelectedCreditPkgId] = useState<string>('');
   const [customerEmail, setCustomerEmail] = useState<string>('');
   const [editingAccount, setEditingAccount] = useState(false);
   const [accountDraft, setAccountDraft] = useState(entitlement.appUserId);
@@ -267,22 +255,9 @@ export const UpgradeModal: React.FC = () => {
     }
   }, [billingPackages, selectedPkgId, upgradeModalPreferredPkgId]);
 
-  useEffect(() => {
-    if (billingCreditPackages.length === 0) return;
-    if (!billingCreditPackages.some((p) => p.id === selectedCreditPkgId)) {
-      setSelectedCreditPkgId(billingCreditPackages[0].id);
-    }
-  }, [billingCreditPackages, selectedCreditPkgId]);
-
   const selectedPackage = useMemo(
     () => billingPackages.find((p) => p.id === selectedPkgId) ?? billingPackages[0],
     [billingPackages, selectedPkgId]
-  );
-
-  const selectedCreditPackage = useMemo(
-    () =>
-      billingCreditPackages.find((p) => p.id === selectedCreditPkgId) ?? billingCreditPackages[0],
-    [billingCreditPackages, selectedCreditPkgId]
   );
 
   if (!upgradeModalOpen) return null;
@@ -325,14 +300,13 @@ export const UpgradeModal: React.FC = () => {
     }
   };
 
-  const handleOpenNativePaywall = async (useCreditsOffering = false) => {
+  const handleOpenNativePaywall = async () => {
     setLocalError(null);
     setUseNativePaywallView(true);
     const trimmedEmail = customerEmail.trim();
     const res = await launchNativePaywall(
       nativePaywallContainerRef.current ?? undefined,
-      trimmedEmail || undefined,
-      useCreditsOffering ? 'credits' : 'plans'
+      trimmedEmail || undefined
     );
     if (!res.ok) {
       setUseNativePaywallView(false);
@@ -559,14 +533,6 @@ export const UpgradeModal: React.FC = () => {
                       {formatShortDate(entitlement.graceExpiresAtIso)}
                     </span>
                   </div>
-                  {SYNTHESIS_CHATBOT_ENABLED && (
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-outline text-[11px]">Search credits</span>
-                      <span className="text-on-surface">
-                        ${(entitlement.hostedAiCreditsCents / 100).toFixed(2)}
-                      </span>
-                    </div>
-                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-gutter-sm pt-1">
@@ -673,7 +639,7 @@ export const UpgradeModal: React.FC = () => {
                     {hasDashboardPaywall && (
                       <button
                         type="button"
-                        onClick={() => handleOpenNativePaywall(false)}
+                        onClick={() => handleOpenNativePaywall()}
                         className="font-label text-label-sm text-primary hover:underline whitespace-nowrap"
                       >
                         Open the full-screen version
@@ -762,7 +728,7 @@ export const UpgradeModal: React.FC = () => {
           </>
         )}
 
-        {/* TAB 2: CROSS-SELLS & ADD-ONS (Lifetime Field Pass + RevenueCat ai_credits Offering) */}
+        {/* TAB 2: CROSS-SELLS & ADD-ONS (Lifetime Field Pass) */}
         {!useNativePaywallView && activeTab === 'cross_sell' && (
           <div className="flex flex-col gap-gutter-lg">
             {/* Cross-Sell 1: Lifetime Field Pass */}
@@ -790,89 +756,6 @@ export const UpgradeModal: React.FC = () => {
                     : `Pay once · ${lifetimePackage.formattedPrice}`}
                 </button>
               </section>
-            )}
-
-            {/* Cross-Sell 2: Prepaid Zero-Subsidy Hosted AI Credits (ai_credits RevenueCat Offering) */}
-            {SYNTHESIS_CHATBOT_ENABLED && billingCreditPackages.length > 0 && (
-            <section className="flex flex-col gap-gutter-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="font-title text-title-md text-on-surface">
-                    Search credits
-                  </h3>
-                  <p className="text-body-sm text-on-surface-variant">
-                    Current balance:{' '}
-                    <strong className="font-mono text-on-surface tabular-nums">
-                      ${(entitlement.hostedAiCreditsCents / 100).toFixed(2)}
-                    </strong>{' '}
-                    · Cost-plus pricing, credits never expire, zero subscription required.
-                  </p>
-                </div>
-                {hasCreditsPaywall && (
-                  <button
-                    type="button"
-                    onClick={() => handleOpenNativePaywall(true)}
-                    className="font-label text-label-sm text-primary hover:underline whitespace-nowrap"
-                  >
-                    Open the full-screen version
-                  </button>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
-                {billingCreditPackages.map((pkg) => {
-                  const isSelected = selectedCreditPackage?.id === pkg.id;
-                  return (
-                    <button
-                      key={pkg.id}
-                      type="button"
-                      onClick={() => setSelectedCreditPkgId(pkg.id)}
-                      aria-pressed={isSelected}
-                      className={`text-left rounded-md p-gutter-md border transition-colors flex flex-col justify-between gap-2 ${
-                        isSelected
-                          ? 'bg-surface-container border-primary ring-1 ring-primary'
-                          : 'bg-surface-container-lowest border-outline-variant hover:border-primary/60'
-                      }`}
-                    >
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="font-label text-label-md text-on-surface font-semibold">
-                            {pkg.title}
-                          </span>
-                          {pkg.badge && (
-                            <span className="font-mono text-[11px] text-primary font-semibold">
-                              {pkg.badge}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[12px] text-on-surface-variant">{pkg.subtitle}</p>
-                      </div>
-                      <div className="flex items-baseline gap-1.5 pt-1 border-t border-outline-variant/50">
-                        <span className="font-headline text-title-lg text-primary tabular-nums">
-                          {pkg.formattedPrice}
-                        </span>
-                        <span className="font-mono text-[12px] text-outline">{pkg.periodLabel}</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex justify-end pt-1">
-                <button
-                  type="button"
-                  disabled={billingLoading || !selectedCreditPackage}
-                  onClick={() => handlePurchasePackage(selectedCreditPackage)}
-                  className="min-h-[42px] px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:border-primary font-label text-label-md font-semibold whitespace-nowrap disabled:opacity-60"
-                >
-                  {billingLoading
-                    ? 'Opening…'
-                    : selectedCreditPackage
-                    ? `Add ${selectedCreditPackage.title} (${selectedCreditPackage.formattedPrice})`
-                    : 'Add credits'}
-                </button>
-              </div>
-            </section>
             )}
           </div>
         )}

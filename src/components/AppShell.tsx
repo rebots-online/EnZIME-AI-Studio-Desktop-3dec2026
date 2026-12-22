@@ -150,22 +150,24 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     { id: 'R01', label: 'Library', icon: 'local_library', active: isLibraryActive },
     { id: 'R05', label: 'Reader', icon: 'menu_book', active: route === 'R05' },
     { id: 'R06', label: 'Notes', icon: 'edit_note', active: route === 'R06' },
+    ...(chatbotEnabled
+      ? [{ id: 'O01' as RouteId, label: 'Ask', icon: 'travel_explore', active: route === 'O01' }]
+      : []),
   ];
 
   const toolsNav: Array<{ id: RouteId; label: string; icon: string; active: boolean }> = [
     { id: 'R02', label: 'Get ZIMs', icon: 'cloud_download', active: isBrowseActive },
     { id: 'D01', label: 'Fit to storage', icon: 'sd_storage', active: isDynDonActive },
     { id: 'T01', label: 'Themes', icon: 'palette', active: route === 'T01' },
-    ...(chatbotEnabled
-      ? [{ id: 'O01' as RouteId, label: 'Across your ZIMs', icon: 'travel_explore', active: route === 'O01' }]
-      : []),
   ];
 
   const mobileTabs: Array<{ route: RouteId; label: string; icon: string; active: boolean }> = [
     { route: 'X01', label: 'Home', icon: 'home', active: route === 'X01' || route === 'X02' },
     { route: 'R01', label: 'Library', icon: 'local_library', active: isLibraryActive || isBrowseActive },
     { route: 'R05', label: 'Read', icon: 'menu_book', active: route === 'R05' },
-    { route: 'D01', label: 'Storage', icon: 'sd_storage', active: isDynDonActive },
+    chatbotEnabled
+      ? { route: 'O01', label: 'Ask', icon: 'travel_explore', active: route === 'O01' }
+      : { route: 'D01', label: 'Storage', icon: 'sd_storage', active: isDynDonActive },
   ];
 
   const systemNav: Array<{ id: RouteId; label: string; icon: string; active: boolean }> = [

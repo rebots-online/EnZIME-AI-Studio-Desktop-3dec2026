@@ -14,7 +14,6 @@ export type PaywallPlacement =
   | 'library_stitch_upsell'
   | 'storage_sd_cross_sell'
   | 'lifetime_cross_sell'
-  | 'ai_credits_cross_sell'
   | 'zim_author_studio'
   | 'settings_account';
 

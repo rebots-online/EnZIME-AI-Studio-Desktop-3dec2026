@@ -46,10 +46,7 @@ export const INITIAL_PREFERENCES: EnzimePreferences = {
   ttsContinuous: true,
   ttsKaraokeGlow: true,
   ttsAutoScroll: true,
-  localAiModel: 'Llama-3.2-3B-Instruct-Q4_K_M (wllama3 native)',
-  hostedAiModel: 'gemini-4-hydrogen',
-  synthesisProvider: SYNTHESIS_CHATBOT_ENABLED ? 'hosted_gemini' : 'offline_extractive',
-  localAiEnabled: SYNTHESIS_CHATBOT_ENABLED,
+  assistantEngine: 'hosted',
   diagramZoomPercent: 115,
   mediaDetailPolicy: 'diagrams-compress-photos',
   autoVerifyChecksums: true,
@@ -86,9 +83,5 @@ export function createDefaultEntitlement(existingAppUserId?: string): Entitlemen
     isSandbox: false,
     subscriptionExpiresAtIso: null,
     offlineLease: null,
-    hostedAiCreditsCents: 0,
-    hostedAiTotalSpentCents: 0,
-    hostedAiRequestsCount: 0,
-    hostedAiCostPlusMultiplier: 1.35,
   };
 }

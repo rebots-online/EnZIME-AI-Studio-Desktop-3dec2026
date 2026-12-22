@@ -62,7 +62,7 @@ const ActiveRouteView: React.FC = () => {
     case 'R04':
       return <SearchView />;
     case 'O01':
-      // The assistant is hidden in this release; its screen is not reachable by any route.
+      // Lite has no assistant.
       return chatbotEnabled ? <ResearchView /> : <HomeView />;
     case 'T01':
       return <ThemeStudioView />;

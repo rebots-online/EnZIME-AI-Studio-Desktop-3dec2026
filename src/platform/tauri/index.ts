@@ -8,7 +8,7 @@
  * interface builds itself (the bundled book, DynDon results) stay in the web
  * view's own store, as in the browser adapter.
  */
-import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { KOKORO_MODEL_REPO, kokoroTts } from '../../lib/kokoroClient';
 import type { CatalogCollection } from '../../types/enzime';
@@ -43,6 +43,7 @@ import {
   webviewImportFile,
   webviewSpeech,
 } from '../webview/device';
+import { sharedModelUrls } from './sharedModels';
 import type {
   ArticleResponse,
   BillingEnvelope,
@@ -902,14 +903,12 @@ const billing: BillingPort = {
           offeringId: STORE_OFFERING,
         });
         const packages = offering.packages.map(storePackage).sort((a, b) => packageRank(a) - packageRank(b));
-        return { packages, creditPackages: [], hasHostedPaywall: true, hasCreditsPaywall: false };
+        return { packages, hasHostedPaywall: true };
       } catch (raw) {
         const failure = storeFailure(raw);
         return {
           packages: [],
-          creditPackages: [],
           hasHostedPaywall: false,
-          hasCreditsPaywall: false,
           error: failure.mode === 'preview' ? undefined : failure.error,
         };
       }
@@ -927,14 +926,12 @@ const billing: BillingPort = {
           isAnnual: plan.kind === 'lifetime',
         })
       );
-      return { packages, creditPackages: [], hasHostedPaywall: false, hasCreditsPaywall: false };
+      return { packages, hasHostedPaywall: false };
     } catch (raw) {
       const failure = syncFailure(raw);
       return {
         packages: [],
-        creditPackages: [],
         hasHostedPaywall: false,
-        hasCreditsPaywall: false,
         error: failure.mode === 'preview' ? undefined : failure.error,
       };
     }
@@ -1081,24 +1078,21 @@ export const tauriPlatform: EnzimePlatform = {
     promptInstall: null,
   }),
   library,
+  assistantStore:
+    import.meta.env.VITE_ENABLE_SYNTHESIS_CHATBOT === 'true'
+      ? {
+          offers: async (...args) => (await playStore()).available ? (await import('./assistantStore')).playOffers(...args) : null,
+          buy: async (...args) => (await import('./assistantStore')).buyPlayOffer(...args),
+        }
+      : undefined,
+  // The assistant's edition only; the lite build leaves this code out.
+  localModels:
+    import.meta.env.VITE_ENABLE_SYNTHESIS_CHATBOT === 'true'
+      ? { open: async (...args) => (await import('./localModels')).openSharedModel(...args) }
+      : undefined,
 };
 
-/* ── Shared model files (read-aloud voice) ───────────────────────────── */
-
-interface SharedModelFile {
-  file: string;
-  path: string;
-  sha256: string;
-  bytes: number;
-  reused: boolean;
-}
-
-interface SharedModelProgress {
-  repo: string;
-  file: string;
-  loaded: number;
-  total: number;
-}
+/* ── Shared model files ──────────────────────────────────────────────── */
 
 /**
  * The read-aloud voice lives in the shared storage all our apps use
@@ -1106,42 +1100,7 @@ interface SharedModelProgress {
  * downloads only what is missing; the voice worker then reads the files there.
  */
 export function connectSharedVoiceModel(): void {
-  kokoroTts.setModelSource(async (files, onProgress) => {
-    const perFile = new Map<string, { loaded: number; total: number }>();
-    const stop = await listen<SharedModelProgress>('shared-model-progress', ({ payload }) => {
-      if (payload.repo !== KOKORO_MODEL_REPO) return;
-      perFile.set(payload.file, { loaded: payload.loaded, total: payload.total });
-      let loaded = 0;
-      let total = 0;
-      for (const f of perFile.values()) {
-        loaded += f.loaded;
-        total += f.total;
-      }
-      onProgress(loaded, total);
-    });
-    try {
-      const resolved = await invoke<SharedModelFile[]>('shared_model_ensure', {
-        repo: KOKORO_MODEL_REPO,
-        files,
-      });
-      return Object.fromEntries(resolved.map((f) => [f.file, convertFileSrc(f.path)]));
-    } catch (raw) {
-      const text = String(raw);
-      if (text.startsWith('shared_storage_access_required')) {
-        await invoke('shared_storage_request_access').catch(() => undefined);
-        throw new Error(
-          'The read-aloud voice is kept in shared storage. Allow file access, then press play again.'
-        );
-      }
-      if (text.startsWith('shared_model_offline')) {
-        throw new Error('The read-aloud voice downloads once, the first time. Connect and press play again.');
-      }
-      if (text.startsWith('shared_model_busy')) {
-        throw new Error('Another of our apps is downloading the voice right now. Press play again in a minute.');
-      }
-      throw new Error(sentence(raw, 'The read-aloud voice could not be prepared.'));
-    } finally {
-      stop();
-    }
-  });
+  kokoroTts.setModelSource((files, onProgress) =>
+    sharedModelUrls(KOKORO_MODEL_REPO, files, onProgress, { name: 'read-aloud voice', retry: 'press play' })
+  );
 }

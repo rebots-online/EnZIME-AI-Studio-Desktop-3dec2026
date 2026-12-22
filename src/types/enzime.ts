@@ -1,3 +1,5 @@
+import type { SavedSynthesis } from '../chat/types';
+
 export type RouteId =
   | 'X01' // Home
   | 'R01' // Library
@@ -20,18 +22,6 @@ export type RouteId =
 export type NoteCaptureKind = 'type' | 'draw' | 'voice' | 'video' | 'snap' | 'image';
 
 export type EntitlementTier = 'free' | 'pro_lite' | 'pro_plus_local_ai';
-
-export type SynthesisProviderId = 'hosted_gemini' | 'offline_extractive' | 'on_device_wllama';
-
-export interface HostedAiBillingReceipt {
-  inputTokens: number;
-  outputTokens: number;
-  totalTokens: number;
-  upstreamCostUsd: number;
-  costPlusMultiplier: number;
-  billedCostUsd: number;
-  billedCents: number;
-}
 
 export interface OfflineEntitlementLease {
   payload: string;
@@ -56,10 +46,6 @@ export interface EntitlementState {
   isSandbox?: boolean;
   subscriptionExpiresAtIso?: string | null;
   offlineLease?: OfflineEntitlementLease | null;
-  hostedAiCreditsCents: number;
-  hostedAiTotalSpentCents: number;
-  hostedAiRequestsCount: number;
-  hostedAiCostPlusMultiplier: number;
 }
 
 export interface ZimArchive {
@@ -109,32 +95,6 @@ export interface ArticleBlock {
   diagramCaption?: string;
 }
 
-export interface CitationStation {
-  stepIndex: number;
-  citeId: string;
-  sourceKind?: 'zim_passage' | 'personal_note';
-  sourceId?: string;
-  articleId?: string;
-  semanticAnchor?: string;
-  title: string;
-  sourceRef: string;
-  colorToken: 'primary' | 'secondary' | 'tertiary';
-  aiNoteText: string;
-}
-
-export interface ArticleSynthesis {
-  prompt: string;
-  latencyLabel: string;
-  modelId?: string;
-  provider?: SynthesisProviderId;
-  responseParts: Array<{
-    text: string;
-    citeStep?: number;
-    colorToken?: 'primary' | 'secondary' | 'tertiary';
-  }>;
-  stations: CitationStation[];
-}
-
 export interface ZimArticle {
   id: string;
   zimId: string;
@@ -150,7 +110,6 @@ export interface ZimArticle {
   blocks: ArticleBlock[];
   /** True for articles read out of a shell-kept book, one at a time. */
   fromShell?: boolean;
-  synthesis: ArticleSynthesis;
 }
 
 export type HighlightColorId = 'yellow' | 'teal' | 'amber' | 'rose';
@@ -169,6 +128,8 @@ export interface AnchoredNote {
   kind: NoteCaptureKind;
   isAiGenerated?: boolean;
   htmlContent: string;
+  /** Set on an answer the reader accepted: the question, and the evidence as it stood then. */
+  synthesis?: SavedSynthesis;
   sketchDataUrl?: string;
   voiceDataUrl?: string;
   voiceDuration?: string;
@@ -327,10 +288,10 @@ export interface EnzimePreferences {
   ttsContinuous?: boolean;
   ttsKaraokeGlow: boolean;
   ttsAutoScroll: boolean;
-  localAiModel: string;
-  hostedAiModel: string;
-  synthesisProvider: SynthesisProviderId;
-  localAiEnabled: boolean;
+  /** Where answers are written: online with the customer's own key, or on this device. */
+  assistantEngine: 'hosted' | 'on_device';
+  /** Bytes the on-device assistant's model takes, once it has been fetched. */
+  localModelBytes?: number;
   diagramZoomPercent: number;
   mediaDetailPolicy: 'diagrams-compress-photos' | 'full' | 'diagrams-only';
   autoVerifyChecksums: boolean;
