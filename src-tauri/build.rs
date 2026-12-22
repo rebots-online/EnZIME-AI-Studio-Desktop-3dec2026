@@ -10,9 +10,9 @@
 use std::path::PathBuf;
 
 /// The only `.env` keys this build consumes. Nothing else is forwarded.
-/// Values come from the process environment, then `.env`, then the public
+/// Values come from the process environment, then `.env`, then the edition file, then the public
 /// defaults in the committed `.env.example` (the one documented key list).
-const STORAGE_ENV_KEYS: [&str; 12] = [
+const STORAGE_ENV_KEYS: [&str; 15] = [
     "VITE_APP_NAMESPACE",
     "VITE_STORAGE_SCOPE",
     "APP_STORAGE_NAMESPACE",
@@ -27,16 +27,41 @@ const STORAGE_ENV_KEYS: [&str; 12] = [
     // The swappable ZIM catalogue source.
     "APP_ZIM_CATALOG_URL",
     "APP_ZIM_CATALOG_NAME",
+    // The assistant's store offerings and where model files come from.
+    "REVENUECAT_OFFERING_CREDITS",
+    "REVENUECAT_OFFERING_LOCAL_AI",
+    "APP_MODEL_BASE_URL",
 ];
 
 /// Keys that must have a value for the shell to work at all.
-const REQUIRED_KEYS: [&str; 5] = [
+const REQUIRED_KEYS: [&str; 6] = [
     "VITE_APP_NAMESPACE",
     "VITE_STORAGE_SCOPE",
     "APP_STORAGE_NAMESPACE",
     "APP_ZIM_CATALOG_URL",
     "APP_ZIM_CATALOG_NAME",
+    "APP_MODEL_BASE_URL",
 ];
+
+/// The edition chosen by APP_EDITION: its tracked file sits between `.env` and `.env.example`.
+fn edition_file(root: &std::path::Path) -> Option<PathBuf> {
+    println!("cargo:rerun-if-env-changed=APP_EDITION");
+    let named = |file: &str| {
+        let bytes = std::fs::read(root.join(file)).ok()?;
+        parse_env_file(&bytes).into_iter().find(|(key, value)| key == "APP_EDITION" && !value.is_empty()).map(|(_, value)| value)
+    };
+    let edition = std::env::var("APP_EDITION")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .or_else(|| named(".env"))
+        .or_else(|| named(".env.example"))?;
+    let file = root.join(format!(".env.{edition}"));
+    let plain = edition.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    if !plain || !file.is_file() {
+        panic!("APP_EDITION={edition}: there is no .env.{edition}");
+    }
+    Some(file)
+}
 
 /// Minimal dotenv parse: `KEY=VALUE` lines, `#` comments, no interpolation.
 fn parse_env_file(bytes: &[u8]) -> Vec<(String, String)> {
@@ -66,6 +91,7 @@ fn main() {
     let env_files = [
         manifest_dir.parent().map(|root| root.join(".env")),
         Some(manifest_dir.join(".env")),
+        manifest_dir.parent().and_then(edition_file),
         manifest_dir.parent().map(|root| root.join(".env.example")),
     ];
     let mut file_values: Vec<(String, String)> = Vec::new();

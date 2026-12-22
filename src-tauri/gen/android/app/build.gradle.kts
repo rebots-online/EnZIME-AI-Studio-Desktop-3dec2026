@@ -9,7 +9,7 @@ plugins {
 /**
  * App configuration from the repository's .env files, read the same way as every
  * other build step (scripts/app_env.py): process environment, then `.env`, then
- * the committed defaults in `.env.example`. No generate step.
+ * the edition file `.env.<APP_EDITION>`, then the committed defaults in `.env.example`. No generate step.
  */
 val appEnv: Map<String, String> = run {
     val root = rootProject.projectDir.resolve("../../..").canonicalFile
@@ -27,7 +27,14 @@ val appEnv: Map<String, String> = run {
             key to value
         }.filter { it.second.isNotEmpty() }.toMap()
     }
-    val merged = parse(".env.example") + parse(".env")
+    val defaults = parse(".env.example")
+    val local = parse(".env")
+    val edition = System.getenv("APP_EDITION").orEmpty()
+        .ifEmpty { local["APP_EDITION"] ?: defaults["APP_EDITION"] ?: "" }
+    require(edition.isEmpty() || (Regex("[a-z0-9-]+").matches(edition) && root.resolve(".env.$edition").isFile)) {
+        "APP_EDITION=$edition: there is no .env.$edition"
+    }
+    val merged = defaults + (if (edition.isEmpty()) emptyMap() else parse(".env.$edition")) + local
     merged + System.getenv().filterKeys { it in merged.keys }.filterValues { it.isNotEmpty() }
 }
 fun appEnv(key: String): String = requireNotNull(appEnv[key]) { "$key must be set in .env or .env.example" }

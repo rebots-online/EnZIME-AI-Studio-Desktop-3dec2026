@@ -20,6 +20,9 @@ coverage/
 *.log
 .env*
 !.env.example
+# Tracked edition files (APP_EDITION); they hold no secrets.
+!.env.chatbot
+__pycache__/
 
 # Vendored trees are kept whole: no ignore rule applies inside VENDORED/.
 !VENDORED/

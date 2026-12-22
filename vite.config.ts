@@ -8,7 +8,8 @@ import {VitePWA} from 'vite-plugin-pwa';
 /**
  * App configuration (identity, links, switches) is read from the repository's
  * `.env` files the same way as every other build step: process environment,
- * then `.env`, then the committed defaults in `.env.example`. The defaults are
+ * then `.env`, then the edition file `.env.<APP_EDITION>`, then the committed
+ * defaults in `.env.example`. The defaults are
  * placed into process.env before Vite loads its env, so `import.meta.env.VITE_*`
  * and `%VITE_*%` in index.html see them. No generate step.
  */
@@ -27,10 +28,14 @@ function readEnvFile(file: string): Record<string, string> {
   }
   return out;
 }
-const appEnv = {
-  ...readEnvFile(path.resolve(__dirname, '.env.example')),
-  ...readEnvFile(path.resolve(__dirname, '.env')),
-};
+const defaults = readEnvFile(path.resolve(__dirname, '.env.example'));
+const local = readEnvFile(path.resolve(__dirname, '.env'));
+const edition = process.env.APP_EDITION || local.APP_EDITION || defaults.APP_EDITION || '';
+const editionFile = path.resolve(__dirname, `.env.${edition}`);
+if (edition && (!/^[a-z0-9-]+$/.test(edition) || !fs.existsSync(editionFile))) {
+  throw new Error(`APP_EDITION=${edition}: there is no .env.${edition}`);
+}
+const appEnv = {...defaults, ...(edition ? readEnvFile(editionFile) : {}), ...local};
 for (const [key, value] of Object.entries(appEnv)) {
   if (!process.env[key]) process.env[key] = value;
 }

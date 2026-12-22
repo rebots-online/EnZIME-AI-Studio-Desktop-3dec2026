@@ -15,7 +15,6 @@ export interface SignedEntitlementLeasePayload {
   issuedAtIso: string;
   subscriptionExpiresAtIso: string | null;
   graceExpiresAtIso: string;
-  hostedAiCreditsCents: number;
 }
 
 export interface SignedEntitlementLease {
@@ -36,7 +35,6 @@ interface WebhookSubscriberRecord {
   isSandbox: boolean;
   willRenew: boolean;
   subscriptionExpiresAtIso: string | null;
-  hostedAiCreditsCents: number;
   lastEventType: string;
   updatedAtIso: string;
 }
@@ -51,14 +49,6 @@ const APP_USER_ID_RE = /^[a-zA-Z0-9._:@$-]{3,128}$/;
 const PUBLIC_WEB_KEY_RE = /^(rcb_|rcb_sb_|strp_|pddl_|test_)[a-zA-Z0-9_-]{8,128}$/;
 const GRACE_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_PROCESSED_WEBHOOK_IDS = 5000;
-
-const CREDIT_PACK_CENTS_BY_PRODUCT: Record<string, number> = {
-  enzime_ai_credits_5: 500,
-  enzime_ai_credits_10: 1000,
-  enzime_ai_credits_20: 2000,
-  hosted_ai_credits_500: 500,
-  hosted_ai_credits_2000: 2000,
-};
 
 function getEntitlementConfig() {
   const proLiteId = (process.env.REVENUECAT_ENTITLEMENT_PRO_LITE || 'pro_lite').trim();
@@ -249,10 +239,6 @@ interface RcSubscriberResponse {
     management_url?: string | null;
     entitlements?: Record<string, RcSubscriberEntitlement>;
     subscriptions?: Record<string, RcSubscriberSubscription>;
-    non_subscriptions?: Record<
-      string,
-      Array<{ id?: string; purchase_date?: string; store?: string; is_sandbox?: boolean }>
-    >;
   };
 }
 
@@ -296,24 +282,6 @@ function resolveTierFromEntitlementMap(
   }
 
   return { tier: 'free', entitlementId: null, entry: null };
-}
-
-function computeCreditsFromNonSubscriptions(
-  nonSubs: RcSubscriberResponse['subscriber'] extends infer S
-    ? S extends { non_subscriptions?: infer N }
-      ? N
-      : undefined
-    : undefined
-): number {
-  if (!nonSubs || typeof nonSubs !== 'object') return 0;
-  let total = 0;
-  for (const [productId, txs] of Object.entries(nonSubs)) {
-    const centsEach = CREDIT_PACK_CENTS_BY_PRODUCT[productId];
-    if (centsEach && Array.isArray(txs)) {
-      total += centsEach * txs.length;
-    }
-  }
-  return total;
 }
 
 export function createRevenueCatRouter(): Router {
@@ -382,7 +350,6 @@ export function createRevenueCatRouter(): Router {
           issuedAtIso: now.toISOString(),
           subscriptionExpiresAtIso: cachedWebhook.subscriptionExpiresAtIso,
           graceExpiresAtIso,
-          hostedAiCreditsCents: cachedWebhook.hostedAiCreditsCents,
         };
         res.json({
           ok: true,
@@ -401,7 +368,6 @@ export function createRevenueCatRouter(): Router {
             verifiedAtIso: now.toISOString(),
             subscriptionExpiresAtIso: leasePayload.subscriptionExpiresAtIso,
             graceExpiresAtIso,
-            hostedAiCreditsCents: leasePayload.hostedAiCreditsCents,
           },
           lease: signLeasePayload(leasePayload),
         });
@@ -464,10 +430,6 @@ export function createRevenueCatRouter(): Router {
       const subscriptionExpiresAtIso = resolved.entry?.expires_date ?? null;
       const managementUrl = sanitizeHttpsUrl(subscriber?.management_url);
 
-      const apiCreditCents = computeCreditsFromNonSubscriptions(subscriber?.non_subscriptions);
-      const webhookCreditCents = cachedWebhook?.hostedAiCreditsCents ?? 0;
-      const hostedAiCreditsCents = Math.max(apiCreditCents, webhookCreditCents);
-
       const leasePayload: SignedEntitlementLeasePayload = {
         schema: 'enzime.entitlement.v1',
         appUserId,
@@ -481,7 +443,6 @@ export function createRevenueCatRouter(): Router {
         issuedAtIso: now.toISOString(),
         subscriptionExpiresAtIso,
         graceExpiresAtIso,
-        hostedAiCreditsCents,
       };
 
       res.json({
@@ -502,7 +463,6 @@ export function createRevenueCatRouter(): Router {
           verifiedAtIso: now.toISOString(),
           subscriptionExpiresAtIso,
           graceExpiresAtIso,
-          hostedAiCreditsCents,
         },
         lease: signLeasePayload(leasePayload),
       });
@@ -616,7 +576,6 @@ export function createRevenueCatRouter(): Router {
       const prev = webhookLedger.get(uid);
       let nextTier: EntitlementTier = prev?.tier ?? 'free';
       let nextWillRenew = prev?.willRenew ?? false;
-      let nextCredits = prev?.hostedAiCreditsCents ?? 0;
 
       if (
         eventType === 'INITIAL_PURCHASE' ||
@@ -641,10 +600,7 @@ export function createRevenueCatRouter(): Router {
         nextTier = 'free';
         nextWillRenew = false;
       } else if (eventType === 'NON_RENEWING_PURCHASE' && productId) {
-        const added = CREDIT_PACK_CENTS_BY_PRODUCT[productId] ?? 0;
-        if (added > 0) {
-          nextCredits += added;
-        } else if (entIds.length > 0) {
+        if (entIds.length > 0) {
           nextTier = entIds.includes(localAiId) ? 'pro_plus_local_ai' : 'pro_lite';
         }
       }
@@ -659,7 +615,6 @@ export function createRevenueCatRouter(): Router {
         isSandbox,
         willRenew: nextWillRenew,
         subscriptionExpiresAtIso: expirationIso ?? prev?.subscriptionExpiresAtIso ?? null,
-        hostedAiCreditsCents: nextCredits,
         lastEventType: eventType,
         updatedAtIso: nowIso,
       });

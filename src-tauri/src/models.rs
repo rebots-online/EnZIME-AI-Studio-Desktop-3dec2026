@@ -41,7 +41,8 @@ use tauri::{Emitter, Manager};
 
 use crate::state::AppState;
 
-const HF_BASE: &str = "https://huggingface.co";
+/// Where model files come from (APP_MODEL_BASE_URL in .env).
+const MODEL_BASE: &str = env!("APP_MODEL_BASE_URL");
 /// A writer that has not touched its lock for this long is presumed gone.
 const LOCK_TTL: Duration = Duration::from_secs(10 * 60);
 
@@ -209,7 +210,7 @@ impl Drop for Lock {
 }
 
 async fn fetch_tree(client: &reqwest::Client, repo: &str) -> Result<BTreeMap<String, TreeEntry>, String> {
-    let url = format!("{HF_BASE}/api/models/{repo}/tree/main?recursive=true");
+    let url = format!("{MODEL_BASE}/api/models/{repo}/tree/main?recursive=true");
     let resp = client.get(&url).send().await.map_err(|e| format!("shared_model_offline: {e}"))?;
     if !resp.status().is_success() {
         return Err(format!("shared_model_unavailable: the model list answered {}", resp.status()));
@@ -249,7 +250,7 @@ async fn download(
     let staging = root.join("models").join("staging").join(&key);
     fs::create_dir_all(&staging).map_err(|e| e.to_string())?;
     let part = staging.join(name);
-    let url = format!("{HF_BASE}/{repo}/resolve/main/{file}");
+    let url = format!("{MODEL_BASE}/{repo}/resolve/main/{file}");
     let mut resp = client.get(&url).send().await.map_err(|e| format!("shared_model_offline: {e}"))?;
     if !resp.status().is_success() {
         fs::remove_dir_all(&staging).ok();

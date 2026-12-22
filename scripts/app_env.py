@@ -4,7 +4,8 @@
 Order: process environment, then the private `.env`, then secret values in
 the files that `*_CREDENTIALS` keys point to (the private Admin-Manual
 repository holds the secrets; `.env` holds only the pointers), then the
-committed public defaults in `.env.example`. `python3 scripts/app_env.py KEY` prints one
+edition file `.env.<APP_EDITION>`, then the committed public defaults in
+`.env.example`. `python3 scripts/app_env.py KEY` prints one
 value, so shell scripts read the same configuration without a generate step.
 """
 import os
@@ -43,6 +44,12 @@ def load() -> dict:
     values = _parse(ROOT / '.env.example')
     local = {k: v for k, v in _parse(ROOT / '.env').items() if v != ''}
     env = {k: v for k, v in os.environ.items() if v != ''}
+    edition = env.get('APP_EDITION') or local.get('APP_EDITION') or values.get('APP_EDITION', '')
+    if edition:
+        overlay = ROOT / f'.env.{edition}'
+        if not re.fullmatch(r'[a-z0-9-]+', edition) or not overlay.is_file():
+            raise SystemExit(f'APP_EDITION={edition}: there is no .env.{edition}')
+        values.update({k: v for k, v in _parse(overlay).items() if v != ''})
     pointers = {**values, **local, **env}
     for key, value in pointers.items():
         if key.endswith('_CREDENTIALS') and value:
