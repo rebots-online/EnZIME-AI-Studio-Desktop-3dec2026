@@ -112,7 +112,7 @@ async fn native_http_partial_install_restart_and_annotation() {
         assert_eq!(count, 1);
     }
     assert!(!root.join("app/packs").exists());
-    let locations = std::fs::read_dir(root.join("chosen/packs"))
+    let locations = std::fs::read_dir(chosen(&root).join("packs"))
         .unwrap()
         .count();
     assert_eq!(locations, 1);

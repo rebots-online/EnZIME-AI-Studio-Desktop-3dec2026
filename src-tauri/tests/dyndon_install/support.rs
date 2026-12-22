@@ -239,15 +239,27 @@ pub fn root() -> PathBuf {
         .join("../target/dyndon-install-tests")
         .join(ulid::Ulid::new().to_string())
 }
+/// The destination the tests install into. Since the Dec 10 storage policy a
+/// pack may only go to a shared root, so this is the build's own shared
+/// primary for an app whose data directory is `root/app` (on desktop that is
+/// `root/<APP_STORAGE_NAMESPACE>`), not a private folder.
+pub fn chosen(root: &std::path::Path) -> PathBuf {
+    enzime_reader_lib::shared_storage::SharedStoragePolicy::new(&root.join("app"))
+        .unwrap()
+        .primary()
+        .path
+        .clone()
+}
 pub fn make_state(root: &std::path::Path, source: Arc<FixtureTransport>) -> AppState {
-    std::fs::create_dir_all(root.join("chosen")).unwrap();
+    let chosen = chosen(root);
+    std::fs::create_dir_all(&chosen).unwrap();
     std::fs::create_dir_all(root.join("app")).unwrap();
     let conn = storage_sqlite::open_with_pragmas(&root.join("app/reader.db")).unwrap();
     storage_sqlite::MigrationRunner::new(&conn)
         .apply_initial()
         .unwrap();
     storage_sqlite::apply_dyndon_schema(&conn).unwrap();
-    conn.execute("INSERT OR IGNORE INTO storage_roots(storage_root_id,display_name,kind,platform_locator,writable,created_at_ms,updated_at_ms) VALUES('chosen','Chosen','app_private',?1,1,1,1)",[root.join("chosen").to_str().unwrap()]).unwrap();
+    conn.execute("INSERT OR IGNORE INTO storage_roots(storage_root_id,display_name,kind,platform_locator,writable,created_at_ms,updated_at_ms) VALUES('chosen','Chosen','user_selected',?1,1,1,1)",[chosen.canonicalize().unwrap().to_str().unwrap()]).unwrap();
     let state = AppState::new_with_transfer(conn, root.join("app"), source).unwrap();
     state.annotations.ensure_local_layer().unwrap();
     state
