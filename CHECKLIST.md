@@ -250,6 +250,6 @@ desktop yet; those checks stay open below.
 - [x] **One Android keystore:** release refuses any Android file not signed with `APP_ANDROID_SIGNING_CERT_SHA256`. Proof: commit c744161.
 - [x] **Everything a build needs is tracked; secrets only in the Admin-Manual,** with pointers in `.env`. `.codegraph/` (rebuilt by the Admin-Manual's `ensure-codegraph.sh`) is the one local index left out.
 - [x] **What's New names only what's in the build:** editor, search, annotations, shared ZIMs and voice, private notes, on-device read-aloud.
-- [ ] **One four-platform build, published:** web, Windows, Linux, Android (signed APK and AAB) on GitHub Releases, each file opened and checked by `scripts/verify_release_assets.py`.
+- [x] **One four-platform build, published:** v1.36.66267 on GitHub Releases (pre-release), run 51178211923: web, Windows, Linux, Android; every file opened and checked by `scripts/verify_release_assets.py`; APK and AAB name `mba.robin.enzimeprepperslite` and carry the shared certificate; the web bundle contains the editor and no book or source wording.
 - [ ] **On a real device:** editor save and reopen, annotations, search, shared folder reuse with another of our apps. Not possible from the build environment.
 - [ ] **Known, not in lite:** four `src-tauri/tests/dyndon_install.rs` tests use a private root and fail the shared-root check (since Dec 10); CI does not run them.
