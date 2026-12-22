@@ -198,7 +198,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               </span>
               {!sidebarFolded && (
                 <span className="font-headline text-headline-sm text-on-surface tracking-tight whitespace-nowrap">
-                  EnZIME
+                  {APP.shortName}
                 </span>
               )}
             </button>

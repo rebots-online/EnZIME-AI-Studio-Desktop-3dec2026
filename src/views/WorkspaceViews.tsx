@@ -1267,7 +1267,7 @@ export const CatalogsView: React.FC = () => {
       <div
         role="tablist"
         aria-label="Where to look"
-        className="grid grid-cols-2 gap-gutter-xs bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xs max-w-lg"
+        className={`grid ${enzimeItems.length > 0 ? 'grid-cols-2' : 'grid-cols-1'} gap-gutter-xs bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xs max-w-lg`}
       >
         <button
           type="button"
@@ -1282,7 +1282,7 @@ export const CatalogsView: React.FC = () => {
         >
           Kiwix: Wikipedia and more
         </button>
-        <button
+        {enzimeItems.length > 0 && (<button
           type="button"
           role="tab"
           aria-selected={activeTab === 'enzime'}
@@ -1294,7 +1294,7 @@ export const CatalogsView: React.FC = () => {
           }`}
         >
           EnZIME packs ({enzimeItems.length})
-        </button>
+        </button>)}
       </div>
 
       {/* Kiwix Library Tab (Default — Wikipedia English Text-only, With Images & Media at Top) */}

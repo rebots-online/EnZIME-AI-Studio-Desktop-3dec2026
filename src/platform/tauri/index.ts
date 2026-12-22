@@ -142,6 +142,20 @@ const sharedBooks: BookStorePort = {
     if (!(await invoke<boolean>('book_exists', { name: zimId }))) await sharedBooks.read(zimId);
     return invoke<string>('book_sha256', { name: zimId });
   },
+  async saveFile(zimId, file) {
+    const token = await invoke<string>('book_stream_begin', { name: zimId });
+    try {
+      const piece = 8 * 1024 * 1024;
+      for (let at = 0; at < file.size; at += piece) {
+        const bytes = new Uint8Array(await file.slice(at, at + piece).arrayBuffer());
+        await invoke('book_stream_chunk', bytes, { headers: { 'x-stream-token': token } });
+      }
+    } catch (err) {
+      await invoke('book_stream_commit', { token, cancel: true }).catch(() => undefined);
+      throw err;
+    }
+    await invoke('book_stream_commit', { token });
+  },
 };
 
 /** Notes as one file each in the shared folder (see `SharedNotesPort`). */

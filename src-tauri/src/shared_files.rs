@@ -159,6 +159,87 @@ pub async fn book_save(state: tauri::State<'_, AppState>, request: Request<'_>) 
 }
 
 /// The whole book. Fails with `shared_book_missing` when no folder holds it.
+/// Books too big to pass in one piece arrive in chunks into a staging file next
+/// to the shelf, then are checked and renamed into place by `book_stream_commit`.
+static STREAMS: std::sync::Mutex<Option<std::collections::HashMap<String, (PathBuf, PathBuf, PathBuf, Vec<PathBuf>)>>> =
+    std::sync::Mutex::new(None);
+
+/// Places a staged file: an identical copy already there wins, a different book
+/// under the same name is refused, otherwise the staged file is renamed in.
+pub fn place_staged(staged: &Path, target: &Path, roots: &[PathBuf], name: &str) -> Result<(), String> {
+    let digest = sha256_file(staged)?;
+    if let Some(existing) = find_book(roots, name) {
+        let _ = fs::remove_file(staged);
+        if sha256_file(&existing)? == digest {
+            return Ok(());
+        }
+        return Err(format!(
+            "shared_book_name_taken: another book called '{name}' is already in the shared folder. Rename the file and try again."
+        ));
+    }
+    File::open(staged).and_then(|f| f.sync_all()).map_err(|e| e.to_string())?;
+    fs::rename(staged, target).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn book_stream_begin(state: tauri::State<'_, AppState>, name: String) -> Result<String, String> {
+    if !valid_book(&name) {
+        return Err(format!("shared_files_invalid: '{name}' is not a book file name"));
+    }
+    let (primary, all) = roots(&state).await?;
+    let dir = primary.join(BOOKS);
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let token = format!("{}-{}", std::process::id(), nanos);
+    let staged = dir.join(format!(".{name}.{token}.part"));
+    File::create(&staged).map_err(|e| e.to_string())?;
+    STREAMS
+        .lock()
+        .map_err(|_| "shared_files_busy")?
+        .get_or_insert_with(Default::default)
+        .insert(token.clone(), (staged, dir.join(&name), PathBuf::from(&name), all));
+    Ok(token)
+}
+
+#[tauri::command]
+pub async fn book_stream_chunk(request: Request<'_>) -> Result<(), String> {
+    let token = request
+        .headers()
+        .get("x-stream-token")
+        .and_then(|v| v.to_str().ok())
+        .ok_or("shared_files_invalid: the stream token is missing")?
+        .to_string();
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err("shared_files_invalid: the chunk bytes are missing".into());
+    };
+    let staged = STREAMS
+        .lock()
+        .map_err(|_| "shared_files_busy")?
+        .as_ref()
+        .and_then(|m| m.get(&token).map(|e| e.0.clone()))
+        .ok_or("shared_files_invalid: unknown stream")?;
+    let mut f = fs::OpenOptions::new().append(true).open(&staged).map_err(|e| e.to_string())?;
+    f.write_all(bytes).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn book_stream_commit(token: String, cancel: Option<bool>) -> Result<(), String> {
+    let (staged, target, name, roots) = STREAMS
+        .lock()
+        .map_err(|_| "shared_files_busy")?
+        .as_mut()
+        .and_then(|m| m.remove(&token))
+        .ok_or("shared_files_invalid: unknown stream")?;
+    if cancel.unwrap_or(false) {
+        let _ = fs::remove_file(&staged);
+        return Ok(());
+    }
+    let name = name.to_string_lossy().to_string();
+    tauri::async_runtime::spawn_blocking(move || place_staged(&staged, &target, &roots, &name))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 pub async fn book_read(state: tauri::State<'_, AppState>, name: String) -> Result<Response, String> {
     let (_, all) = roots(&state).await?;
@@ -358,6 +439,26 @@ mod tests {
         let leftovers: Vec<_> = fs::read_dir(shared.join("annotations/notes")).unwrap().flatten()
             .filter(|e| e.file_name().to_string_lossy().ends_with(".tmp")).collect();
         assert!(leftovers.is_empty());
+    }
+
+    /// A big book arrives in pieces and is placed only when complete.
+    #[test]
+    fn staged_book_is_placed_whole() {
+        let dir = tempfile::tempdir().unwrap();
+        let shared = dir.path().join("mba.robin");
+        let roots = vec![shared.clone()];
+        fs::create_dir_all(shared.join("zim")).unwrap();
+        let staged = shared.join("zim/.big.zim.1.part");
+        fs::write(&staged, b"ZIM\x04part one").unwrap();
+        fs::OpenOptions::new().append(true).open(&staged).unwrap().write_all(b" part two").unwrap();
+        assert!(list_books_named(&roots).is_empty());
+        place_staged(&staged, &shared.join("zim/big.zim"), &roots, "big.zim").unwrap();
+        assert_eq!(fs::read(shared.join("zim/big.zim")).unwrap(), b"ZIM\x04part one part two");
+        assert!(!staged.exists());
+    }
+
+    fn list_books_named(roots: &[PathBuf]) -> Vec<PathBuf> {
+        roots.iter().filter_map(|r| find_book(&[r.clone()], "big.zim")).collect()
     }
 
     /// After a restart the same files are read back; a half-written temporary

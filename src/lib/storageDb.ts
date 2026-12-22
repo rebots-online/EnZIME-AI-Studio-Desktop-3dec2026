@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify';
+import { APP } from '../config/app';
 import {
   ArticleBlock,
   ZimArchive,
@@ -166,8 +167,8 @@ function buildWorkspaceModelsFromParsedZim(
       topic: art.topic,
       kicker: art.kicker,
       title: art.title,
-      readProgressPercent: index === 0 ? 15 : 0,
-      lastReadLabel: 'Verified offline',
+      readProgressPercent: 0,
+      lastReadLabel: 'Not opened yet',
       byteLength: art.byteLength,
       blocks,
       synthesis: {
@@ -297,7 +298,7 @@ export function buildBundledStarterZimBytes(): { filename: string; bytes: Uint8A
       html: `
         <p>High-volume, low-pressure irrigation is the single most effective step in reducing bacterial load and preventing infection in acute soft-tissue wounds when sterile clinical facilities are unavailable.</p>
         <h2>1. Solution selection &amp; volume</h2>
-        <p>Potable drinking water is clinically equivalent to sterile normal saline for initial irrigation of uncomplicated lacerations. Use at least 150–500 mL per centimeter of wound length, delivered via an 18- or 19-gauge catheter tip to achieve 5–8 psi without driving debris deeper into tissue planes.</p>
+        <p>Clean drinking water can be used to irrigate an uncomplicated cut when sterile saline is not available. Use plenty of it, delivered as a steady low-pressure stream that rinses debris out without driving it deeper.</p>
         <div data-block-type="caution" data-label="Clinical caution">Avoid concentrated hydrogen peroxide or full-strength povidone-iodine inside open tissue beds; both damage fibroblasts and delay epithelialization.</div>
       `,
     },
@@ -310,7 +311,7 @@ export function buildBundledStarterZimBytes(): { filename: string; bytes: Uint8A
       html: `
         <p>Sodium-glucose cotransport in the small intestine remains intact during secretory diarrhea and restores intravascular volume safely across mild to moderate dehydration without intravenous access.</p>
         <h2>1. Standardized field ratio</h2>
-        <p>Dissolve 6 level teaspoons of sugar (25 g) and 1/2 level teaspoon of salt (2.9 g) in exactly 1.0 liter of clean drinking water. Stir until completely clear before sipping in 5–10 mL aliquots every few minutes.</p>
+        <p>The home recipe UNICEF publishes: 6 level teaspoons of sugar and half a level teaspoon of salt in 1 litre of clean drinking water. Stir until clear and give it in small sips every few minutes. Use ready-made oral rehydration salts when you have them.</p>
         <div data-block-type="caution" data-label="Osmotic safety check">Excess salt concentration draws fluid back into the gut lumen and worsens hypernatremia — tasting the solution should never exceed the saltiness of tears.</div>
       `,
     },
@@ -323,8 +324,8 @@ export function buildBundledStarterZimBytes(): { filename: string; bytes: Uint8A
       html: `
         <p>Unlike mechanical cartridge filters, a biosand filter relies primarily on the schmutzdecke biological layer — a living biofilm of protozoa, bacteria, and algae in the top 2 cm of fine sand — to consume pathogens.</p>
         <h2>1. Standing water depth &amp; media grading</h2>
-        <p>Maintain a standing water depth of exactly 4 to 5 cm above the sand bed during pause periods so dissolved oxygen diffuses downward to keep aerobic microbes alive.</p>
-        <div data-block-type="caution" data-label="Post-filtration disinfection">Biosand beds remove 90–99% of bacteria and protozoa but achieve lower log-reduction for enteric viruses — always follow filtration with solar disinfection (SODIS), boiling, or free chlorine when viral loads are suspected.</div>
+        <p>Keep a shallow layer of standing water over the sand during pause periods, at the depth the filter's design calls for, so oxygen reaches the living layer and keeps it alive.</p>
+        <div data-block-type="caution" data-label="Post-filtration disinfection">A biosand filter removes most bacteria and protozoa but fewer viruses, so follow it with boiling, solar disinfection (SODIS) or chlorine when viruses may be present.</div>
       `,
     },
     {
@@ -332,7 +333,7 @@ export function buildBundledStarterZimBytes(): { filename: string; bytes: Uint8A
       title: 'Pitot-static blockages & instrument interpretation',
       domain: 'Aviation & Navigation',
       topic: 'Flight Instruments',
-      kicker: 'FAA-H-8083-25C · Flight Instruments',
+      kicker: 'Aviation & Navigation · Flight Instruments',
       html: `
         <p>The airspeed indicator measures dynamic pressure (ram minus static) by comparing ram air pressure from the pitot tube against ambient static pressure from the static port.</p>
         <h2>1. Ram &amp; drain hole obstruction</h2>
@@ -370,13 +371,13 @@ export function buildBundledStarterZimBytes(): { filename: string; bytes: Uint8A
 
   const bytes = buildZimBinary({
     name: 'enzime_field_starter_2026',
-    title: 'EnZIME Field Starter · Medical, Water, Aviation & Power',
+    title: `${APP.shortName} Field Starter · Medical, Water, Aviation & Power`,
     description:
       'A starter book that comes with the app, covering Emergency Medicine, Water & Sanitation, Aviation & Navigation, and Off-Grid Power.',
     language: 'en',
-    creator: 'EnZIME Bundled Starter',
-    license: 'CC-BY-SA-4.0',
-    attribution: 'EnZIME Field Starter Contributors (CC BY-SA 4.0)',
+    creator: APP.publisher,
+    license: 'All rights reserved',
+    attribution: APP.copyright,
     articles,
   });
 

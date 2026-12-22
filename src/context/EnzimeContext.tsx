@@ -299,7 +299,7 @@ function shellBookToArchive(book: ShellBook): ZimArchive {
     originalSizeBytes: book.sizeBytes,
     articleCount: book.articleCount,
     language: book.language.slice(0, 2).toLowerCase() || 'en',
-    statusBadge: 'VERIFIED',
+    statusBadge: 'INSTALLED',
     description: book.description,
     lastOpenedLabel: book.lastOpenedAtIso
       ? `Opened ${new Date(book.lastOpenedAtIso).toLocaleDateString()}`
@@ -1399,6 +1399,13 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setDyndonSourceZims((prev) =>
           prev.includes(archive.id) ? prev : [...prev, archive.id]
         );
+        // Native apps keep a big book in the shared folder too, passed in pieces.
+        if (mountedZeroCopy && platform.books.saveFile) {
+          platform.books.saveFile(archive.id, file).catch((err: unknown) => {
+            console.error('Shared book save error:', err);
+            showToast(`${archive.title} is open, but it could not be kept in the shared folder. ${err instanceof Error ? err.message : ''}`.trim());
+          });
+        }
         showToast(
           mountedZeroCopy
             ? `${archive.title} is open (${formatBytes(archive.sizeBytes)})`
@@ -1503,11 +1510,18 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     async (zimId: string): Promise<{ ok: boolean; sha256?: string; detail: string }> => {
       const target = archives.find((a) => a.id === zimId);
       if (target?.keptBy === 'shell') {
-        return {
-          ok: true,
-          sha256: target.checksumSha256 || undefined,
-          detail: 'This book was checked against its published fingerprint when it was installed.',
-        };
+        // A catalogue book is read by the shell. What can be checked here is that it
+        // opens and its first page reads; say exactly that and claim nothing more.
+        try {
+          const opened = await platform.library.open(zimId);
+          if (opened.mainArticleKey) await platform.library.article(zimId, opened.mainArticleKey);
+          return {
+            ok: true,
+            detail: 'It opens and its first page reads. A full fingerprint check is not available for catalogue books in this version.',
+          };
+        } catch {
+          return { ok: false, detail: 'The book did not open. Remove it and download it again.' };
+        }
       }
       const blob = await platform.books.read(zimId);
       if (!target || !blob) {

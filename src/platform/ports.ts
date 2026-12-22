@@ -80,6 +80,11 @@ export interface BookStorePort {
   remove(zimId: string): Promise<void>;
   /** @returns 64 lowercase hex characters: SHA-256 of the whole file. */
   sha256(zimId: string): Promise<string>;
+  /**
+   * Native apps only: keeps a book of any size by passing it in pieces, so a
+   * multi-gigabyte file never has to sit in memory. Placed only when complete.
+   */
+  saveFile?(zimId: string, file: Blob): Promise<void>;
 }
 
 /* ── S3. Storage space ───────────────────────────────────────────────── */

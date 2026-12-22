@@ -73,7 +73,7 @@ export interface ZimArchive {
   originalSizeBytes: number;
   articleCount: number;
   language: string;
-  statusBadge: 'VERIFIED' | '68% SCALED' | 'DYNDON SCALED' | 'CUSTOM EXCERPT' | 'STITCHED';
+  statusBadge: 'VERIFIED' | 'INSTALLED' | '68% SCALED' | 'DYNDON SCALED' | 'CUSTOM EXCERPT' | 'STITCHED';
   description: string;
   lastOpenedLabel: string;
   lastOpenedRank: number;
