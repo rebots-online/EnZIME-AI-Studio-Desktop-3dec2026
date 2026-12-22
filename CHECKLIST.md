@@ -264,17 +264,35 @@ K02, K03, CHK-08H, CHK-09, owner's decisions of 2026-12-15 and 2026-12-22. Order
 four-platform build. `[/]` under way, `[X]` written, `✅` observed working. Proof goes beside each line.
 Replaces the Gemini, cost-plus and proxy wording of CHK-08, CHK-08H and CHK-10. CHK-08H's "no local model in Lite" still holds.
 
-- [ ] **CB-01 · Search whole installed ZIMs and notes for the answer.** Accept: a question finds a passage in an article never opened, in an installed ZIM, and a saved note.
-- [ ] **CB-02 · Conversation.** Follow-up questions keep their context; the conversation survives opening a citation and a restart. Accept: ask, open a citation, go back, ask a follow-up.
-- [ ] **CB-03 · Cited answers.** Every number in an answer opens its passage or note; numbers pointing at nothing are removed; disagreement between sources is shown; nothing found gives a plain "not in your ZIMs or notes". Accept: K02 question, a contradicting note, and an unanswerable question.
-- [ ] **CB-04 · Hosted key issued to the app.** 40% of payment as the limit, short expiry, reissued with what is left, no proxy, no trial. Accept: against stand-ins for RevenueCat and the provider, limits, reissue, refund, second device and no-credit cases give the right key or none.
-- [ ] **CB-05 · Hosted answers on every platform,** streamed straight from the provider. Accept: the app's requests go to the provider's address with the customer's key; an expired key is replaced once without the person noticing.
-- [ ] **CB-06 · Old proxy removed.** `POST /api/synthesis`, the Gemini SDK, cost-plus and hardcoded credit amounts are gone. Accept: no code path sends a question to our server.
-- [ ] **CB-07 · On-device answers on every platform** with wllama3 and a GGUF from shared storage. Accept: same question with no connection, zero outbound requests.
-- [ ] **CB-08 · On-device purchase rule.** Version current at purchase; newer with updates. Accept: each purchase date and updates state picks the right version.
-- [ ] **CB-09 · Editable draft.** Correct, reject or accept; accept as a note or a checklist with its evidence. Rejecting changes nothing. Accept: K03 first and last steps.
-- [ ] **CB-10 · Changed premise.** Editing a cited note flags the saved answer, keeps its wording, and replaces it only on approval. Accept: K03 middle steps.
-- [ ] **CB-11 · Preferences and purchase.** Pick the engine, see hosted credit left and the model's state, buy through RevenueCat; no price in code. Accept: screen shows real values from CB-04 and CB-08.
-- [ ] **CB-12 · Edition switch.** `APP_EDITION` builds either edition from one tree; ids `mba.robin.enzimepreppers` and `mba.robin.enzimeprepperslite`. Accept: both web builds pass; the lite bundle holds no chatbot screen, engine or model code.
-- [ ] **CB-13 · Configuration and documents.** New keys are generic, bare when missing, listed in `DOCS/CONFIGURATION.md` and the Admin-Manual. Rubric rows for CB-01 to CB-12.
+Proof so far (2026-12-22): the real conversation code and `server.ts` run against `scripts/ai-standins.mjs`, once as
+OpenRouter and once as Venice: 18 of 18 key checks and 20 of 20 conversation checks pass for each. Not yet run: the
+installed type check, both web builds, the app in a browser, the on-device engine, the Rust and Gradle builds. No line
+is `✅` until it is seen working in the app.
+
+- [X] **CB-01 · Search whole installed ZIMs and notes for the answer.** Accept: a question finds a passage in an article never opened, in an installed ZIM, and a saved note.
+  Proof: a question is answered from an article never opened, in a ZIM on the stub shelf, and from a saved note.
+- [X] **CB-02 · Conversation.** Follow-up questions keep their context; the conversation survives opening a citation and a restart. Accept: ask, open a citation, go back, ask a follow-up.
+  Proof: a follow-up keeps its subject, an unrelated question does not drag it in, and the conversation reloads from storage. Opening a citation needs the app.
+- [X] **CB-03 · Cited answers.** Every number in an answer opens its passage or note; numbers pointing at nothing are removed; disagreement between sources is shown; nothing found gives a plain "not in your ZIMs or notes". Accept: K02 question, a contradicting note, and an unanswerable question.
+  Proof: a number pointing at nothing is removed and the rest renumbered; a disagreement line is shown; nothing found gives the plain no without calling the provider.
+- [X] **CB-04 · Hosted key issued to the app.** 40% of payment as the limit, short expiry, reissued with what is left, no proxy, no trial. Accept: against stand-ins for RevenueCat and the provider, limits, reissue, refund, second device and no-credit cases give the right key or none.
+  Proof: limits, reissue with what is left, refund, second device, too many requests and no credit all give the right key or none, for both providers.
+- [X] **CB-05 · Hosted answers on every platform,** streamed straight from the provider. Accept: the app's requests go to the provider's address with the customer's key; an expired key is replaced once without the person noticing.
+  Proof: the question reaches only the provider and our service sees only the account id; a dead key is replaced once. Other platforms need their builds.
+- [X] **CB-06 · Old proxy removed.** `POST /api/synthesis`, the Gemini SDK, cost-plus and hardcoded credit amounts are gone. Accept: no code path sends a question to our server.
+  Proof: `POST /api/synthesis`, the Gemini SDK, the cost-plus factor and the credit amounts are deleted from `server.ts`, `package.json` and the app; the lock file no longer lists `@google/genai`.
+- [/] **CB-07 · On-device answers on every platform** with wllama3 and a GGUF from shared storage. Accept: same question with no connection, zero outbound requests.
+  Proof: `src/chat/onDevice.ts` is written against wllama 3.5.1. An unbought or missing model never falls back to online. The engine itself has not run.
+- [X] **CB-08 · On-device purchase rule.** Version current at purchase; newer with updates. Accept: each purchase date and updates state picks the right version.
+  Proof: bought December 25 gives the first version, bought after a later release gives that one, updates give the newest, nothing bought gives none.
+- [X] **CB-09 · Editable draft.** Correct, reject or accept; accept as a note or a checklist with its evidence. Rejecting changes nothing. Accept: K03 first and last steps.
+  Proof: correct, keep, save as note or checklist, and discard checked in the conversation code; discarding leaves the notes as they were.
+- [X] **CB-10 · Changed premise.** Editing a cited note flags the saved answer, keeps its wording, and replaces it only on approval. Accept: K03 middle steps.
+  Proof: an edited or deleted note is flagged, the saved words stay, and a rewrite uses the new note and never the old answer as a source.
+- [X] **CB-11 · Preferences and purchase.** Pick the engine, see hosted credit left and the model's state, buy through RevenueCat; no price in code. Accept: screen shows real values from CB-04 and CB-08.
+  Proof: written in `src/chat/ui/AssistantSettings.tsx`; reads credit and purchase from the service. Needs the app to see.
+- [/] **CB-12 · Edition switch.** `APP_EDITION` builds either edition from one tree; ids `mba.robin.enzimepreppers` and `mba.robin.enzimeprepperslite`. Accept: both web builds pass; the lite bundle holds no chatbot screen, engine or model code.
+  Proof: `scripts/app_env.py` gives each edition its own id and switches, and stops on an unknown edition. Both web builds still to run.
+- [X] **CB-13 · Configuration and documents.** New keys are generic, bare when missing, listed in `DOCS/CONFIGURATION.md` and the Admin-Manual. Rubric rows for CB-01 to CB-12.
+  Proof: `DOCS/CONFIGURATION.md`, `ENTITLEMENTS.md`, `FRONTEND_CONNECTIONS.md`, `TEST_RUBRIC.md` rows CHAT-01 to CHAT-10, README, `revenuecat-blueprint.json`, and the Admin-Manual build instructions.
 - [ ] **CB-14 · Four-platform build,** after every line above.

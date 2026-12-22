@@ -21,6 +21,20 @@ export interface Announcement {
 
 /** Newest first. Each entry states only what this build actually does. */
 export const ANNOUNCEMENTS: Announcement[] = [
+  ...(import.meta.env.VITE_ENABLE_SYNTHESIS_CHATBOT === 'true'
+    ? [
+        {
+          id: 'assistant',
+          revision: 1,
+          publishedAt: '2026-12-22',
+          title: 'Ask your ZIMs and notes',
+          body:
+            'Ask in your own words and get an answer from the ZIMs you installed and the notes you wrote, ' +
+            'with every source one tap away. Correct it, then save it as a note or a checklist. ' +
+            'If a note it rests on changes, the saved answer tells you.',
+        },
+      ]
+    : []),
   {
     id: 'lite-first-release',
     revision: 3,

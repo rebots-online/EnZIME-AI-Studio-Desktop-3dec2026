@@ -19,7 +19,7 @@ Written from the code on `master`, 2026-12-10. The same contract as TypeScript t
   S2 books ........ .zim bytes                 S8 speech ...... read aloud
   S3 space ........ free room, places          S9 capture ..... microphone, camera
   S4 catalog ...... list, plan, download       S10 connectivity online, offline-ready
-  S5 importFile ... pick a file                S11 synthesis .. ask across books (later)
+  S5 importFile ... pick a file                S11 assistant .. its model file and store
   S6 exportFile ... save, share, copy          S12 shell ...... back, paywall, open link
 ```
 
@@ -29,7 +29,7 @@ flowchart LR
   CTX --> P{EnzimePlatform}
   P --> S1[S1 kv] & S2[S2 books] & S3[S3 space] & S4[S4 catalog]
   P --> S5[S5 importFile] & S6[S6 exportFile] & S7[S7 billing] & S8[S8 speech]
-  P --> S9[S9 capture] & S10[S10 connectivity] & S11[S11 synthesis] & S12[S12 shell]
+  P --> S9[S9 capture] & S10[S10 connectivity] & S11[S11 assistant] & S12[S12 shell]
 ```
 
 ## 1. Conventions
@@ -90,17 +90,13 @@ These records cross the line in more than one connection. Field tables give ever
 | `isSandbox` | boolean | The purchase was a store test purchase | |
 | `subscriptionExpiresAtIso` | time or null | End of the paid period | null for pay-once access |
 | `offlineLease` | record or null | Signed copy of the access (2.3) | |
-| `hostedAiCreditsCents` | number | Prepaid assistant credit | Whole cents, 0 or more |
-| `hostedAiTotalSpentCents` | number | Credit used so far | 0 or more |
-| `hostedAiRequestsCount` | number | Assistant questions asked | Whole number, 0 or more |
-| `hostedAiCostPlusMultiplier` | number | Factor applied to the model's cost | `1.35` unless the server says otherwise; never below 1 |
 
 How the interface reads it:
 
 - `isGraceExpired` is true when `tier` is not `free` and the clock is past `graceExpiresAtIso`.
 - `isProActive` is `tier !== 'free'` and not `isGraceExpired`.
 - Reading, plain notes, editing notes and saving notes to a file are open at every tier and after grace ends.
-- DynDon needs `isProActive`. Voice, sketch and photo notes need `isProActive`, or the starter book, or fewer than `richTasteTestLimit` such notes so far. The on-device assistant needs `pro_plus_local_ai`.
+- DynDon needs `isProActive`. Voice, sketch and photo notes need `isProActive`, or the starter book, or fewer than `richTasteTestLimit` such notes so far.
 - Access is matched on `entitlementId`, never on `productId`.
 
 ### 2.3 `OfflineEntitlementLease`
@@ -126,7 +122,6 @@ Lease body (inside `payload`):
 | `issuedAtIso` | time | |
 | `subscriptionExpiresAtIso` | time or null | |
 | `graceExpiresAtIso` | time | `issuedAtIso` plus 30 days |
-| `hostedAiCreditsCents` | number | Whole cents, 0 or more |
 
 The interface stores the lease and reads `graceExpiresAtIso` from the entitlement record. It does not check the signature on the device itself.
 
@@ -461,10 +456,9 @@ Works with no signal (returns what the shell was built with).
 
 ### `billing.offerings(appUserId)`
 
-Returns `Promise<{ packages: BillingPackage[]; creditPackages: BillingPackage[]; error?: string }>`.
+Returns `Promise<{ packages: BillingPackage[]; error?: string }>`.
 
 - `packages`: from offering `offeringId`, ordered `$rc_annual`, `$rc_monthly`, `$rc_lifetime`, then anything else. Empty when buying is switched off or with no signal.
-- `creditPackages`: from the offering with id `ai_credits`; empty when there is none.
 - `error`: one sentence when the store answered but had nothing to list.
 
 `BillingPackage`:
@@ -514,7 +508,6 @@ Each returns `Promise<EntitlementSync>`. `restore` asks the store what the perso
 | `verifiedAtIso` | time | when verified | | |
 | `subscriptionExpiresAtIso` | time or null | when verified | | |
 | `graceExpiresAtIso` | time | when verified | | `verifiedAtIso` plus 30 days |
-| `hostedAiCreditsCents` | number | optional | The interface keeps the larger of this and what it holds | Whole cents |
 | `offlineLease` | record or null | optional | 2.3 | |
 | `message` | string | `ok` true, `verified` false | One sentence for the person | |
 | `error` | string | `ok` false | One sentence for the person | |
@@ -624,47 +617,40 @@ Web today: `navigator.mediaDevices.getUserMedia({ audio: true })` with `MediaRec
 | `offlineReady()` | none | `Promise<boolean>` | Every screen can open with no connection. Always `true` in an installed shell. |
 | `promptInstall()` (optional, may be `null`) | none | `Promise<boolean>` | Web only. Offers "add to home screen"; `true` when the person accepted. `null` when the app is installed or the browser does not offer it. |
 
-What the interface does with them: shows the offline line when `isOnline()` is false; skips the S7 sync and the hosted S11 path and keeps what it has; reports `offlineReady()` on the Offline check screen.
+What the interface does with them: shows the offline line when `isOnline()` is false; skips the S7 sync and online answers and keeps what it has; reports `offlineReady()` on the Offline check screen.
 
 Used by: App shell, Home, Offline check, Help.
 Web today: `navigator.onLine` with the `online` and `offline` events; `navigator.serviceWorker.controller` for offline-ready; `beforeinstallprompt` and `appinstalled` for install; `(display-mode: standalone)` to tell an installed PWA.
 
-## 13. S11 `synthesis`: asking across books (later phase)
+## 13. S11: the assistant (chatbot edition)
 
-The port may be absent. The interface then answers from the books on the device with its own passage search and shows no assistant controls. The assistant screens appear only when the build switch `VITE_ENABLE_SYNTHESIS_CHATBOT` is `true` (section 18).
+Two optional ports, absent in lite. Everything else the assistant does (finding passages, asking, checking citations,
+the conversation) is interface code in `src/chat/`; DOCS/ARCHITECTURE.md CHATBOT-20261222 describes it.
 
-### `synthesis.available()`
-
-No parameters. Returns `Promise<{ hosted: boolean; onDevice: boolean }>`.
-
-### `synthesis.ask(request)`
+### `localModels.open(repo, file, onProgress)`
 
 | Parameter | Type | Required | Meaning | Valid values |
 | --- | --- | --- | --- | --- |
-| `request.question` | string | yes | What the person asked | 1 to 800 characters after trimming |
-| `request.passages` | `SynthesisPassage[]` | yes | Passages the interface found in the books | 0 to 12; the interface sends its best 6. With `personalNotes`, at least one source in total. |
-| `request.personalNotes` | `SynthesisNote[]` | yes | The person's own notes that match | 0 to 12; the interface sends its best 6 |
-| `request.requestedModel` | string | no | Model the person chose | `gemini-4-hydrogen`, `gemini-3.1-flash-lite`. Any other value uses the service's own choice. |
-| `request.prepaidCreditsCents` | number | hosted: yes | Credit the person holds | Whole cents. The hosted path answers only above 0. |
+| `repo` | string | yes | Model repository under `APP_MODEL_BASE_URL` | `owner/name` |
+| `file` | string | yes | One GGUF file in it | Relative path; under 2 GB |
+| `onProgress` | function | yes | `(loaded, total)` while the file is fetched or read | Whole bytes; `total` is 0 when unknown |
 
-`SynthesisPassage`: `citeId` (string, the interface's reference, returned unchanged), `zimId`, `articleId`, `articleTitle`, `semanticAnchor`, `semanticLabel` (strings), `text` (string, plain text; the first 700 characters are used).
+Returns `Promise<Blob>`: the whole file. Rejects with one sentence for the person.
+Desktop and Android read it from the shared `mba.robin` folder, where any of our apps may already have put it
+(`shared_model_ensure`), in ranged reads of about 1 MB. The web keeps its own copy in the browser's private file store.
+No signal: works once the file is on the device.
 
-`SynthesisNote`: `noteId`, `zimId`, `articleId`, `articleTitle`, `semanticAnchor`, `semanticLabel` (strings), `content` (string; the first 500 characters are used).
+### `assistantStore.offers(appUserId)` and `assistantStore.buy(appUserId, offer)`
 
-Returns `Promise<PortResult<SynthesisAnswer>>`:
+`offers` returns `Promise<AssistantOffer[] | null>`. Null means this build does not sell through a store on the device;
+the interface then opens the links `VITE_REVENUECAT_CREDITS_LINK` and `VITE_REVENUECAT_LOCAL_AI_LINK` with the
+customer's id added. Android returns the packages of the offerings `REVENUECAT_OFFERING_CREDITS` and
+`REVENUECAT_OFFERING_LOCAL_AI`.
 
-| Field | Type | Meaning | Valid values |
-| --- | --- | --- | --- |
-| `modelId` | string | Model that answered | |
-| `latencyMs` | number | Time taken | Whole milliseconds |
-| `provider` | string | | `hosted_gemini`, `offline_extractive`, `on_device_wllama` |
-| `answer` | string | Plain text with `[1]`, `[2]` markers that point at `stations` in order | |
-| `stations` | `CitationStation[]` | Sources leaned on (2.5) | 0 to 6 |
-| `billing` | record | Hosted path only | Below |
+`AssistantOffer`: `kind` (`credit` or `on_device`), `identifier`, `title`, `subtitle`, `formattedPrice` and
+`periodLabel` (strings, as the store writes them).
 
-`billing` (`HostedAiBillingReceipt`): `inputTokens`, `outputTokens`, `totalTokens` (whole numbers); `upstreamCostUsd` (number, 6 decimal places); `costPlusMultiplier` (number, at least 1); `billedCostUsd` (number, at least 0.001); `billedCents` (number, 4 decimal places). The interface subtracts `billedCents` from `hostedAiCreditsCents` (never below 0), adds it to `hostedAiTotalSpentCents`, and adds 1 to `hostedAiRequestsCount`.
-
-No signal: the hosted path is skipped and the interface answers from the device.
+`buy` returns `Promise<{ ok: true } | { ok: false; cancelled?: boolean; error: string }>`.
 
 ## 14. S12 `shell`: what the app is running in
 
@@ -815,21 +801,15 @@ Body: `payload` (string, required, up to 4,096 characters) and `signature` (stri
 `200`: `{ "ok": true, "valid": true | false, "graceExpired": boolean, "lease": { lease body } }`, or `{ "ok": true, "valid": false, "reason": "Invalid Ed25519 signature." }`. `400`: missing, oversized or unreadable.
 The interface does not call this today.
 
-### 15.10 `POST /api/synthesis` (S11 `ask`, hosted path)
+### 15.10 `POST /api/ai/access` and `POST /api/ai/key` (chatbot edition)
 
-Body, `application/json`, up to 1 MiB:
+Body for both, `application/json`: `{ "appUserId": string }`, as 2.2. Any origin may call; no cookie is read.
 
-| Field | Type | Required | Valid values |
-| --- | --- | --- | --- |
-| `question` | string | yes | 1 to 800 characters after trimming |
-| `requestedModel` | string | no | `gemini-4-hydrogen`, `gemini-3.1-flash-lite`; anything else uses the server's choice |
-| `entitlementTier` | string | no | `free`, `pro_lite`, `pro_plus_local_ai`. Sent for the record; not used to decide. |
-| `prepaidCreditsCents` | number | yes | Above 0 |
-| `passages` | array | yes | `SynthesisPassage` records; the first 12 are used |
-| `personalNotes` | array | yes | `SynthesisNote` records; the first 12 are used |
+`/access`, `200`: `{ "hosted": { "creditUsd": number, "leftUsd": number } | null, "onDevice": { "purchasedAtIso": time | null, "updates": boolean } }`. `hosted` is null when this service sells no online answers.
 
-`200`: the `SynthesisAnswer` of section 13 with `provider: "hosted_gemini"`.
-`400`: question empty or over 800 characters, or no passages and no notes. `402`: `prepaidCreditsCents` is not above 0. `503`: the hosted assistant is switched off or has no key (the body also carries `modelId`, and `disabledForV1: true` when switched off). `502`: the model's answer could not be read. `500`: anything else.
+`/key`, `200`: `{ "key": string, "provider": "openrouter" | "venice", "baseUrl": https address, "model": string, "limitUsd": number, "expiresAtIso": time }`. The interface keeps it on the device and calls `<baseUrl>/chat/completions` itself.
+
+Failures carry `{ "error": code }`: `400 bad_account`, `402 no_credit`, `429 too_many` (12 keys in 10 minutes), `502 try_again`, `503 not_configured`.
 
 ### 15.11 Two addresses the interface does not call
 
@@ -872,6 +852,7 @@ Sent through `exportFile.saveText`. UTF-8 JSON, two-space indent:
 | `badges` | string[] | yes | Small labels | May be empty |
 | `kind` | string | yes | How it was captured | `type`, `draw`, `voice`, `video`, `snap`, `image` |
 | `isAiGenerated` | boolean | no | Kept from an assistant answer | |
+| `synthesis` | record | no | On an accepted answer: `question`, `form` (`note` or `checklist`), `acceptedAtIso`, `engine`, `modelName`, `disagreement`, and `evidence`, the sources with their words as they stood then | |
 | `htmlContent` | string | yes | The note's text | Simple HTML |
 | `sketchDataUrl` | string | no | Drawing | `data:image/png;base64,…` |
 | `voiceDataUrl` | string | no | Recording | `data:audio/…;base64,…` |
@@ -949,7 +930,7 @@ Read once when the interface is built. Each is the text `true` to switch on; any
 
 | Name | Type | Off by default | What it shows |
 | --- | --- | --- | --- |
-| `VITE_ENABLE_SYNTHESIS_CHATBOT` | `true` or absent | yes | The assistant controls on "Ask across books" and in the Reader (S11) |
+| `VITE_ENABLE_SYNTHESIS_CHATBOT` | `true` or absent | yes | The assistant: Ask, the Reader's panel, its settings (S11). Set by `.env.chatbot` |
 | `VITE_ENABLE_COMMUNITY_PORTAL` | `true` or absent | yes | A link to the community site in Help |
 | `VITE_COMMUNITY_PORTAL_URL` | https address | `https://community.enzime.app` | Where that link goes |
 
@@ -994,10 +975,8 @@ The one value under `workspace_meta_v5` (S1).
 | `ttsKaraokeGlow` | boolean | `true` highlights the word being spoken | `true` |
 | `ttsAutoScroll` | boolean | `true` keeps the spoken block in view | `true` |
 | `ttsVoiceUri` | string | Kept empty; not offered | empty |
-| `synthesisProvider` | string | `hosted_gemini`, `offline_extractive`, `on_device_wllama` | `offline_extractive` (`hosted_gemini` when the assistant switch of section 18 is on) |
-| `hostedAiModel` | string | `gemini-4-hydrogen`, `gemini-3.1-flash-lite` | `gemini-4-hydrogen` |
-| `localAiModel` | string | Name of the on-device model | `Llama-3.2-3B-Instruct-Q4_K_M (wllama3 native)` |
-| `localAiEnabled` | boolean | | `false` (`true` when the assistant switch is on) |
+| `assistantEngine` | string | `hosted`, `on_device` | `hosted` |
+| `localModelBytes` | number, optional | Bytes the on-device model takes | absent |
 | `diagramZoomPercent` | number | Above 0 | 115 |
 | `mediaDetailPolicy` | string | `diagrams-compress-photos`, `full`, `diagrams-only` | `diagrams-compress-photos` |
 | `autoVerifyChecksums` | boolean | | `true` |
@@ -1039,5 +1018,5 @@ The one value under `workspace_meta_v5` (S1).
 | S8 `speech` | Reader, Preferences |
 | S9 `capture` | Reader |
 | S10 `connectivity` | App shell, Home, Offline check, Help |
-| S11 `synthesis` | Ask across books, Reader |
+| S11 `localModels`, `assistantStore` | Ask, Reader, Notes, Preferences |
 | S12 `shell` | App shell, Pro Lite dialog, Preferences, Library |

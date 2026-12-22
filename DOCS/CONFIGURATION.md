@@ -6,7 +6,8 @@ All app configuration lives in one place, `.env`, read the same way by every bui
 1. the process environment (CI variables and secrets),
 2. the private `.env` beside `.env.example` (git-ignored; holds pointers and local overrides),
 3. the secrets files that `*_CREDENTIALS` keys point to in the private Admin-Manual repository,
-4. the committed public defaults in `.env.example`.
+4. the edition file `.env.<APP_EDITION>`, tracked in git, when `APP_EDITION` is set,
+5. the committed public defaults in `.env.example`.
 
 `.env.example` documents every key. A key with nothing after `=` has no value yet, and the
 build leaves out whatever uses it. Key names carry no product name, so the same set serves
@@ -24,6 +25,13 @@ every app (same convention as SanctissiMissa: `VITE_APP_*`, `VITE_REVENUECAT_*`)
 
 The Kotlin code package and Tauri's internal identifier stay `mba.robin.enzime`; the
 installable Android application id, desktop identifier, names and titles come from `.env`.
+
+## Editions
+
+One tree builds both. Lite is `.env.example` as it stands. `APP_EDITION=chatbot` puts `.env.chatbot` on top of it: the
+id `mba.robin.enzimepreppers`, the two assistant switches and the on-device model list. The build stops with a clear
+error when `APP_EDITION` names a file that is not there. `VITE_ENABLE_SYNTHESIS_CHATBOT` is settled at build time, so
+the lite bundle holds no assistant screen, engine or model code.
 
 ## Keys without a value yet
 
@@ -43,7 +51,26 @@ installable Android application id, desktop identifier, names and titles come fr
 | `APP_BILLING_URL`, `APP_ENTITLEMENT_KEY_ID`, `APP_ENTITLEMENT_PUBKEY` | Desktop licence service for purchases | The licence service deployment | Windows, Linux |
 | `APP_ENTITLEMENT_ED25519_PRIVATE_KEY` | Licence signing key (secret) | Admin-Manual via `APP_CREDENTIALS` | Licence server |
 | `APP_GA_MEASUREMENT_ID`, `APP_GA_API_SECRET` | Analytics (secret for the API secret) | Google Analytics; Admin-Manual | All (optional) |
-| `APP_HOSTED_AI_MODEL`, `GEMINI_API_KEY`, `VITE_COMMUNITY_PORTAL_URL` | Features switched off for this release | — | — |
+| `VITE_COMMUNITY_PORTAL_URL` | Feature switched off for this release | — | — |
+
+Chatbot edition only. Without these, online answers and purchases are off and the assistant shows the matching passages
+word for word:
+
+| Key | What it is for | Where the value comes from | Platforms |
+| --- | --- | --- | --- |
+| `VITE_APP_API_URL` | Address of our service (`server.ts`), which issues the AI keys | Where the service is deployed | Android, Windows, Linux; the web uses its own address |
+| `APP_HOSTED_AI_PROVIDER` | `openrouter` or `venice` | Robin | Service |
+| `APP_HOSTED_AI_MODEL` | Model every issued key is used with | The provider's model list | Service |
+| `OPENROUTER_MANAGEMENT_KEY` or `VENICE_ADMIN_KEY` | Makes and stops customers' keys (secret) | The provider's account; Admin-Manual via `APP_CREDENTIALS` | Service |
+| `REVENUECAT_PROJECT_ID`, `REVENUECAT_V2_SECRET_KEY` | What each customer paid (secret) | RevenueCat; Admin-Manual via `APP_CREDENTIALS` | Service |
+| `APP_SERVER_DATA_DIR` | Folder for the ledger of keys and spending; must survive restarts and be backed up | The service's host | Service |
+| `VITE_REVENUECAT_CREDITS_LINK`, `VITE_REVENUECAT_LOCAL_AI_LINK` | RevenueCat purchase pages; the app adds the customer's id | RevenueCat Web Purchase Links | Windows, Linux, web |
+| `VITE_REVENUECAT_ANDROID_PUBLIC_KEY` | Play purchases for `mba.robin.enzimepreppers` | RevenueCat Play app for that id | Android |
+
+Set and ready to change: `APP_HOSTED_AI_SPEND_SHARE` (0.40 of each payment), `APP_HOSTED_AI_KEY_TTL_HOURS` (24),
+`VITE_LOCAL_AI_MODELS` (`release date|name|repository|file`, newest first; a file must stay under 2 GB),
+`APP_MODEL_BASE_URL`, `REVENUECAT_OFFERING_CREDITS`, `REVENUECAT_OFFERING_LOCAL_AI`,
+`REVENUECAT_ENTITLEMENT_LOCAL_AI_UPDATES`.
 
 `APP_SHARED_STORAGE_ROOT`, `APP_SHARED_STORAGE_ROOT_ANDROID` and `APP_SHARED_SDCARD_ROOT`
 are empty on purpose: the platform defaults apply.

@@ -3196,6 +3196,8 @@ export const HelpView: React.FC = () => {
           <h2 className="font-title text-title-md text-on-surface">What stays on your device</h2>
           <p className="text-body-sm text-on-surface-variant">
             Your ZIM files, highlights, sketches, voice memos, photos and notes are stored on this device. In the desktop and Android apps, ZIM files and the read-aloud voice sit in the shared {APP.storageFolder} folder, so our other apps on this device use the same copy instead of a second one. Your notes stay in this app's private storage. Reading them sends nothing anywhere.
+            {import.meta.env.VITE_ENABLE_SYNTHESIS_CHATBOT === 'true' &&
+              ' When you ask online, your question and the passages that match it go to the AI provider. The on-device assistant sends nothing.'}
           </p>
         </article>
       </div>
@@ -3207,6 +3209,12 @@ export const HelpView: React.FC = () => {
           <li>kokoro-js and Transformers.js, which run the voice on the device: Apache License 2.0</li>
           <li>Tauri, the desktop and Android shell: Apache License 2.0 or MIT</li>
           <li>React: MIT. DOMPurify: Apache License 2.0 or MPL 2.0</li>
+          {import.meta.env.VITE_ENABLE_SYNTHESIS_CHATBOT === 'true' && (
+            <>
+              <li>On-device assistant model: Qwen2.5 by Alibaba Cloud, Apache License 2.0</li>
+              <li>wllama and llama.cpp, which run it on the device: MIT</li>
+            </>
+          )}
         </ul>
       </section>
 

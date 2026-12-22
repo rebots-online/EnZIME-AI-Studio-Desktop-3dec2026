@@ -50,6 +50,21 @@ check). OPERATOR rows need a person on the installed build. COND rows apply only
 | BUY-01 | No offer or upgrade button when the build has no store key | COND (no store key) | No "Upgrade" or "See Pro Lite" anywhere; a locked feature says Pro Lite can't be bought in this version | High |
 | BUY-02 | Purchase and restore work | COND (store key set) | Buy and restore with a test account on each platform that sells | Critical |
 
+## Assistant (chatbot edition only)
+
+| ID | Requirement | Driver | Steps / PASS criteria | Severity |
+| --- | --- | --- | --- | --- |
+| CHAT-01 | Lite carries no assistant | AUTO | Build lite; no "Ask" screen, and its files hold no assistant or engine code | Critical |
+| CHAT-02 | Answers use articles never opened, and notes | OPERATOR | Install a ZIM, open nothing, write a note on the same subject; ask; the answer cites both and each number opens its place | Critical |
+| CHAT-03 | Follow-up and return | OPERATOR | Ask, open a source, go back, ask "how long does it keep?"; the conversation is there and the answer fits; restart, still there | High |
+| CHAT-04 | Sources that disagree are shown | OPERATOR | Write a note that contradicts the ZIM; ask; "Your sources disagree" names both | Critical |
+| CHAT-05 | No answer is said plainly | OPERATOR | Ask something no ZIM or note covers; "Your ZIMs and notes don't answer that." | Critical |
+| CHAT-06 | Correct, save, discard | OPERATOR | Correct a draft and save it as a checklist; tick a step; discard another draft; notes hold only the first, and the tick survives a restart | High |
+| CHAT-07 | A changed note is pointed out | OPERATOR | Edit a cited note; the saved answer shows then and now and keeps its words; "Write it again" gives a draft; only "Replace my saved answer" changes it | Critical |
+| CHAT-08 | On-device answers with no signal | COND (on-device assistant bought) | Fetch the model once, airplane mode, restart, ask; an answer comes and nothing is sent | Critical |
+| CHAT-09 | Online answers go straight to the provider | COND (service set up) | Watch the traffic: the question goes to the provider's address only | Critical |
+| CHAT-10 | Credit limits hold | COND (service set up) | Buy credit; the key's limit at the provider is 40% of the payment; after spending, the credit shown falls | Critical |
+
 ## Attestation
 
 ```yaml

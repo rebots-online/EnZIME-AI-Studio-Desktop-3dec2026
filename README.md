@@ -14,9 +14,9 @@
 
 A pump manual tells you which parts fit. Your note records which spare you actually brought. **EnZIME’s goal is to bring those two sources together offline**, so you can check the evidence, correct the answer and save a guide that fits your situation.
 
-In the planned full edition and appliance, a local language model synthesizes your annotations and reference ZIMs. You decide what becomes part of your guide. When storage gets tight, DynDon lets you choose which details to let atrophy. The design preserves your own work and identifies any evidence you would need to restore from the original archive.
+In the chatbot edition and the planned appliance, a language model synthesizes your annotations and reference ZIMs. You decide what becomes part of your guide. When storage gets tight, DynDon lets you choose which details to let atrophy. The design preserves your own work and identifies any evidence you would need to restore from the original archive.
 
-**Lite** focuses on reading, annotation and DynDon. Hosted inference is the first development priority after beta upload. Local LLM inference belongs to full EnZIME and the appliance.
+**Lite** focuses on reading, annotation and DynDon. The **chatbot edition** adds the assistant: ask your ZIMs and notes, check each source, correct the draft and save it. It answers online with your own AI key, or on the device with no signal.
 
 [Follow the offline demonstration and acceptance checks](./CHECKLIST.md#flagship-acceptance--adapt-a-field-guide-offline)
 
@@ -63,7 +63,7 @@ In the planned full edition and appliance, a local language model synthesizes yo
 | Offline Storage | IndexedDB binary vault + `localStorage` state + Zero-Copy `Blob.slice()` reader |
 | Offline Neural TTS | `kokoro-js` (Kokoro-82M ONNX/WebGPU/WASM Web Worker) |
 | Billing (Optional) | RevenueCat Web Billing SDK (`@revenuecat/purchases-js`) + HMAC-signed offline entitlement leases |
-| Hosted Synthesis (Optional) | `@google/genai` server-side proxy (feature-flagged off by default for v1.0 GA) |
+| Assistant (chatbot edition) | `src/chat/`: OpenRouter or Venice with the customer's own key, straight from the app; `@wllama/wllama` on the device |
 
 ---
 
@@ -122,7 +122,7 @@ In the planned full edition and appliance, a local language model synthesizes yo
 | `GET` | `/api/catalog/kiwix/dyndon-plan` | Match official Kiwix depth tiers & weighted companions against a storage budget |
 | `GET` | `/api/catalog/kiwix/dyndon-stream` | Live HTTP `206 Range` ZIM v6 cluster-remapping stream (`url`, `targetBytes`, `mode`, `preview=1`) |
 | `GET` | `/api/catalog/download` | Streaming download proxy for EnZIME packs (with `depthPct`/`priorityDomains`) and Kiwix mirrors |
-| `POST` | `/api/synthesis` | Optional server-side cited synthesis endpoint (disabled by default via `APP_ENABLE_HOSTED_AI=false`) |
+| `POST` | `/api/ai/access`, `/api/ai/key` | Chatbot edition: what a customer owns, and their own AI key. No question passes through the server |
 
 ### Billing & Entitlement Endpoints (`src/server/revenuecat.ts`)
 
@@ -166,8 +166,7 @@ cp .env.example .env
 ```
 
 Key variables in `.env.example`:
-- `APP_ENABLE_HOSTED_AI` / `VITE_ENABLE_SYNTHESIS_CHATBOT` — Defaults to `"false"` (keeps v1.0 strictly offline-first).
-- `GEMINI_API_KEY` — Only required if you explicitly enable hosted synthesis.
+- `APP_EDITION` — Empty builds lite. `chatbot` adds `.env.chatbot`: the assistant and its own app id.
 - `REVENUECAT_*` — Optional RevenueCat Web Billing & server verification keys (see `.env.example`).
 
 ### 4. Run in Development

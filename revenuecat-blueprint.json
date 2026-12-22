@@ -21,12 +21,17 @@
     {
       "lookup_key": "pro_lite",
       "display_name": "Pro Lite",
-      "description": "Saving DynDon-shrunk books, voice/sketch/photo notes without a limit, and building a book from chosen topics."
+      "description": "Saving DynDon-shrunk ZIMs, voice/sketch/photo notes without a limit, building a ZIM from chosen topics, and editing ZIMs."
     },
     {
       "lookup_key": "pro_plus_local_ai",
-      "display_name": "Pro Lite with on-device assistant",
-      "description": "Reserved. Everything in Pro Lite plus the on-device assistant, when it exists. No product attached."
+      "display_name": "On-device assistant",
+      "description": "Everything in Pro Lite plus the on-device assistant: the version current when it was bought, for good."
+    },
+    {
+      "lookup_key": "local_ai_updates",
+      "display_name": "Updates for the on-device assistant",
+      "description": "Newer versions of the on-device assistant while the subscription runs."
     }
   ],
   "products": [
@@ -59,17 +64,35 @@
     },
     {
       "store_identifier": "enzime_ai_credits_5",
-      "display_name": "Hosted assistant credits ($5)",
+      "display_name": "Assistant credit, small",
       "type": "consumable",
       "duration": null,
       "entitlements": []
     },
     {
       "store_identifier": "enzime_ai_credits_20",
-      "display_name": "Hosted assistant credits ($20)",
+      "display_name": "Assistant credit, large",
       "type": "consumable",
       "duration": null,
       "entitlements": []
+    },
+    {
+      "store_identifier": "on_device_assistant",
+      "display_name": "On-device assistant",
+      "type": "one_time",
+      "duration": null,
+      "entitlements": [
+        "pro_plus_local_ai"
+      ]
+    },
+    {
+      "store_identifier": "on_device_updates:annual",
+      "display_name": "On-device assistant updates, yearly",
+      "type": "subscription",
+      "duration": "P1Y",
+      "entitlements": [
+        "local_ai_updates"
+      ]
     }
   ],
   "offerings": [
@@ -79,8 +102,8 @@
       "is_current": true,
       "metadata": {
         "headline": "Fit more of the library on the device you carry",
-        "subheadline": "Pro Lite shrinks any book to fit your storage and lifts the limit on voice, sketch and photo notes.",
-        "keeps": "If you cancel, your books and notes stay on this device."
+        "subheadline": "Pro Lite shrinks any ZIM to fit your storage and lifts the limit on voice, sketch and photo notes.",
+        "keeps": "If you cancel, your ZIMs and notes stay on this device."
       },
       "packages": [
         {
@@ -111,15 +134,13 @@
     },
     {
       "lookup_key": "ai_credits",
-      "display_name": "Prepaid Cost-Plus Hosted AI Credits",
+      "display_name": "Assistant credit",
       "is_current": false,
-      "metadata": {
-        "policy": "zero_subsidy_cost_plus"
-      },
+      "metadata": {},
       "packages": [
         {
           "lookup_key": "credits_5",
-          "display_name": "$5 AI Credit Pack",
+          "display_name": "Small",
           "position": 1,
           "product_store_identifiers": [
             "enzime_ai_credits_5"
@@ -127,10 +148,34 @@
         },
         {
           "lookup_key": "credits_20",
-          "display_name": "$20 AI Credit Pack",
+          "display_name": "Large",
           "position": 2,
           "product_store_identifiers": [
             "enzime_ai_credits_20"
+          ]
+        }
+      ]
+    },
+    {
+      "lookup_key": "local_ai",
+      "display_name": "On-device assistant",
+      "is_current": false,
+      "metadata": {},
+      "packages": [
+        {
+          "lookup_key": "assistant",
+          "display_name": "On-device assistant",
+          "position": 1,
+          "product_store_identifiers": [
+            "on_device_assistant"
+          ]
+        },
+        {
+          "lookup_key": "updates",
+          "display_name": "Updates",
+          "position": 2,
+          "product_store_identifiers": [
+            "on_device_updates:annual"
           ]
         }
       ]

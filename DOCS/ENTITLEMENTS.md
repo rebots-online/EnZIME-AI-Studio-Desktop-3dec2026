@@ -48,7 +48,8 @@ What can be bought, how a purchase becomes access inside the app, and how that a
 | Identifier | Shown as | State | Opens |
 | --- | --- | --- | --- |
 | `pro_lite` | Pro Lite | On sale once the store side is finished | Saving a DynDon-shrunk book; voice, sketch and photo notes past the free five; Build a book from chosen topics |
-| `pro_plus_local_ai` | not shown anywhere | Reserved. Exists in RevenueCat with no product attached | The on-device assistant, when it exists |
+| `pro_plus_local_ai` | On-device assistant | Chatbot edition. Exists in RevenueCat with no product attached | Everything in Pro Lite, and the on-device assistant: the version current on the day it was bought, for good |
+| `local_ai_updates` | Updates for the on-device assistant | Chatbot edition. To be created in RevenueCat | Newer versions of the on-device assistant while the subscription runs |
 
 ### What each level can do
 
@@ -61,10 +62,23 @@ What can be bought, how a purchase becomes access inside the app, and how that a
 | DynDon planning (seeing what would fit) | yes | yes |
 | `dyndon`: saving the shrunken book | no | yes |
 | Build a book from chosen topics (save) | no | yes |
-| `on_device_ai` | no | no (needs `pro_plus_local_ai`) |
-| `hosted_synthesis` | switched off for everyone (`VITE_ENABLE_SYNTHESIS_CHATBOT`) | same |
 
 The rule lives in one function: `canUseCapability` in `src/context/EnzimeContext.tsx`. Screens never decide access themselves.
+
+### The assistant (chatbot edition)
+
+Not part of any plan, and there is no trial. `server.ts` reads what the customer paid from RevenueCat and answers two calls:
+
+- `POST /api/ai/access`: credit bought and left, and what they hold of the on-device assistant.
+- `POST /api/ai/key`: the customer's own OpenRouter or Venice key. Its limit is `APP_HOSTED_AI_SPEND_SHARE` of their
+  payments less what they have spent. It ends after `APP_HOSTED_AI_KEY_TTL_HOURS`; the app then asks for the next one,
+  limited to what is left. One key per customer is live at a time, a refund stops it, and a store test purchase buys
+  nothing unless `APP_HOSTED_AI_ACCEPT_TEST_PURCHASES` is `true`.
+
+The app sends questions straight to the provider with that key. No question passes through our service. The app keeps
+the last answer about the on-device purchase, so a customer who has bought it needs no connection again.
+
+Known limit: accounts have no password, so someone who knows the email a customer signed in with can use that customer's credit.
 
 ### When a plan ends
 
