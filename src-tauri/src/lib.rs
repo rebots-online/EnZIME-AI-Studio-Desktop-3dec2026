@@ -6,6 +6,7 @@ pub mod settings;
 pub mod shared_storage;
 pub mod state;
 pub mod store;
+pub mod models;
 
 use std::path::PathBuf;
 
@@ -90,6 +91,7 @@ pub fn run() {
             // M1 Library / DynDon vertical (§14.4 wire contract).
             ipc::storage_roots_list,
             ipc::shared_storage_request_access,
+            models::shared_model_ensure,
             ipc::pack_list,
             ipc::catalog_search,
             ipc::install_plan,

@@ -99,6 +99,16 @@ fn validate_common_root(raw: &str, app_data_dir: &Path) -> Result<PathBuf, Strin
     Ok(path)
 }
 
+/// `%LOCALAPPDATA%` on Windows; `None` elsewhere or when unset.
+fn local_app_data() -> Option<PathBuf> {
+    if !cfg!(windows) {
+        return None;
+    }
+    std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+}
+
 fn reject_app_private(path: &Path, app_data_dir: &Path) -> Result<(), String> {
     if app_data_dir.is_absolute() && path.starts_with(app_data_dir) {
         return Err(format!(
@@ -145,9 +155,17 @@ impl SharedStoragePolicy {
             } else {
                 validate_common_root(COMPILED_PRIMARY_ROOT_ANDROID, app_data_dir)?
             }
+        } else if COMPILED_PRIMARY_ROOT.is_empty() && cfg!(windows) && local_app_data().is_some() {
+            // Windows: large shared files belong in the local (non-roaming)
+            // profile, `%LOCALAPPDATA%\mba.robin`, not under Roaming where the
+            // app-data directory lives.
+            let local = local_app_data().unwrap();
+            reject_app_private(&local, app_data_dir)?;
+            local.join(STORAGE_NAMESPACE)
         } else if COMPILED_PRIMARY_ROOT.is_empty() {
             // Desktop default: the platform data directory's parent plus the
-            // org namespace — resolved independently of the app identifier.
+            // org namespace — resolved independently of the app identifier
+            // (`~/.local/share/mba.robin`, `~/Library/Application Support/mba.robin`).
             let parent = app_data_dir
                 .parent()
                 .ok_or_else(|| {
@@ -184,6 +202,22 @@ impl SharedStoragePolicy {
     /// The compiled primary common root.
     pub fn primary(&self) -> &SharedStorageRoot {
         &self.primary
+    }
+
+    /// Older shared locations other apps of ours may still write to, read
+    /// (never written) so their files are reused: on Windows the Roaming
+    /// sibling of the app-data directory that SanctissiMissa's desktop build
+    /// uses. Empty elsewhere.
+    pub fn legacy_read_roots(&self, app_data_dir: &Path) -> Vec<PathBuf> {
+        if !cfg!(windows) {
+            return Vec::new();
+        }
+        app_data_dir
+            .parent()
+            .map(|p| p.join(STORAGE_NAMESPACE))
+            .filter(|p| *p != self.primary.path)
+            .into_iter()
+            .collect()
     }
 
     /// The compiled optional configured card, if any.
