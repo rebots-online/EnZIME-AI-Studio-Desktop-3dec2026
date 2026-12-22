@@ -143,11 +143,13 @@ pub fn read_range(path: &Path, offset: u64, length: u64) -> Result<Vec<u8>, Stri
 
 #[tauri::command]
 pub async fn book_save(state: tauri::State<'_, AppState>, request: Request<'_>) -> Result<(), String> {
+    // The name travels hex-encoded: a header carries only plain ASCII.
     let name = request
         .headers()
-        .get("x-book-name")
+        .get("x-book-name-hex")
         .and_then(|v| v.to_str().ok())
-        .map(|s| s.to_string())
+        .and_then(|v| hex::decode(v).ok())
+        .and_then(|v| String::from_utf8(v).ok())
         .ok_or("shared_files_invalid: the book name is missing")?;
     let InvokeBody::Raw(bytes) = request.body() else {
         return Err("shared_files_invalid: the book bytes are missing".into());

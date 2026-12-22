@@ -91,3 +91,14 @@ export async function idbDeleteZimBlob(zimId: string): Promise<void> {
     // ignore cleanup failure
   }
 }
+
+/** Names of every book file kept in this web view's own storage. */
+export async function idbListZimIds(): Promise<string[]> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_BLOBS, 'readonly');
+    const req = tx.objectStore(STORE_BLOBS).getAllKeys();
+    req.onsuccess = () => resolve((req.result as IDBValidKey[]).map(String));
+    req.onerror = () => reject(req.error);
+  });
+}

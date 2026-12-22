@@ -20,6 +20,7 @@
  *     shows its own sentence and changes nothing.
  */
 import type {
+  AnchoredNote,
   CatalogCollection,
   CitationStation,
   EntitlementTier,
@@ -648,4 +649,30 @@ export interface EnzimePlatform {
   connectivity: ConnectivityPort;
   library: LibraryPort;
   synthesis?: SynthesisPort;
+  /** Native apps only: notes in the shared folder every one of our apps reads. */
+  notes?: SharedNotesPort;
+}
+
+/* ── Shared notes ────────────────────────────────────────────────────── */
+
+/**
+ * One note as a file in `<shared root>/annotations/notes/<id>.json`. `note` is
+ * the `mba.robin.annotations.v1` AnchoredNote. A deleted note is a record with
+ * `deleted: true`, so another app's older copy cannot bring it back. The record
+ * with the later `savedAt` wins.
+ */
+export interface SharedNoteRecord {
+  format: 'mba.robin.annotations.note.v1';
+  originApp: string;
+  /** ISO time of this change. */
+  savedAt: string;
+  deleted?: boolean;
+  note: AnchoredNote | { id: string };
+}
+
+export interface SharedNotesPort {
+  /** The newest record for every note in the shared folders. */
+  list(): Promise<SharedNoteRecord[]>;
+  /** @returns false when the folder already held a newer change from another app. */
+  put(id: string, record: SharedNoteRecord): Promise<boolean>;
 }

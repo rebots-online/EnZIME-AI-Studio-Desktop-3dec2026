@@ -13,9 +13,11 @@ import { listen } from '@tauri-apps/api/event';
 import { KOKORO_MODEL_REPO, kokoroTts } from '../../lib/kokoroClient';
 import type { CatalogCollection } from '../../types/enzime';
 import { idbBooks } from '../browser';
+import { idbListZimIds } from '../browser/idb';
 import type {
   BillingPackage,
   BillingPort,
+  BookStorePort,
   CatalogPort,
   CutToSizePreview,
   DownloadResult,
@@ -28,6 +30,8 @@ import type {
   LibraryPort,
   PortResult,
   PurchaseOutcome,
+  SharedNoteRecord,
+  SharedNotesPort,
   ShellPort,
   StoragePlace,
   StorageSpacePort,
@@ -93,6 +97,67 @@ const kv: KeyValuePort = {
     await invoke('settings_set', { key, valueJson: JSON.stringify(value ?? null) });
   },
 };
+
+/* ── S2. Book store: the shared mba.robin folder ─────────────────────── */
+
+const hexName = (name: string) =>
+  Array.from(new TextEncoder().encode(name), (b) => b.toString(16).padStart(2, '0')).join('');
+const isMissing = (raw: unknown) => String(raw).includes('shared_book_missing');
+
+/**
+ * Imported and cut-to-size books live in the shared folder every one of our
+ * apps reads (`<root>/zim/`). A book still in this web view's own storage from
+ * an earlier version is copied over the first time it is read; the shell checks
+ * the copy before it counts, and the original is kept.
+ */
+const sharedBooks: BookStorePort = {
+  async save(zimId, bytes) {
+    await invoke('book_save', bytes, { headers: { 'x-book-name-hex': hexName(zimId) } });
+  },
+  async read(zimId) {
+    try {
+      return new Uint8Array(await invoke<ArrayBuffer>('book_read', { name: zimId }));
+    } catch (raw) {
+      if (!isMissing(raw)) throw raw;
+    }
+    const original = await idbBooks.read(zimId);
+    if (original) await sharedBooks.save(zimId, original);
+    return original;
+  },
+  async readRange(zimId, offset, length) {
+    try {
+      return new Uint8Array(await invoke<ArrayBuffer>('book_read_range', { name: zimId, offset, length }));
+    } catch (raw) {
+      if (!isMissing(raw)) throw raw;
+      const whole = await sharedBooks.read(zimId);
+      if (!whole) throw new Error('The book file is no longer on this device.');
+      return whole.slice(offset, offset + length);
+    }
+  },
+  async remove(zimId) {
+    await invoke('book_remove', { name: zimId });
+    await idbBooks.remove(zimId);
+  },
+  async sha256(zimId) {
+    if (!(await invoke<boolean>('book_exists', { name: zimId }))) await sharedBooks.read(zimId);
+    return invoke<string>('book_sha256', { name: zimId });
+  },
+};
+
+/** Notes as one file each in the shared folder (see `SharedNotesPort`). */
+const sharedNotes: SharedNotesPort = {
+  list: () => invoke<SharedNoteRecord[]>('notes_list'),
+  put: (id, record) => invoke<boolean>('note_put', { id, record }),
+};
+
+/** Copies every book an earlier version kept privately into the shared folder. */
+export async function moveBooksToSharedFolder(): Promise<void> {
+  for (const zimId of await idbListZimIds()) {
+    if (await invoke<boolean>('book_exists', { name: zimId })) continue;
+    const bytes = await idbBooks.read(zimId);
+    if (bytes) await sharedBooks.save(zimId, bytes);
+  }
+}
 
 /* ── S3. Storage space: the shared storage roots ─────────────────────── */
 
@@ -946,7 +1011,8 @@ const shell: ShellPort = {
 export const tauriPlatform: EnzimePlatform = {
   shell,
   kv,
-  books: idbBooks,
+  books: sharedBooks,
+  notes: sharedNotes,
   space,
   catalog,
   importFile: webviewImportFile,

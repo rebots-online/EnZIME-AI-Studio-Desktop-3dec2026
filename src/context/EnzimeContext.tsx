@@ -32,6 +32,16 @@ import type {
 import { platform } from '../platform';
 import type { BillingPackage, DownloadOptions, EntitlementSync, ShellBook } from '../platform';
 import { parseZimBinary } from '../lib/zimBinary';
+import { APP } from '../config/app';
+import {
+  changesSince,
+  copiedIntact,
+  deletedRecord,
+  liveNotes,
+  noteRecord,
+  notYetShared,
+  snapshot,
+} from '../lib/sharedNotes';
 import {
   AnchoredNote,
   CatalogCollection,
@@ -416,6 +426,47 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [previewThemeState, setPreviewThemeState] = useState<EnzimeThemeDefinition | null>(null);
 
   const persistTimerRef = useRef<number | null>(null);
+  // Native apps keep notes in the shared folder our other apps read. The app's
+  // private workspace keeps its own copy as well, so nothing is lost while the
+  // folder cannot be reached (no file access yet, card removed).
+  const [sharedNotesActive, setSharedNotesActive] = useState(false);
+  const sharedSnapshotRef = useRef<Map<string, string>>(new Map());
+  const notesRef = useRef<AnchoredNote[]>([]);
+  notesRef.current = notes;
+  const sharedNotesActiveRef = useRef(false);
+
+  /**
+   * Reads the shared folder's notes and makes them the app's notes. Notes this
+   * app kept only privately (an earlier version, or edits while the folder was
+   * out of reach) are copied over first and read back to check the copy.
+   */
+  const connectSharedNotes = useCallback(async (privateNotes: AnchoredNote[]) => {
+    const port = platform.notes;
+    if (!port) return;
+    try {
+      let records = await port.list();
+      const missing = notYetShared(privateNotes, records);
+      if (missing.length) {
+        const at = new Date().toISOString();
+        for (const n of missing) await port.put(n.id, noteRecord(n, APP.namespace, at));
+        records = await port.list();
+        if (!copiedIntact(missing, records)) {
+          throw new Error('The copy of the notes in the shared folder did not match.');
+        }
+      }
+      // Local edits made while the folder was being read win over what was read.
+      if (changesSince(sharedSnapshotRef.current, notesRef.current).changed.length && sharedNotesActiveRef.current) return;
+      const live = liveNotes(records);
+      sharedSnapshotRef.current = snapshot(live);
+      setNotes(live);
+      sharedNotesActiveRef.current = true;
+      setSharedNotesActive(true);
+    } catch (err) {
+      // No file access yet, or the card is out: the notes stay in the app and
+      // are copied the next time the folder can be reached.
+      console.warn('Shared notes folder not reachable:', err);
+    }
+  }, []);
   const shellLoadAttempt = useRef('');
 
   const showToast = useCallback((msg: string) => {
@@ -516,6 +567,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         });
         setLastDynDonReport(saved.lastDynDonReport ?? null);
         setHydrated(true);
+        connectSharedNotes(saved.notes ?? []);
         return;
       }
 
@@ -548,6 +600,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setActiveArticleId(firstArticle?.id ?? '');
       setDyndonSourceZims([archive.id]);
       setHydrated(true);
+      connectSharedNotes([]);
     }
 
     boot().catch((err) => {
@@ -559,6 +612,38 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       cancelled = true;
     };
   }, []);
+
+  // Every note change goes to the shared folder as one record per note.
+  useEffect(() => {
+    const port = platform.notes;
+    if (!sharedNotesActive || !port) return;
+    const timer = window.setTimeout(() => {
+      const { changed, removed } = changesSince(sharedSnapshotRef.current, notes);
+      if (!changed.length && !removed.length) return;
+      const at = new Date().toISOString();
+      const before = sharedSnapshotRef.current;
+      sharedSnapshotRef.current = snapshot(notes);
+      Promise.all([
+        ...changed.map((n) => port.put(n.id, noteRecord(n, APP.namespace, at))),
+        ...removed.map((id) => port.put(id, deletedRecord(id, APP.namespace, at))),
+      ]).catch((err: unknown) => {
+        sharedSnapshotRef.current = before;
+        console.error('Shared note save error:', err);
+        showToast('A note could not be saved to the shared folder. It is still kept in the app.');
+      });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [notes, sharedNotesActive, showToast]);
+
+  // Coming back to the app picks up notes another of our apps changed meanwhile.
+  useEffect(() => {
+    if (!hydrated || !platform.notes) return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') connectSharedNotes(notesRef.current);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [hydrated, connectSharedNotes]);
 
   // Persist workspace metadata to IndexedDB whenever state updates post-hydration
   useEffect(() => {
