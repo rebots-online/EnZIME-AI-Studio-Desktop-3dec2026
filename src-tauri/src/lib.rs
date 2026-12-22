@@ -9,6 +9,7 @@ pub mod store;
 pub mod models;
 pub mod shared_files;
 pub mod notes;
+pub mod fulltext;
 
 use std::path::PathBuf;
 
@@ -90,6 +91,7 @@ pub fn run() {
             ipc::reader_open,
             ipc::reader_article,
             ipc::reader_search_titles,
+            ipc::reader_search_text,
             // M1 Library / DynDon vertical (§14.4 wire contract).
             ipc::storage_roots_list,
             ipc::shared_storage_request_access,

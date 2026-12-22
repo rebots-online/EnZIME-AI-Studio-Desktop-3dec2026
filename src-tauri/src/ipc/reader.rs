@@ -171,3 +171,40 @@ pub async fn reader_article(
             .collect(),
     })
 }
+
+/// Full-text search in one installed ZIM (README: "Offline Full-Text Search").
+/// The first search starts building the ZIM's word index in the background;
+/// until it is done the page says `complete: false` and holds what is
+/// indexed so far.
+#[tauri::command]
+pub async fn reader_search_text(
+    state: tauri::State<'_, AppState>,
+    pack_id: String,
+    query: String,
+    offset: Option<u32>,
+    limit: Option<u32>,
+) -> Result<crate::fulltext::TextSearchPage, String> {
+    if pack_id.trim().is_empty() {
+        return Err("invalid_request: packId must not be empty".into());
+    }
+    let query = query.trim().to_string();
+    if query.chars().count() > 256 {
+        return Err("invalid_request: a search can have at most 256 characters".into());
+    }
+    let offset = offset.unwrap_or(0).min(10_000);
+    let limit = limit.unwrap_or(25).clamp(1, 100);
+    let archive = {
+        let archives = state.archives.lock().map_err(err_str)?;
+        archives.get(&pack_id).cloned().ok_or_else(|| {
+            format!("not_found: no open archive for packId {pack_id}; open an installed pack first")
+        })?
+    };
+    let db = crate::fulltext::db_path(&state.app_data_dir);
+    crate::fulltext::ensure(db.clone(), pack_id.clone(), archive);
+    tokio::task::spawn_blocking(move || {
+        let conn = crate::fulltext::open(&db)?;
+        crate::fulltext::search(&conn, &pack_id, &query, offset, limit)
+    })
+    .await
+    .map_err(err_str)?
+}

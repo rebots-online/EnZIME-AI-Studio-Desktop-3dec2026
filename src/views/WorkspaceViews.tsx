@@ -343,27 +343,55 @@ export const BookmarksView: React.FC = () => {
 export const SearchView: React.FC = () => {
   const { articles, archives, notes, navigate, openShellTitle } = useEnzime();
   const [query, setQuery] = useState('');
-  // Books the shell keeps are searched by title in the shell, including articles not opened yet.
-  const [titleHits, setTitleHits] = useState<Array<{ zimId: string; book: string; articleKey: string; title: string }>>([]);
+  // ZIMs the shell keeps are searched in the shell, by title and by the words
+  // in every article, including articles not opened yet.
+  const [titleHits, setTitleHits] = useState<
+    Array<{ zimId: string; book: string; articleKey: string; title: string; snippet?: string }>
+  >([]);
+  const [stillIndexing, setStillIndexing] = useState<string[]>([]);
   useEffect(() => {
     const q = query.trim();
     const shellBooks = archives.filter((a) => a.keptBy === 'shell');
     if (q.length < 2 || !platform.library.keepsBooks || shellBooks.length === 0) {
       setTitleHits([]);
+      setStillIndexing([]);
       return;
     }
     let cancelled = false;
     const timer = window.setTimeout(async () => {
-      const found: Array<{ zimId: string; book: string; articleKey: string; title: string }> = [];
+      const found: Array<{ zimId: string; book: string; articleKey: string; title: string; snippet?: string }> = [];
+      const indexing: string[] = [];
       for (const book of shellBooks) {
+        const seen = new Set<string>();
         try {
           const page = await platform.library.searchTitles(book.id, q.slice(0, 120), 0, 20);
-          for (const hit of page.items) found.push({ zimId: book.id, book: book.title, ...hit });
+          for (const hit of page.items) {
+            seen.add(hit.articleKey);
+            found.push({ zimId: book.id, book: book.title, ...hit });
+          }
         } catch {
-          // A book that cannot be searched right now is skipped; the others still answer.
+          // A ZIM that cannot be searched right now is skipped; the others still answer.
+        }
+        try {
+          const text = await platform.library.searchText(book.id, q.slice(0, 120), 0, 20);
+          for (const hit of text.items) {
+            if (seen.has(hit.articleKey)) {
+              const same = found.find((f) => f.zimId === book.id && f.articleKey === hit.articleKey);
+              if (same) same.snippet = hit.snippet;
+              continue;
+            }
+            seen.add(hit.articleKey);
+            found.push({ zimId: book.id, book: book.title, ...hit });
+          }
+          if (!text.complete) indexing.push(book.title);
+        } catch {
+          // Title matches above still show.
         }
       }
-      if (!cancelled) setTitleHits(found);
+      if (!cancelled) {
+        setTitleHits(found);
+        setStillIndexing(indexing);
+      }
     }, 250);
     return () => {
       cancelled = true;
@@ -469,9 +497,15 @@ export const SearchView: React.FC = () => {
         </div>
       )}
 
+      {stillIndexing.length > 0 && (
+        <p className="text-body-sm text-on-surface-variant" role="status">
+          Still reading {stillIndexing.join(', ')} for word search, so more matches may appear. Search again in a little while.
+        </p>
+      )}
+
       {titleHits.length > 0 && (
         <div className="flex flex-col gap-gutter-sm">
-          <h2 className="font-title text-title-sm text-on-surface">Titles in your downloaded ZIMs</h2>
+          <h2 className="font-title text-title-sm text-on-surface">In your downloaded ZIMs</h2>
           {titleHits.map((hit) => (
             <button
               key={`${hit.zimId}::${hit.articleKey}`}
@@ -481,6 +515,9 @@ export const SearchView: React.FC = () => {
             >
               <span className="font-mono text-mono-sm text-primary">{hit.book}</span>
               <span className="block font-title text-title-sm text-on-surface">{hit.title}</span>
+              {hit.snippet && (
+                <span className="block text-body-sm text-on-surface-variant line-clamp-2">{hit.snippet}</span>
+              )}
             </button>
           ))}
         </div>

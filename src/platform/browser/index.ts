@@ -357,6 +357,9 @@ const library: LibraryPort = {
   async searchTitles() {
     return { items: [], hasMore: false };
   },
+  async searchText() {
+    return { items: [], hasMore: false, complete: true };
+  },
   async remove() {
     // Nothing is kept here; books are removed from the book store.
   },

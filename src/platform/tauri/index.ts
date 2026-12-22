@@ -316,6 +316,18 @@ const library: LibraryPort = {
       hasMore: page.hasMore,
     };
   },
+  async searchText(zimId, query, offset, limit) {
+    const page = await invoke<{
+      items: Array<{ articleKey: string; title: string; snippet: string }>;
+      hasMore: boolean;
+      complete: boolean;
+    }>('reader_search_text', { packId: zimId, query, offset, limit });
+    return {
+      items: page.items.map((i) => ({ articleKey: i.articleKey, title: i.title, snippet: i.snippet })),
+      hasMore: page.hasMore,
+      complete: page.complete,
+    };
+  },
   async remove(zimId) {
     try {
       await invoke('pack_remove', { packId: zimId });

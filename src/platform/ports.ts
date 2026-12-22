@@ -618,6 +618,12 @@ export interface TitleHit {
   title: string;
 }
 
+/** A full-text match inside a kept ZIM. */
+export interface TextHit extends TitleHit {
+  /** Plain text around the match. */
+  snippet: string;
+}
+
 /**
  * Books the shell keeps and reads natively, so a multi-gigabyte book never passes
  * through the web view. Shells that keep every book in the book store (the browser)
@@ -636,6 +642,18 @@ export interface LibraryPort {
    * @param offset whole number, 0 or more. @param limit whole number 1 to 50.
    */
   searchTitles(zimId: string, query: string, offset: number, limit: number): Promise<{ items: TitleHit[]; hasMore: boolean }>;
+  /**
+   * Words anywhere in the articles of a kept ZIM. The first search starts
+   * building the ZIM's word index on the device; `complete` is false until
+   * the whole ZIM has been read into it.
+   * @param query 1 to 120 characters. @param offset 0 or more. @param limit 1 to 50.
+   */
+  searchText(
+    zimId: string,
+    query: string,
+    offset: number,
+    limit: number
+  ): Promise<{ items: TextHit[]; hasMore: boolean; complete: boolean }>;
   /** Take the book off the device and free its space. Rejects with one sentence when it could not be removed. */
   remove(zimId: string): Promise<void>;
 }

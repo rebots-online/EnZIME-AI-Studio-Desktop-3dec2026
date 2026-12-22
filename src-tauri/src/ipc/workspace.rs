@@ -122,7 +122,15 @@ pub async fn pack_remove(
     state: tauri::State<'_, AppState>,
     pack_id: String,
 ) -> Result<u64, String> {
-    dyndon::remove_dyndon_pack(&state, &pack_id).await
+    let freed = dyndon::remove_dyndon_pack(&state, &pack_id).await?;
+    // Its word index goes with it; a failure here leaves only unused rows.
+    let db = crate::fulltext::db_path(&state.app_data_dir);
+    let pack = pack_id.clone();
+    let _ = tokio::task::spawn_blocking(move || {
+        crate::fulltext::open(&db).and_then(|c| crate::fulltext::forget(&c, &pack))
+    })
+    .await;
+    Ok(freed)
 }
 
 /// `export_save_text({ filename, content })`. Writes a UTF-8 text file the

@@ -169,6 +169,22 @@ async fn native_http_partial_install_restart_and_annotation() {
         .await
         .unwrap();
     assert!(hits.iter().any(|hit| hit.article_key.0 == "A/a00090"));
+    // Full-text search over the installed, restored pack finds words that are
+    // only in article text, offline, without fetching anything.
+    let db = enzime_reader_lib::fulltext::db_path(&restarted.app_data_dir);
+    enzime_reader_lib::fulltext::build(db.clone(), "installed".into(), archive.clone())
+        .await
+        .unwrap();
+    let words = enzime_reader_lib::fulltext::search(
+        &enzime_reader_lib::fulltext::open(&db).unwrap(),
+        "installed",
+        "payload 90",
+        0,
+        5,
+    )
+    .unwrap();
+    assert!(words.complete);
+    assert!(words.items.iter().any(|hit| hit.article_key == "A/a00090"), "{words:?}");
     assert!(archive.resource(&EntryKey("Z/Large".into())).await.is_err());
     assert_eq!(archive.metadata().article_count, 101);
     assert_eq!(source.requests.load(Ordering::SeqCst), before);
