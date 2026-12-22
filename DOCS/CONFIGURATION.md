@@ -78,3 +78,8 @@ Every write goes to a temporary file, is flushed and renamed into place, so a cr
 file. Credentials, purchase state and analytics stay in the app's private settings. An earlier version's private books and
 notes are copied over and checked; the private copies are kept. The web version cannot share files with other apps and
 keeps everything in the browser.
+
+
+### Organization-wide model interoperability (2026-12-22)
+
+The existing `models/sha256/<digest>/<basename>`, `meta.json`, `.complete`, and `models/hf/<owner>__<repo>.json` layouts are the common organization contract, not an EnZIME-specific API. See [Admin-Manual shared model registry](https://github.com/rebots-online/Admin-Manual/blob/master/DOCS/TOOLING_CONVENTIONS/shared-model-registry.md) for the cross-app integration recipe. SanctissiMissa uses the same base format and adds a pinned file-manifest consumer (`{repo,path,sha256,byteLength}`) for verified offline resolution, including a granted Android SAF tree and supported browser directory. No change to existing content-index schema or already-downloaded files. Installed compatible models can coexist with additional choices; engine metadata and runtime availability remain independent of registry identity. Shared scope and real cross-app reuse must be verified per platform; origin-local browser fallback is not universal storage. EnZIME's existing `shared_model_ensure` currently identifies files by repository name/path and index; stronger exact manifest validation and catalog selection are the common integration direction, not a claim of additional EnZIME implementation in this documentation commit.
