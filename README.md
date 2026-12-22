@@ -14,7 +14,7 @@
 
 A pump manual tells you which parts fit. Your note records which spare you actually brought. **EnZIME’s goal is to bring those two sources together offline**, so you can check the evidence, correct the answer and save a guide that fits your situation.
 
-In the planned full edition and appliance, a local language model synthesizes your annotations and reference books. You decide what becomes part of your guide. When storage gets tight, DynDon lets you choose which details to let atrophy. The design preserves your own work and identifies any evidence you would need to restore from the original archive.
+In the planned full edition and appliance, a local language model synthesizes your annotations and reference ZIMs. You decide what becomes part of your guide. When storage gets tight, DynDon lets you choose which details to let atrophy. The design preserves your own work and identifies any evidence you would need to restore from the original archive.
 
 **Lite** focuses on reading, annotation and DynDon. Hosted inference is the first development priority after beta upload. Local LLM inference belongs to full EnZIME and the appliance.
 
@@ -25,22 +25,22 @@ In the planned full edition and appliance, a local language model synthesizes yo
 ## Core Capabilities
 
 ### 1. Pre-Download DynDon & On-the-Fly HTTP Range Cluster Remapping
-- **Stream Only What Fits**: Probes live Kiwix HTTPS mirrors using HTTP `206 Partial Content` range requests (`GET /api/catalog/kiwix/dyndon-stream`), reads the 80-byte ZIM v6 header, MIME table, batched directory windows, and cluster pointer table, and streams **only admitted clusters** with rewritten `clusterNumber` indices and a freshly computed trailing MD5 checksum.
+- **Stream Only What Fits**: Probes the catalogue's live HTTPS mirrors using HTTP `206 Partial Content` range requests (`GET /api/catalog/kiwix/dyndon-stream`), reads the 80-byte ZIM v6 header, MIME table, batched directory windows, and cluster pointer table, and streams **only admitted clusters** with rewritten `clusterNumber` indices and a freshly computed trailing MD5 checksum.
 - **No Full-File Download Required**: Fit a 49 GiB English Wikipedia archive down to `10 MiB`, `25 MiB`, `64 MiB`, `120 MiB`, `500 MiB`, or `2 GiB` on the fly.
 - **Uniform & Weighted Allocation**: Choose even A–Z coverage (`uniform`) or front-loaded core coverage (`weighted`), plus automatic mirror failover on HTTP 429/5xx responses.
-- **Pre-Built Depth Editions**: Compare official Kiwix OPDS depth tiers (`all_maxi`, `all_nopic`, `all_mini`, `top_maxi`, `top_nopic`, `top_mini`, `simple_all`, and weighted priority companions such as WikiMed) via `GET /api/catalog/kiwix/dyndon-plan`.
-- **Direct In-App Mounting**: Remapped books up to `256 MiB` stream with live byte progress and mount directly into the IndexedDB offline vault; larger outputs stream cleanly to disk for zero-copy opening.
+- **Pre-Built Depth Editions**: Compare the catalogue's published OPDS depth tiers (`all_maxi`, `all_nopic`, `all_mini`, `top_maxi`, `top_nopic`, `top_mini`, `simple_all`, and weighted priority companions such as WikiMed) via `GET /api/catalog/kiwix/dyndon-plan`.
+- **Direct In-App Mounting**: Remapped ZIMs up to `256 MiB` stream with live byte progress and mount directly into the IndexedDB offline vault; larger outputs stream cleanly to disk for zero-copy opening.
 
 ### 2. Post-Download DynDon Storage Planner & ZIM v6 Repacker
 - **Clean-Room ZIM v6 Binary Builder & Parser** (`src/lib/zimBinary.ts`): Pure TypeScript implementation modeled on in-house AnZimmermanLib layouts—zero third-party `libzim` binary dependencies.
-- **Interactive Depth Solver** (`src/lib/dyndonSolver.ts`): Allocate storage uniformly or with per-domain priority weights (e.g., keeping Medical & Water Treatment at 100% while scaling general reference), stitch multiple archives into one book, or export custom excerpts.
+- **Interactive Depth Solver** (`src/lib/dyndonSolver.ts`): Allocate storage uniformly or with per-domain priority weights (e.g., keeping Medical & Water Treatment at 100% while scaling general reference), stitch multiple archives into one ZIM, or export custom excerpts.
 
 ### 3. Zero-Copy Multi-GB Local Archive Import
 - **Bypass Browser RAM Ceilings**: Uses random-access `Blob.slice()` reads (`parseZimBlob` / `importZimBlob`) for large local `.zim` files (`> 128 MiB`), eliminating Chromium's ~2 GiB `ArrayBuffer` `NotReadableError` when opening multi-gigabyte Wikipedia files already saved on disk.
 - **Integrity Verification**: Verifies ZIM v6 magic headers (`0x044d495a`), SHA-256 checksums, and trailing digests.
 
-### 4. Dual Offline Book Catalogs
-- **Kiwix Library (Live OPDS)**: Search and browse English Wikipedia, medical references, survival & prepper guides, family/kids packs, and homesteading libraries with strict language filtering, media filters, and exact size/checksum inspection.
+### 4. Dual Offline ZIM Catalogs
+- **Public ZIM catalogue (live OPDS; source set by `APP_ZIM_CATALOG_URL` in `.env`)**: Search and browse English Wikipedia, medical references, survival & prepper guides, family/kids packs, and homesteading libraries with strict language filtering, media filters, and exact size/checksum inspection.
 - **EnZIME Library**: Curated, server-side DynDon-trimmable offline field manuals with SHA-256 verification.
 
 ### 5. Field Reader, Passage-Anchored Notes & Offline Neural Voice
@@ -99,7 +99,7 @@ In the planned full edition and appliance, a local language model synthesizes yo
     │   └── revenuecat.ts             # Server-side RevenueCat config, sync, webhook & lease verification routes
     ├── views/
     │   ├── HomeView.tsx              # Workspace overview & quick resume
-    │   ├── LibraryView.tsx           # Mounted offline books, integrity checks & storage breakdown
+    │   ├── LibraryView.tsx           # Mounted offline ZIMs, integrity checks & storage breakdown
     │   ├── ReaderView.tsx            # Distraction-free reader, highlights, notes & Kokoro TTS
     │   ├── DynDonView.tsx            # Post-download DynDon planner, stitcher & excerpt studio
     │   ├── ThemeStudioView.tsx       # Custom theme editor & import/export
@@ -116,7 +116,7 @@ In the planned full edition and appliance, a local language model synthesizes yo
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | `GET` | `/api/health` | Server health & capability check |
-| `GET` | `/api/catalog/enzime` | List curated EnZIME Library offline books with SHA-256 digests |
+| `GET` | `/api/catalog/enzime` | List curated EnZIME Library offline ZIMs with SHA-256 digests |
 | `GET` | `/api/catalog/kiwix` | Query Kiwix Library OPDS catalog (`q`, `lang`, `media`, `category`, `count`) |
 | `GET` | `/api/catalog/kiwix/resolve` | Resolve `.meta4` metalink into verified `.zim` HTTPS mirrors, exact byte size & checksums |
 | `GET` | `/api/catalog/kiwix/dyndon-plan` | Match official Kiwix depth tiers & weighted companions against a storage budget |
