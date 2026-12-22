@@ -1,3 +1,4 @@
+import { APP } from '../config/app';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   PreDownloadDynDonConfig,
@@ -3191,7 +3192,7 @@ export const PreferencesView: React.FC = () => {
 
             {/* Quiet copyright note */}
             <p className="pt-gutter-sm border-t border-outline-variant font-mono text-[11px] text-outline">
-              Copyright &copy; 2026 Robin L. M. Cheung, MBA. All rights reserved.
+              {APP.copyright}
             </p>
           </section>
         </div>
@@ -3225,12 +3226,12 @@ export const HelpView: React.FC = () => {
             copyright
           </span>
           <h2 className="font-title text-title-md text-on-surface">
-            Copyright &copy; 2026 Robin L. M. Cheung, MBA. All rights reserved.
+            {APP.copyright}
           </h2>
         </div>
         <p className="text-body-sm text-on-surface-variant max-w-3xl">
-          EnZIME, its software, storage planner, user interface, and original EnZIME-authored
-          content are Copyright &copy; 2026 Robin L. M. Cheung, MBA. All rights reserved.
+          {APP.name}, its software, storage planner, user interface and original content.{' '}
+          {APP.copyright}{' '}
           Third-party archives downloaded from public libraries remain subject to their respective
           open content licenses.
         </p>

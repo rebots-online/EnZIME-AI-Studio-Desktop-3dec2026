@@ -58,12 +58,12 @@ impl AnalyticsConfig {
                 .or_else(|| build.map(str::to_string))
                 .filter(|s| !s.trim().is_empty())
         }
-        let measurement_id = pick("ENZIME_GA_MEASUREMENT_ID", option_env!("ENZIME_GA_MEASUREMENT_ID"))
+        let measurement_id = pick("APP_GA_MEASUREMENT_ID", option_env!("APP_GA_MEASUREMENT_ID"))
             .filter(|m| m.starts_with("G-") && m.len() <= 20 && m[2..].bytes().all(|b| b.is_ascii_alphanumeric()));
         Self {
             measurement_id,
-            api_secret: pick("ENZIME_GA_API_SECRET", option_env!("ENZIME_GA_API_SECRET")),
-            debug: std::env::var("ENZIME_GA_DEBUG").map(|v| v == "1").unwrap_or(false),
+            api_secret: pick("APP_GA_API_SECRET", option_env!("APP_GA_API_SECRET")),
+            debug: std::env::var("APP_GA_DEBUG").map(|v| v == "1").unwrap_or(false),
         }
     }
 
@@ -281,12 +281,12 @@ mod tests {
 
     #[test]
     fn measurement_id_shape_is_checked() {
-        std::env::set_var("ENZIME_GA_MEASUREMENT_ID", "not-an-id");
-        std::env::set_var("ENZIME_GA_API_SECRET", "s");
+        std::env::set_var("APP_GA_MEASUREMENT_ID", "not-an-id");
+        std::env::set_var("APP_GA_API_SECRET", "s");
         assert!(!AnalyticsConfig::from_env().configured());
-        std::env::set_var("ENZIME_GA_MEASUREMENT_ID", "G-ABC123XYZ");
+        std::env::set_var("APP_GA_MEASUREMENT_ID", "G-ABC123XYZ");
         assert!(AnalyticsConfig::from_env().configured());
-        std::env::remove_var("ENZIME_GA_MEASUREMENT_ID");
-        std::env::remove_var("ENZIME_GA_API_SECRET");
+        std::env::remove_var("APP_GA_MEASUREMENT_ID");
+        std::env::remove_var("APP_GA_API_SECRET");
     }
 }

@@ -6,11 +6,11 @@
 //! answers `store_unavailable`, and `store_status` says the store is not
 //! available, so the interface shows no prices and offers nothing to buy.
 //!
-//! The public Play key is build configuration, read like the billing values
-//! in `billing.rs`: `ENZIME_REVENUECAT_ANDROID_KEY` from the process
-//! environment at run time, else the value present when the shell was
-//! compiled. Android falls back to the public EnZIME Play SDK identifier.
-//! Store credentials and payment verification remain with RevenueCat.
+//! The public Play key is build configuration from `.env`
+//! (`VITE_REVENUECAT_ANDROID_PUBLIC_KEY`, compiled in by `build.rs`); the
+//! process environment may override it at run time. With no key the build
+//! has no Play purchases. Store credentials and payment verification remain
+//! with RevenueCat.
 
 use std::sync::OnceLock;
 
@@ -21,15 +21,16 @@ use serde_json::{json, Value};
 static PLUGIN: OnceLock<tauri::plugin::PluginHandle<tauri::Wry>> = OnceLock::new();
 static CONFIGURED: OnceLock<()> = OnceLock::new();
 
-const KEY_ENV: &str = "ENZIME_REVENUECAT_ANDROID_KEY";
+const KEY_ENV: &str = "VITE_REVENUECAT_ANDROID_PUBLIC_KEY";
 
+/// The public Play SDK key of this app's RevenueCat Play app, from `.env`
+/// (compiled in by `build.rs`). Without one the build has no Play purchases.
 fn play_key() -> Option<String> {
     std::env::var(KEY_ENV)
         .ok()
-        .or_else(|| option_env!("ENZIME_REVENUECAT_ANDROID_KEY").map(str::to_string))
+        .or_else(|| option_env!("VITE_REVENUECAT_ANDROID_PUBLIC_KEY").map(str::to_string))
         .map(|s| s.trim().to_string())
         .filter(|s| s.starts_with("goog_"))
-        .or_else(|| cfg!(target_os = "android").then(|| "goog_hkTbFLGlCvlYDarbywJRFawetcI".to_owned()))
 }
 
 /// Registers the Kotlin plugin class with Tauri's mobile plugin boundary.

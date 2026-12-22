@@ -56,16 +56,16 @@ pub struct BillingConfig {
 
 impl BillingConfig {
     pub fn from_env() -> Self {
-        let base_url = config_value("ENZIME_BILLING_URL", option_env!("ENZIME_BILLING_URL"))
+        let base_url = config_value("APP_BILLING_URL", option_env!("APP_BILLING_URL"))
             .map(|u| u.trim_end_matches('/').to_string())
             .filter(|u| u.starts_with("https://") || u.starts_with("http://127.0.0.1"));
         let key_id = config_value(
-            "ENZIME_ENTITLEMENT_KEY_ID",
-            option_env!("ENZIME_ENTITLEMENT_KEY_ID"),
+            "APP_ENTITLEMENT_KEY_ID",
+            option_env!("APP_ENTITLEMENT_KEY_ID"),
         );
         let pubkey = config_value(
-            "ENZIME_ENTITLEMENT_PUBKEY",
-            option_env!("ENZIME_ENTITLEMENT_PUBKEY"),
+            "APP_ENTITLEMENT_PUBKEY",
+            option_env!("APP_ENTITLEMENT_PUBKEY"),
         );
         let trusted_key = match (key_id, pubkey) {
             (Some(id), Some(hex_key)) => hex::decode(hex_key)
@@ -688,7 +688,7 @@ mod tests {
             eprintln!("skipping: ENZIME_E2E_BILLING_URL not set");
             return;
         };
-        std::env::set_var("ENZIME_BILLING_URL", &url);
+        std::env::set_var("APP_BILLING_URL", &url);
         let dir = tempfile::tempdir().unwrap();
         let db = dir.path().join("enzime.db");
         let open = || {
@@ -721,7 +721,7 @@ mod tests {
         drop(state);
 
         // Restart with the billing server unreachable: entitlement holds offline.
-        std::env::set_var("ENZIME_BILLING_URL", "http://127.0.0.1:9");
+        std::env::set_var("APP_BILLING_URL", "http://127.0.0.1:9");
         let state = open();
         load_active(&state).await.unwrap();
         assert_eq!(allowed(decisions(&state).await.unwrap(), "annotations.rich_media"), Some(true));

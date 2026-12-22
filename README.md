@@ -122,7 +122,7 @@ In the planned full edition and appliance, a local language model synthesizes yo
 | `GET` | `/api/catalog/kiwix/dyndon-plan` | Match official Kiwix depth tiers & weighted companions against a storage budget |
 | `GET` | `/api/catalog/kiwix/dyndon-stream` | Live HTTP `206 Range` ZIM v6 cluster-remapping stream (`url`, `targetBytes`, `mode`, `preview=1`) |
 | `GET` | `/api/catalog/download` | Streaming download proxy for EnZIME packs (with `depthPct`/`priorityDomains`) and Kiwix mirrors |
-| `POST` | `/api/synthesis` | Optional server-side cited synthesis endpoint (disabled by default via `ENZIME_ENABLE_HOSTED_SYNTHESIS=false`) |
+| `POST` | `/api/synthesis` | Optional server-side cited synthesis endpoint (disabled by default via `APP_ENABLE_HOSTED_AI=false`) |
 
 ### Billing & Entitlement Endpoints (`src/server/revenuecat.ts`)
 
@@ -166,7 +166,7 @@ cp .env.example .env
 ```
 
 Key variables in `.env.example`:
-- `ENZIME_ENABLE_HOSTED_SYNTHESIS` / `VITE_ENABLE_SYNTHESIS_CHATBOT` — Defaults to `"false"` (keeps v1.0 strictly offline-first).
+- `APP_ENABLE_HOSTED_AI` / `VITE_ENABLE_SYNTHESIS_CHATBOT` — Defaults to `"false"` (keeps v1.0 strictly offline-first).
 - `GEMINI_API_KEY` — Only required if you explicitly enable hosted synthesis.
 - `REVENUECAT_*` — Optional RevenueCat Web Billing & server verification keys (see `.env.example`).
 

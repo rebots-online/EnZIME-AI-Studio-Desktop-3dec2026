@@ -18,7 +18,12 @@ ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
 SAM = (ROOT / 'scripts/stamp-version.mjs').is_file()
 SLUG = 'sanctissimissa' if SAM else 'enzime'
-APP = 'mba.robin.helloword' if SAM else 'mba.robin.enzime'
+sys.path.insert(0, str(ROOT / 'scripts'))
+import app_env  # noqa: E402  (configuration from .env / .env.example)
+CONFIG = {} if SAM else app_env.load()
+# Package id as written in version.json, and the id an Android package carries.
+APP = 'mba.robin.helloword' if SAM else CONFIG['VITE_APP_NAMESPACE']
+ANDROID_APP = APP if SAM else app_env.android_id(APP)
 PLATFORMS = ('web', 'linux', 'windows', 'macos', 'android') if SAM else ('web', 'linux', 'windows', 'android')
 DIST = ROOT / 'dist'
 GRADLE = ROOT / 'src-tauri/gen/android'
@@ -199,7 +204,7 @@ def android(data, folder, prefix, started, env):
     header = label.splitlines()[0]
     names = [data['version'], '.'.join(str(int(n)) for n in data['version'].split('.'))]
     require(any("versionName='" + n + "'" in header for n in names), 'APK version name mismatch')
-    require("name='" + APP + "'" in label.splitlines()[0] and
+    require("name='" + ANDROID_APP + "'" in label.splitlines()[0] and
             "versionCode='" + str(data['versionCode']) + "'" in label.splitlines()[0] and
             'application-debuggable' not in label, 'Android identity mismatch')
     run(tools / 'zipalign', '-c', '-P', '16', '4', apk)
@@ -319,6 +324,25 @@ def lane(target, revision):
             semver = '.'.join(str(int(n)) for n in v.split('.'))
             config = {'version':semver, 'build':{'beforeBuildCommand':'echo Frontend prepared'},
                       'bundle':{'android':{'versionCode':data['versionCode'],'autoIncrementVersionCode':False}}}
+            if not SAM:
+                # Identity from .env: the display name in the app and window, a
+                # file-safe form for package and installer names, and the id.
+                # Android keeps the code package as the Tauri identifier; Gradle
+                # reads the installable application id from the same .env.
+                base = json.loads((ROOT/'src-tauri/tauri.conf.json').read_text())
+                windows = [dict(w, title=CONFIG['VITE_APP_NAME']) for w in base['app']['windows']]
+                config['productName'] = app_env.file_safe(CONFIG['VITE_APP_NAME'])
+                config['app'] = {'windows': windows}
+                if target != 'android':
+                    config['identifier'] = APP
+                bundle = config['bundle']
+                bundle['copyright'] = CONFIG['VITE_APP_COPYRIGHT']
+                if CONFIG.get('VITE_APP_PUBLISHER'):
+                    bundle['publisher'] = CONFIG['VITE_APP_PUBLISHER']
+                if CONFIG.get('VITE_APP_DESCRIPTION'):
+                    bundle['shortDescription'] = CONFIG['VITE_APP_DESCRIPTION']
+                if CONFIG.get('VITE_APP_URL'):
+                    bundle['homepage'] = CONFIG['VITE_APP_URL']
             if target == 'windows':
                 config['bundle']['icon'] = ['icons/icon.ico','icons/icon.png']
                 config['bundle']['windows'] = {'wix':{'version': data['versionBase']+'.0'}}

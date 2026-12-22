@@ -3,6 +3,7 @@
  * Copyright (C) 2026 Robin L. M. Cheung, MBA. All rights reserved.
  */
 
+import { APP } from './config/app';
 import React from 'react';
 import { AppShell } from './components/AppShell';
 import { EnzimeProvider, useEnzime } from './context/EnzimeContext';
@@ -34,12 +35,12 @@ const ActiveRouteView: React.FC = () => {
         <span className="material-symbols-outlined text-primary text-[40px]" aria-hidden="true">
           hub
         </span>
-        <h1 className="font-headline text-headline-md text-on-surface tracking-tight">EnZIME</h1>
+        <h1 className="font-headline text-headline-md text-on-surface tracking-tight">{APP.name}</h1>
         <p className="font-mono text-mono-md text-on-surface-variant">
           Mounting offline ZIM vault from IndexedDB...
         </p>
         <p className="font-mono text-mono-sm text-outline pt-gutter-lg">
-          Copyright &copy; 2026 Robin L. M. Cheung, MBA. All rights reserved.
+          {APP.copyright}
         </p>
       </div>
     );

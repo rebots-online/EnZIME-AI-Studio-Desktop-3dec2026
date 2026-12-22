@@ -22,12 +22,11 @@ export const INITIAL_STORAGE_LOCATIONS: StorageLocation[] = [
 export const SYNTHESIS_CHATBOT_ENABLED =
   import.meta.env.VITE_ENABLE_SYNTHESIS_CHATBOT === 'true';
 
-export const COMMUNITY_PORTAL_ENABLED =
-  import.meta.env.VITE_ENABLE_COMMUNITY_PORTAL === 'true';
+export const COMMUNITY_PORTAL_URL = (import.meta.env.VITE_COMMUNITY_PORTAL_URL ?? '').trim();
 
-export const COMMUNITY_PORTAL_URL = (
-  import.meta.env.VITE_COMMUNITY_PORTAL_URL || 'https://community.enzime.app'
-).trim();
+/** Shown only when switched on and a portal address is configured in .env. */
+export const COMMUNITY_PORTAL_ENABLED =
+  import.meta.env.VITE_ENABLE_COMMUNITY_PORTAL === 'true' && COMMUNITY_PORTAL_URL !== '';
 
 export const INITIAL_PREFERENCES: EnzimePreferences = {
   deviceBudgetGib: 256,

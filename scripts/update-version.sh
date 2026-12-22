@@ -29,11 +29,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 PROJECT_ROOT="$(pwd)"
 
-# ── Fill these in per project (identifier: no underscores, no hyphens — must ──
-# ── equal tauri.conf.json "identifier" / applicationId EXACTLY) ──────────────
-PRODUCT_NAME="EnZIME Reader"
-INTERNAL_NAME="enzime-reader"
-PACKAGE_NAME="mba.robin.enzime"
+# ── Identity comes from .env / .env.example (scripts/app_env.py) ─────────────
+PRODUCT_NAME="$(python3 scripts/app_env.py VITE_APP_NAME)"
+PACKAGE_NAME="$(python3 scripts/app_env.py VITE_APP_NAMESPACE)"
+INTERNAL_NAME="${PACKAGE_NAME##*.}"
 
 LOCK_FILE="$PROJECT_ROOT/release.lock"
 if [ -f "$LOCK_FILE" ]; then

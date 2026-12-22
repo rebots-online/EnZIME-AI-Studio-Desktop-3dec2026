@@ -13,11 +13,11 @@ import { createRevenueCatRouter } from './src/server/revenuecat.ts';
 dotenv.config();
 
 const PORT = Number(process.env.PORT || 3000);
-const HOSTED_SYNTHESIS_ENABLED = process.env.ENZIME_ENABLE_HOSTED_SYNTHESIS === 'true';
-const HOSTED_MODEL = process.env.ENZIME_HOSTED_MODEL || 'gemini-4-hydrogen';
+const HOSTED_SYNTHESIS_ENABLED = process.env.APP_ENABLE_HOSTED_AI === 'true';
+const HOSTED_MODEL = process.env.APP_HOSTED_AI_MODEL || 'gemini-4-hydrogen';
 const HOSTED_COST_PLUS_MULTIPLIER = Math.max(
   1.15,
-  Number(process.env.ENZIME_HOSTED_COST_PLUS_MULTIPLIER || 1.35)
+  Number(process.env.APP_HOSTED_AI_COST_PLUS_MULTIPLIER || 1.35)
 );
 
 // Upstream provider rates (USD per 1M tokens) used for transparent full cost-plus billing
@@ -1724,7 +1724,7 @@ async function startServer() {
       if (!HOSTED_SYNTHESIS_ENABLED) {
         res.status(503).json({
           error:
-            'Synthesis chatbot is disconnected for v1.0 GA (roughed in behind ENZIME_ENABLE_HOSTED_SYNTHESIS=true for post-v1.0 metered release).',
+            'Synthesis chatbot is disconnected for v1.0 GA (roughed in behind APP_ENABLE_HOSTED_AI=true for post-v1.0 metered release).',
           disabledForV1: true,
           modelId: HOSTED_MODEL,
         });

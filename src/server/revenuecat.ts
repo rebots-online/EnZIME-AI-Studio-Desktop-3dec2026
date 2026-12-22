@@ -183,7 +183,7 @@ function initSigningKeyPair(): {
   publicKey: crypto.KeyObject;
   publicKeySpkiB64: string;
 } {
-  const envPem = process.env.ENZIME_ENTITLEMENT_ED25519_PRIVATE_KEY?.trim();
+  const envPem = process.env.APP_ENTITLEMENT_ED25519_PRIVATE_KEY?.trim();
   if (envPem) {
     try {
       const normalized = envPem.replace(/\\n/g, '\n');

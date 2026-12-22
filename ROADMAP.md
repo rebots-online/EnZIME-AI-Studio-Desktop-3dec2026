@@ -89,7 +89,7 @@ RevenueCat Project (REVENUECAT_PROJECT_ID) — "EnZIME — Offline Knowledge Wor
 | `REVENUECAT_SECRET_KEY` | **Server-Only Secret** | Used exclusively by `POST /api/billing/sync` to call `GET https://api.revenuecat.com/v1/subscribers/:appUserId` with `Authorization: Bearer <key>`. Never serialized to clients. |
 | `REVENUECAT_WEBHOOK_AUTH` | **Server-Only Secret** | Required fail-closed `Authorization` header check on `POST /api/billing/webhook` (timing-safe SHA-256 comparison; accepts bare token or `Bearer <token>`). Webhook returns `503` if unset. |
 | `REVENUECAT_WEBHOOK_SIGNING_SECRET` | **Server-Only Secret** *(Optional)* | Verifies `X-RevenueCat-Webhook-Signature` (`t=<unix>,v1=<hmac_sha256_hex>`) against raw request bytes with a strict **300-second replay window**. |
-| `ENZIME_ENTITLEMENT_ED25519_PRIVATE_KEY` | **Server-Only Secret** *(Recommended in prod)* | PEM-encoded Ed25519 private key used to sign 30-day offline leases (`enzime.entitlement.v1`). Falls back to an ephemeral in-memory keypair in dev if unset (note: persistent production deployments MUST set a fixed key so leases verify across server restarts). |
+| `APP_ENTITLEMENT_ED25519_PRIVATE_KEY` | **Server-Only Secret** *(Recommended in prod)* | PEM-encoded Ed25519 private key used to sign 30-day offline leases (`enzime.entitlement.v1`). Falls back to an ephemeral in-memory keypair in dev if unset (note: persistent production deployments MUST set a fixed key so leases verify across server restarts). |
 | `REVENUECAT_ENTITLEMENT_PRO_LITE` / `REVENUECAT_ENTITLEMENT_LOCAL_AI` / `REVENUECAT_OFFERING_ID` | Config | Defaults: `pro_lite`, `pro_plus_local_ai`, `default`. |
 | `REVENUECAT_PROJECT_ID` + `REVENUECAT_V2_SECRET_KEY` | CLI-Only Secret | Used only when running `npm run revenuecat:provision` (never read by runtime server). |
 
@@ -186,7 +186,7 @@ Client persists updated `EntitlementState` + `offlineLease` to IndexedDB -> Pro 
 - [x] ZIM Derivative License Remarking (`M/License`, `M/Attribution`, `M/DerivedFrom`) + De Novo Redistribution License clarifier
 - [x] Hidden self-hosted User/Prepper Community Portal link (`VITE_ENABLE_COMMUNITY_PORTAL="false"`)
 - [ ] **Immediate Launch Checklist:**
-  - [ ] Populate production RevenueCat keys (`REVENUECAT_WEB_PUBLIC_KEY`, `REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH`, `ENZIME_ENTITLEMENT_ED25519_PRIVATE_KEY`) in Cloud Run / host secrets
+  - [ ] Populate production RevenueCat keys (`REVENUECAT_WEB_PUBLIC_KEY`, `REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH`, `APP_ENTITLEMENT_ED25519_PRIVATE_KEY`) in Cloud Run / host secrets
   - [ ] Run `npm run revenuecat:provision` and configure webhook URL `https://<prod-host>/api/billing/webhook`
   - [ ] Publish Rapid-Response **California / Los Angeles Earthquake & Seismic Preparedness ZIM Pack** directly into EnZIME Library (CC BY-SA / Public Domain FEMA + USGS + Trauma Triage)
   - [ ] Package Android APK/AAB from `origin/master` with Play Billing plugin wired to `mba.robin.enzime`

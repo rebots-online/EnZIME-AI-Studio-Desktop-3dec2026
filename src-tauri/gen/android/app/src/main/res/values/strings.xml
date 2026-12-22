@@ -1,4 +1,3 @@
 <resources>
-    <string name="app_name">"EnZIME Reader"</string>
-    <string name="main_activity_title">"EnZIME Reader"</string>
+    <!-- app_name and main_activity_title come from .env (app/build.gradle.kts). -->
 </resources>

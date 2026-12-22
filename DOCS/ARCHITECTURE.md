@@ -333,7 +333,7 @@ Still to add from §7.5: `pack_import_local` (a picked book file kept by the she
 
 `src-tauri/src/store.rs` (Rust, plugin name `store`) passes each command to the Kotlin class `mba.robin.enzime.RevenueCatPlugin` in `src-tauri/gen/android/app/src/main/java/mba/robin/enzime/RevenueCatPlugin.kt`, which holds the RevenueCat SDK (`com.revenuecat.purchases:purchases` and `purchases-ui`, both 10.30.7, declared in `src-tauri/gen/android/app/build.gradle.kts`). 10.30.7 is the newest release built with Kotlin 2.0, which this project's Kotlin 1.9.25 compiler reads; 11.x is built with Kotlin 2.2. It carries Play Billing 8.3.0. `MainActivity.onCreate` calls `RevenueCatPlugin.attach(this)` because the paywall launcher must be registered before the activity starts. With these the shell registers 55 commands.
 
-The public Play key is build configuration: `ENZIME_REVENUECAT_ANDROID_KEY`, read from the process environment at run time, else the value present when the shell was compiled (`build_all.sh` reports it set or unset). No key, or not Android: `store_status` answers `available: false`, every other command answers `store_unavailable` or `store_not_configured`, and the interface shows no prices.
+The public Play key is build configuration: `VITE_REVENUECAT_ANDROID_PUBLIC_KEY`, read from the process environment at run time, else the value present when the shell was compiled (`build_all.sh` reports it set or unset). No key, or not Android: `store_status` answers `available: false`, every other command answers `store_unavailable` or `store_not_configured`, and the interface shows no prices.
 
 | # | Command | Arguments | Returns | Used by |
 |---|---|---|---|---|

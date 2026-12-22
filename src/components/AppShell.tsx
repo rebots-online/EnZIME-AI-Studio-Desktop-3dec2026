@@ -1,3 +1,4 @@
+import { APP } from '../config/app';
 import React, { useEffect, useState } from 'react';
 import { useEnzime } from '../context/EnzimeContext';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
@@ -16,47 +17,47 @@ interface BreadcrumbItem {
 }
 
 const BREADCRUMBS: Record<RouteId, BreadcrumbItem[]> = {
-  X01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Home' }],
-  R01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Library' }],
+  X01: [{ label: APP.shortName, route: 'X01' }, { label: 'Home' }],
+  R01: [{ label: APP.shortName, route: 'X01' }, { label: 'Library' }],
   R05: [
-    { label: 'EnZIME', route: 'X01' },
+    { label: APP.shortName, route: 'X01' },
     { label: 'Library', route: 'R01' },
     { label: 'Reader' },
   ],
   R06: [
-    { label: 'EnZIME', route: 'X01' },
+    { label: APP.shortName, route: 'X01' },
     { label: 'Library', route: 'R01' },
     { label: 'Notes' },
   ],
-  K01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Get offline books' }],
-  D01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Fit to storage' }],
-  O01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Across your books' }],
-  T01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Themes' }],
-  S01: [{ label: 'EnZIME', route: 'X01' }, { label: 'Preferences' }],
-  S03: [{ label: 'EnZIME', route: 'X01' }, { label: 'Help and about' }],
-  R04: [{ label: 'EnZIME', route: 'X01' }, { label: 'Search' }],
+  K01: [{ label: APP.shortName, route: 'X01' }, { label: 'Get offline books' }],
+  D01: [{ label: APP.shortName, route: 'X01' }, { label: 'Fit to storage' }],
+  O01: [{ label: APP.shortName, route: 'X01' }, { label: 'Across your books' }],
+  T01: [{ label: APP.shortName, route: 'X01' }, { label: 'Themes' }],
+  S01: [{ label: APP.shortName, route: 'X01' }, { label: 'Preferences' }],
+  S03: [{ label: APP.shortName, route: 'X01' }, { label: 'Help and about' }],
+  R04: [{ label: APP.shortName, route: 'X01' }, { label: 'Search' }],
   R08: [
-    { label: 'EnZIME', route: 'X01' },
+    { label: APP.shortName, route: 'X01' },
     { label: 'Library', route: 'R01' },
     { label: 'Bookmarks and history' },
   ],
   R03: [
-    { label: 'EnZIME', route: 'X01' },
+    { label: APP.shortName, route: 'X01' },
     { label: 'Library', route: 'R01' },
     { label: 'Open a file' },
   ],
-  R02: [{ label: 'EnZIME', route: 'X01' }, { label: 'Get offline books' }],
+  R02: [{ label: APP.shortName, route: 'X01' }, { label: 'Get offline books' }],
   D07: [
-    { label: 'EnZIME', route: 'X01' },
+    { label: APP.shortName, route: 'X01' },
     { label: 'Fit to storage', route: 'D01' },
     { label: 'Where books are kept' },
   ],
   D08: [
-    { label: 'EnZIME', route: 'X01' },
+    { label: APP.shortName, route: 'X01' },
     { label: 'Fit to storage', route: 'D01' },
     { label: 'Build a book' },
   ],
-  X02: [{ label: 'EnZIME', route: 'X01' }, { label: 'Offline check' }],
+  X02: [{ label: APP.shortName, route: 'X01' }, { label: 'Offline check' }],
 };
 
 const SIDEBAR_COLLAPSED_KEY = 'enzime_sidebar_folded_v1';
@@ -118,7 +119,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     }
   }, [sidebarFolded]);
 
-  const crumbs = BREADCRUMBS[route] ?? [{ label: 'EnZIME', route: 'X01' as RouteId }];
+  const crumbs = BREADCRUMBS[route] ?? [{ label: APP.shortName, route: 'X01' as RouteId }];
   const isBookmarked = bookmarkedArticleIds.includes(activeArticleId);
 
   const navItemClass = (active: boolean, folded: boolean) =>
@@ -599,7 +600,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   <span className="material-symbols-outlined text-primary text-[22px]" aria-hidden="true">
                     hub
                   </span>
-                  <span className="font-headline text-headline-sm text-on-surface">EnZIME</span>
+                  <span className="font-headline text-headline-sm text-on-surface">{APP.name}</span>
                 </div>
                 <button
                   type="button"

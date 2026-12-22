@@ -20,7 +20,7 @@ dotenv.config({ quiet: true });
 if (process.argv.includes('--price-plan')) {
   const prices = [];
   for (const [plan, product] of [['MONTHLY', 'pro_lite:monthly'], ['ANNUAL', 'pro_lite:annual'], ['LIFETIME', 'pro_lite_lifetime']]) {
-    const key = 'ENZIME_PRO_LITE_' + plan + '_CAD';
+    const key = 'APP_PRICE_PRO_LITE_' + plan + '_CAD';
     const amount = process.env[key]?.trim();
     if (!amount) continue;
     if (!/^(0|[1-9]\\d{0,6})(\\.\\d{1,2})?$/.test(amount) || Number(amount) <= 0) {

@@ -10,21 +10,24 @@
 use std::path::PathBuf;
 
 /// The only `.env` keys this build consumes. Nothing else is forwarded.
-const STORAGE_ENV_KEYS: [&str; 6] = [
+/// Values come from the process environment, then `.env`, then the public
+/// defaults in the committed `.env.example` (the one documented key list).
+const STORAGE_ENV_KEYS: [&str; 10] = [
     "VITE_APP_NAMESPACE",
     "VITE_STORAGE_SCOPE",
-    "ENZIME_STORAGE_NAMESPACE",
-    "ENZIME_SHARED_STORAGE_ROOT",
-    "ENZIME_SHARED_STORAGE_ROOT_ANDROID",
-    "ENZIME_SHARED_SDCARD_ROOT",
+    "APP_STORAGE_NAMESPACE",
+    "APP_SHARED_STORAGE_ROOT",
+    "APP_SHARED_STORAGE_ROOT_ANDROID",
+    "APP_SHARED_SDCARD_ROOT",
+    // Purchases: an empty value leaves the matching store out of the build.
+    "VITE_REVENUECAT_ANDROID_PUBLIC_KEY",
+    "APP_BILLING_URL",
+    "APP_ENTITLEMENT_KEY_ID",
+    "APP_ENTITLEMENT_PUBKEY",
 ];
 
-/// Fixed defaults; optional roots default to empty (platform default).
-const STORAGE_ENV_DEFAULTS: [(&str, &str); 3] = [
-    ("VITE_APP_NAMESPACE", "mba.robin.enzime"),
-    ("VITE_STORAGE_SCOPE", "common"),
-    ("ENZIME_STORAGE_NAMESPACE", "mba.robin"),
-];
+/// Keys that must have a value for the shell to work at all.
+const REQUIRED_KEYS: [&str; 3] = ["VITE_APP_NAMESPACE", "VITE_STORAGE_SCOPE", "APP_STORAGE_NAMESPACE"];
 
 /// Minimal dotenv parse: `KEY=VALUE` lines, `#` comments, no interpolation.
 fn parse_env_file(bytes: &[u8]) -> Vec<(String, String)> {
@@ -50,9 +53,11 @@ fn parse_env_file(bytes: &[u8]) -> Vec<(String, String)> {
 fn main() {
     // Repository root (one level above this crate) and the crate itself.
     let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
+    // Later files only fill keys the earlier ones left out.
     let env_files = [
         manifest_dir.parent().map(|root| root.join(".env")),
         Some(manifest_dir.join(".env")),
+        manifest_dir.parent().map(|root| root.join(".env.example")),
     ];
     let mut file_values: Vec<(String, String)> = Vec::new();
     for file in &env_files {
@@ -68,22 +73,21 @@ fn main() {
         println!("cargo:rerun-if-env-changed={key}");
     }
     for key in STORAGE_ENV_KEYS {
-        // Process environment wins, then files, then the fixed default.
+        // Process environment wins, then `.env`, then `.env.example`; an empty
+        // value means "not set here" and falls through to the next source.
         let value = std::env::var(key)
             .ok()
+            .filter(|value| !value.is_empty())
             .or_else(|| {
                 file_values
                     .iter()
-                    .find(|(file_key, _)| file_key == key)
+                    .find(|(file_key, value)| file_key == key && !value.is_empty())
                     .map(|(_, value)| value.clone())
             })
-            .unwrap_or_else(|| {
-                STORAGE_ENV_DEFAULTS
-                    .iter()
-                    .find(|(default_key, _)| *default_key == key)
-                    .map(|(_, value)| value.to_string())
-                    .unwrap_or_default()
-            });
+            .unwrap_or_default();
+        if REQUIRED_KEYS.contains(&key) && value.is_empty() {
+            panic!("{key} must be set in .env or .env.example");
+        }
         if key == "VITE_STORAGE_SCOPE" && value != "common" {
             panic!(
                 "VITE_STORAGE_SCOPE must be 'common': large resources are shared by \

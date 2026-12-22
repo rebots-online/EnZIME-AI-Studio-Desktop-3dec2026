@@ -1,3 +1,4 @@
+import { APP } from '../config/app';
 import {
   EnzimeThemeDefinition,
   ThemeColors,
@@ -44,7 +45,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'daybreak',
     name: 'Daybreak',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Calm slate surfaces with one clear teal for actions. Quiet enough to read under stress.',
     category: 'reading',
     polarity: 'dark',
@@ -83,7 +84,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'tactical',
     name: 'Tactical',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Night-vision green on black with amber markers, monospaced type and scanlines, like a field display.',
     category: 'design',
     polarity: 'dark',
@@ -122,7 +123,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'architect',
     name: 'Architect',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Blueprint navy with drafting-grid paper, square corners and ruled outlines.',
     category: 'design',
     polarity: 'dark',
@@ -161,7 +162,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'starched',
     name: 'Starched Collar',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Formal navy and ivory with serif headings and thin rules. Dressed for the office.',
     category: 'reading',
     polarity: 'dark',
@@ -200,7 +201,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'terra',
     name: 'Terra',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Warm clay, bark and leaf colours on paper grain, like a well-used field guide.',
     category: 'reading',
     polarity: 'dark',
@@ -239,7 +240,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'candy',
     name: 'Candy',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Glossy jewel colours on frosted glass, with gold for the main action.',
     category: 'design',
     polarity: 'dark',
@@ -279,7 +280,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'midnight',
     name: 'Midnight Vault',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Low-glare obsidian navy surfaces with crisp cyan-teal accents built for long reading sessions.',
     category: 'reading',
     polarity: 'dark',
@@ -318,7 +319,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'daylight',
     name: 'Daylight Crisp',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'High-legibility bright daylight surfaces with deep slate ink and calm emerald-teal accents.',
     category: 'reading',
     polarity: 'light',
@@ -357,7 +358,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'parchment',
     name: 'Archival Parchment',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Warm hand-pressed vellum texture, espresso calligraphy ink, rubric crimson & antique brass accents.',
     category: 'reading',
     polarity: 'light',
@@ -396,7 +397,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'night_red',
     name: 'Night Vision Red',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Low-lux cockpit & astronomy red spectrum designed to protect dark-adapted vision at night.',
     category: 'reading',
     polarity: 'dark',
@@ -437,7 +438,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'skeuomorphic',
     name: 'Tactile Skeuomorphic',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Physical leather-bound field manual aesthetic with beveled brass buttons, stitched seams & recessed wells.',
     category: 'design',
     polarity: 'light',
@@ -476,7 +477,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'neumorphic',
     name: 'Soft Neumorphic',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Sculpted monochromatic studio clay with dual soft outer highlights, extruded buttons & carved inputs.',
     category: 'design',
     polarity: 'light',
@@ -515,7 +516,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'kinetic',
     name: 'Kinetic Editorial',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'High-contrast energetic typography with responsive spring hover physics and directional luminous sweeps.',
     category: 'design',
     polarity: 'dark',
@@ -554,7 +555,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'brutalist',
     name: 'Neo-Brutalist',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Raw newsprint canvas, zero-radius architectural blocks, bold 2px ink borders & crisp hard-offset shadows.',
     category: 'design',
     polarity: 'light',
@@ -593,7 +594,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'glassmorphic',
     name: 'Frosted Glassmorphic',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Deep aurora twilight canvas viewed through luminous frosted-glass panels with specular hairline rims.',
     category: 'design',
     polarity: 'dark',
@@ -632,7 +633,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'acrylic',
     name: 'Fluent Acrylic',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Calm translucent acrylic panes with tactile micro-grain frost, soft elevation & crisp azure highlights.',
     category: 'design',
     polarity: 'light',
@@ -673,7 +674,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'christmas',
     name: 'Winter Hearth (Christmas)',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Deep evergreen pine surfaces, candlelit holly crimson, warm brass gold & frosted snow typography.',
     category: 'seasonal',
     polarity: 'dark',
@@ -712,7 +713,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'easter',
     name: 'Spring Meadow (Easter)',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Sunlit botanical linen with spring sage, blossom lilac, buttercup & crisp deep garden ink.',
     category: 'seasonal',
     polarity: 'light',
@@ -751,7 +752,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'halloween',
     name: 'Midnight Lantern (Halloween)',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Haunted velvet plum & obsidian surfaces lit by jack-o’-lantern ember orange & spectral sage.',
     category: 'seasonal',
     polarity: 'dark',
@@ -790,7 +791,7 @@ export const BUILTIN_THEMES: EnzimeThemeDefinition[] = [
   {
     id: 'autumn',
     name: 'Harvest Ember (Autumn)',
-    author: 'EnZIME Studio',
+    author: APP.publisher,
     description: 'Roasted espresso & cedar surfaces warmed by maple amber, burnt sienna & golden wheat.',
     category: 'seasonal',
     polarity: 'dark',

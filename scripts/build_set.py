@@ -34,17 +34,17 @@ ORG_KEYSTORE_PROPERTIES = Path.home() / "Admin-Manual/CREDENTIALS/PlayStore/keys
 SIGNING_KEYS = ("ENZIME_KEYSTORE_PASSWORD", "ENZIME_KEY_PASSWORD", "ENZIME_KEYSTORE_PATH", "ENZIME_KEYSTORE_ALIAS")
 PROPERTY_KEYS = {"storeFile": "ENZIME_KEYSTORE_PATH", "storePassword": "ENZIME_KEYSTORE_PASSWORD",
                  "keyAlias": "ENZIME_KEYSTORE_ALIAS", "keyPassword": "ENZIME_KEY_PASSWORD"}
-MONETIZATION_ENV = ("ENZIME_BILLING_URL", "ENZIME_ENTITLEMENT_KEY_ID", "ENZIME_ENTITLEMENT_PUBKEY",
-                    "ENZIME_GA_MEASUREMENT_ID", "ENZIME_GA_API_SECRET",
-                    "ENZIME_REVENUECAT_ANDROID_KEY")
+MONETIZATION_ENV = ("APP_BILLING_URL", "APP_ENTITLEMENT_KEY_ID", "APP_ENTITLEMENT_PUBKEY",
+                    "APP_GA_MEASUREMENT_ID", "APP_GA_API_SECRET",
+                    "VITE_REVENUECAT_ANDROID_PUBLIC_KEY")
 # Build-time shared-resource storage policy (SHARE-1). Exactly these keys are
 # forwarded into the build snapshot .env; nothing else from the operator's
 # environment or local .env files is copied into the snapshot or archives.
-STORAGE_ENV = ("VITE_APP_NAMESPACE", "VITE_STORAGE_SCOPE", "ENZIME_STORAGE_NAMESPACE",
-               "ENZIME_SHARED_STORAGE_ROOT", "ENZIME_SHARED_STORAGE_ROOT_ANDROID",
-               "ENZIME_SHARED_SDCARD_ROOT")
+STORAGE_ENV = ("VITE_APP_NAMESPACE", "VITE_STORAGE_SCOPE", "APP_STORAGE_NAMESPACE",
+               "APP_SHARED_STORAGE_ROOT", "APP_SHARED_STORAGE_ROOT_ANDROID",
+               "APP_SHARED_SDCARD_ROOT")
 STORAGE_ENV_DEFAULTS = {"VITE_APP_NAMESPACE": "mba.robin.enzime", "VITE_STORAGE_SCOPE": "common",
-                        "ENZIME_STORAGE_NAMESPACE": "mba.robin"}
+                        "APP_STORAGE_NAMESPACE": "mba.robin"}
 STAMPED = ("version.txt", "version.json", "package.json", "Cargo.toml",
            "src-tauri/Cargo.toml", "src-tauri/tauri.conf.json",
            "src-tauri/gen/android/tauri.properties", "Cargo.lock")
@@ -466,7 +466,7 @@ def finalize(build, results):
     monetization = {name: "set" if os.environ.get(name) else "unset" for name in MONETIZATION_ENV}
     if any(monetization[name] == "unset" for name in MONETIZATION_ENV[:3]):
         report("build-set", "WARNING: desktop license-server configuration incomplete; Android uses RevenueCat Play separately")
-    if monetization["ENZIME_REVENUECAT_ANDROID_KEY"] == "unset":
+    if monetization["VITE_REVENUECAT_ANDROID_PUBLIC_KEY"] == "unset":
         report("build-set", "Android uses the bundled public EnZIME RevenueCat Play SDK key. Store availability is checked at runtime.")
     manifest = {"schema": SCHEMA, "version": build.version, "version_code": build.version_code,
         "status": "complete" if complete else "incomplete", "source": {"commit": build.source_commit,

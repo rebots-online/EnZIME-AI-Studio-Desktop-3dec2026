@@ -6,6 +6,32 @@ plugins {
     id("rust")
 }
 
+/**
+ * App configuration from the repository's .env files, read the same way as every
+ * other build step (scripts/app_env.py): process environment, then `.env`, then
+ * the committed defaults in `.env.example`. No generate step.
+ */
+val appEnv: Map<String, String> = run {
+    val root = rootProject.projectDir.resolve("../../..").canonicalFile
+    fun parse(name: String): Map<String, String> {
+        val file = root.resolve(name)
+        if (!file.isFile) return emptyMap()
+        return file.readLines().mapNotNull { raw ->
+            val line = raw.trim()
+            if (line.isEmpty() || line.startsWith("#") || !line.contains("=")) return@mapNotNull null
+            val key = line.substringBefore("=").trim()
+            var value = line.substringAfter("=").trim()
+            if (value.length >= 2 && value.first() == value.last() && (value.first() == '"' || value.first() == '\'')) {
+                value = value.substring(1, value.length - 1)
+            }
+            key to value
+        }.filter { it.second.isNotEmpty() }.toMap()
+    }
+    val merged = parse(".env.example") + parse(".env")
+    merged + System.getenv().filterKeys { it in merged.keys }.filterValues { it.isNotEmpty() }
+}
+fun appEnv(key: String): String = requireNotNull(appEnv[key]) { "$key must be set in .env or .env.example" }
+
 val tauriProperties = Properties().apply {
     val propFile = file("tauri.properties")
     if (propFile.exists()) {
@@ -15,10 +41,15 @@ val tauriProperties = Properties().apply {
 
 android {
     compileSdk = 36
+    // Code package of the Kotlin sources and Tauri's generated activity; the
+    // installable application id below comes from .env.
     namespace = "mba.robin.enzime"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
-        applicationId = "mba.robin.enzime"
+        // Android ids allow letters, digits and underscores, so hyphens become underscores.
+        applicationId = appEnv("VITE_APP_NAMESPACE").replace('-', '_')
+        resValue("string", "app_name", appEnv("VITE_APP_SHORT_NAME"))
+        resValue("string", "main_activity_title", appEnv("VITE_APP_NAME"))
         minSdk = 24
         targetSdk = 36
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()

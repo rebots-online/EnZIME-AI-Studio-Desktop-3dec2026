@@ -92,6 +92,6 @@ cargo check --locked -p reader                      # the Tauri 2 shell
 NODE_ENV=production PORT=4173 npx tsx server.ts     # browser adapter only: serves dist-web/ with the catalogue API
 ```
 
-The app itself is built by `./build_all.sh` and by nothing else (architecture §7.11). It stamps the version, builds the interface and every native target the host can build, and writes the stamped artifacts to `dist/`. For Google Play purchases the build host sets `ENZIME_REVENUECAT_ANDROID_KEY` (architecture §7.10).
+The app itself is built by `./build_all.sh` and by nothing else (architecture §7.11). It stamps the version, builds the interface and every native target the host can build, and writes the stamped artifacts to `dist/`. For Google Play purchases the build host sets `VITE_REVENUECAT_ANDROID_PUBLIC_KEY` (architecture §7.10).
 
 The theme check is a Playwright script that visits each route (by dispatching a `popstate` event with `state.enzimeRoute`), applies each theme and mode with `resolveThemeById` and `applyThemeToDocument`, and measures every text run. It is not in the repository.

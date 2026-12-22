@@ -5,6 +5,37 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+/**
+ * App configuration (identity, links, switches) is read from the repository's
+ * `.env` files the same way as every other build step: process environment,
+ * then `.env`, then the committed defaults in `.env.example`. The defaults are
+ * placed into process.env before Vite loads its env, so `import.meta.env.VITE_*`
+ * and `%VITE_*%` in index.html see them. No generate step.
+ */
+function readEnvFile(file: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!fs.existsSync(file)) return out;
+  for (const raw of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#') || !line.includes('=')) continue;
+    const key = line.slice(0, line.indexOf('=')).trim();
+    let value = line.slice(line.indexOf('=') + 1).trim();
+    if (value.length >= 2 && value[0] === value[value.length - 1] && (value[0] === '"' || value[0] === "'")) {
+      value = value.slice(1, -1);
+    }
+    if (value !== '') out[key] = value;
+  }
+  return out;
+}
+const appEnv = {
+  ...readEnvFile(path.resolve(__dirname, '.env.example')),
+  ...readEnvFile(path.resolve(__dirname, '.env')),
+};
+for (const [key, value] of Object.entries(appEnv)) {
+  if (!process.env[key]) process.env[key] = value;
+}
+const env = (key: string) => process.env[key] ?? '';
+
 export default defineConfig(() => {
   return {
     plugins: [
@@ -21,10 +52,9 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'EnZIME — Offline Knowledge Workspace',
-          short_name: 'EnZIME',
-          description:
-            'Offline-capable ZIM knowledge reader, passage-anchored field notes, DynDon storage planner, and cited synthesis.',
+          name: env('VITE_APP_NAME'),
+          short_name: env('VITE_APP_SHORT_NAME'),
+          description: env('VITE_APP_DESCRIPTION'),
           theme_color: '#0E1220',
           background_color: '#0E1220',
           display: 'standalone',

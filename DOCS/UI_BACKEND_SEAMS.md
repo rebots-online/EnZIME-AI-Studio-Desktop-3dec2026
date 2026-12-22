@@ -152,7 +152,7 @@ The table says which.
 ### S11. Synthesis (later phase)
 
 - **Contract:** `SynthesisPort.available`, `ask`.
-- **Web today:** `POST /api/synthesis` from `EnzimeContext.runSynthesis`. Switched off unless `ENZIME_ENABLE_HOSTED_SYNTHESIS=true` on the server and `VITE_ENABLE_SYNTHESIS_CHATBOT=true` in the build. `GET /api/health` reports whether it is configured.
+- **Web today:** `POST /api/synthesis` from `EnzimeContext.runSynthesis`. Switched off unless `APP_ENABLE_HOSTED_AI=true` on the server and `VITE_ENABLE_SYNTHESIS_CHATBOT=true` in the build. `GET /api/health` reports whether it is configured.
 - **Native:** hosted address when connected; an on-device model is the intended offline path and is not built.
 
 ### S12. Shell

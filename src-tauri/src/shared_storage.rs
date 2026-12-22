@@ -23,13 +23,13 @@ use std::sync::OnceLock;
 use serde::{Deserialize, Serialize};
 
 /// Organization storage namespace compiled in by `build.rs`.
-pub const STORAGE_NAMESPACE: &str = env!("ENZIME_STORAGE_NAMESPACE");
+pub const STORAGE_NAMESPACE: &str = env!("APP_STORAGE_NAMESPACE");
 /// Optional compiled-in desktop common root override ("" = platform default).
-const COMPILED_PRIMARY_ROOT: &str = env!("ENZIME_SHARED_STORAGE_ROOT");
+const COMPILED_PRIMARY_ROOT: &str = env!("APP_SHARED_STORAGE_ROOT");
 /// Optional compiled-in Android primary common root override ("" = default).
-const COMPILED_PRIMARY_ROOT_ANDROID: &str = env!("ENZIME_SHARED_STORAGE_ROOT_ANDROID");
+const COMPILED_PRIMARY_ROOT_ANDROID: &str = env!("APP_SHARED_STORAGE_ROOT_ANDROID");
 /// Optional compiled-in configured SD-card common root ("" = none).
-const COMPILED_SDCARD_ROOT: &str = env!("ENZIME_SHARED_SDCARD_ROOT");
+const COMPILED_SDCARD_ROOT: &str = env!("APP_SHARED_SDCARD_ROOT");
 
 /// Stable error-code prefixes the frontend can match (see SHARE-2).
 pub const ACCESS_REQUIRED: &str = "shared_storage_access_required";
