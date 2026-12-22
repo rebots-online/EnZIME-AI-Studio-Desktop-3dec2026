@@ -103,6 +103,8 @@ const kv: KeyValuePort = {
 const hexName = (name: string) =>
   Array.from(new TextEncoder().encode(name), (b) => b.toString(16).padStart(2, '0')).join('');
 const isMissing = (raw: unknown) => String(raw).includes('shared_book_missing');
+/** Android before the person allows file access: the book stays in the app until then. */
+const noAccess = (raw: unknown) => String(raw).includes('shared_storage_access_required');
 
 /**
  * Imported and cut-to-size books live in the shared folder every one of our
@@ -112,13 +114,21 @@ const isMissing = (raw: unknown) => String(raw).includes('shared_book_missing');
  */
 const sharedBooks: BookStorePort = {
   async save(zimId, bytes) {
-    await invoke('book_save', bytes, { headers: { 'x-book-name-hex': hexName(zimId) } });
+    try {
+      await invoke('book_save', bytes, { headers: { 'x-book-name-hex': hexName(zimId) } });
+    } catch (raw) {
+      if (!noAccess(raw)) throw raw;
+      // Kept in the app for now and copied to the shared folder once access is allowed.
+      await idbBooks.save(zimId, bytes);
+      invoke('shared_storage_request_access').catch(() => undefined);
+    }
   },
   async read(zimId) {
     try {
       return new Uint8Array(await invoke<ArrayBuffer>('book_read', { name: zimId }));
     } catch (raw) {
-      if (!isMissing(raw)) throw raw;
+      if (!isMissing(raw) && !noAccess(raw)) throw raw;
+      if (noAccess(raw)) return idbBooks.read(zimId);
     }
     const original = await idbBooks.read(zimId);
     if (original) await sharedBooks.save(zimId, original);
@@ -128,19 +138,26 @@ const sharedBooks: BookStorePort = {
     try {
       return new Uint8Array(await invoke<ArrayBuffer>('book_read_range', { name: zimId, offset, length }));
     } catch (raw) {
-      if (!isMissing(raw)) throw raw;
+      if (!isMissing(raw) && !noAccess(raw)) throw raw;
       const whole = await sharedBooks.read(zimId);
       if (!whole) throw new Error('The book file is no longer on this device.');
       return whole.slice(offset, offset + length);
     }
   },
   async remove(zimId) {
-    await invoke('book_remove', { name: zimId });
+    await invoke('book_remove', { name: zimId }).catch((raw) => {
+      if (!noAccess(raw)) throw raw;
+    });
     await idbBooks.remove(zimId);
   },
   async sha256(zimId) {
-    if (!(await invoke<boolean>('book_exists', { name: zimId }))) await sharedBooks.read(zimId);
-    return invoke<string>('book_sha256', { name: zimId });
+    try {
+      if (!(await invoke<boolean>('book_exists', { name: zimId }))) await sharedBooks.read(zimId);
+      return await invoke<string>('book_sha256', { name: zimId });
+    } catch (raw) {
+      if (!noAccess(raw)) throw raw;
+      return idbBooks.sha256(zimId);
+    }
   },
   async saveFile(zimId, file) {
     const token = await invoke<string>('book_stream_begin', { name: zimId });
