@@ -1,6 +1,17 @@
 //! Native OPDS browsing with a durable, explicitly labelled offline cache.
 use super::*;
 use catalog_openzim::kiwix::{KiwixCatalogClient, KiwixEntry, KiwixQuery};
+/// The ZIM catalogue the app searches, from `.env` (`APP_ZIM_CATALOG_URL`).
+/// It is one swappable source; nothing on screen is named after it.
+pub const CATALOG_URL: &str = env!("APP_ZIM_CATALOG_URL");
+/// Internal name stored with cached catalogue rows (`APP_ZIM_CATALOG_NAME`).
+pub const CATALOG_NAME: &str = env!("APP_ZIM_CATALOG_NAME");
+
+/// A catalogue client for the configured source.
+pub fn catalog_client(state: &AppState) -> Result<KiwixCatalogClient, String> {
+    KiwixCatalogClient::with_endpoint(state.transfer_source.clone(), CATALOG_URL).map_err(err_str)
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogPage {
@@ -75,7 +86,7 @@ pub async fn search_kiwix_catalog(
     }
     let limit = limit.clamp(1, 100);
     let language = language_code(language);
-    let client = KiwixCatalogClient::new(state.transfer_source.clone());
+    let client = catalog_client(state)?;
     let result = tokio::time::timeout(std::time::Duration::from_secs(15), client
         .search(&KiwixQuery {
             text: (!query.trim().is_empty()).then(|| query.trim().into()),
@@ -105,7 +116,7 @@ pub async fn search_kiwix_catalog(
     let mut conn = state.conn.lock().map_err(err_str)?;
     let transaction = conn.transaction().map_err(err_str)?;
     let now = now_ms();
-    transaction.execute("INSERT INTO catalog_sources(catalog_source_id,source_kind,display_name,endpoint,enabled,priority,last_refresh_at_ms,created_at_ms,updated_at_ms) VALUES('kiwix-opds-v2','kiwix_opds','Kiwix library','https://library.kiwix.org/catalog/v2/entries',1,0,?1,?1,?1) ON CONFLICT(catalog_source_id) DO UPDATE SET last_refresh_at_ms=excluded.last_refresh_at_ms,updated_at_ms=excluded.updated_at_ms",[now]).map_err(err_str)?;
+    transaction.execute("INSERT INTO catalog_sources(catalog_source_id,source_kind,display_name,endpoint,enabled,priority,last_refresh_at_ms,created_at_ms,updated_at_ms) VALUES('kiwix-opds-v2','kiwix_opds',?2,?3,1,0,?1,?1,?1) ON CONFLICT(catalog_source_id) DO UPDATE SET display_name=excluded.display_name,endpoint=excluded.endpoint,last_refresh_at_ms=excluded.last_refresh_at_ms,updated_at_ms=excluded.updated_at_ms",rusqlite::params![now,CATALOG_NAME,CATALOG_URL]).map_err(err_str)?;
     let mut items = Vec::new();
     for entry in page.entries {
         let id = row_id(&entry);

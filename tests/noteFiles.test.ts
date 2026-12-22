@@ -2,7 +2,7 @@
 // Run: pnpm test
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { SharedNoteRecord } from '../src/platform/ports';
+import type { NoteRecord } from '../src/platform/ports';
 import type { AnchoredNote } from '../src/types/enzime';
 import {
   changesSince,
@@ -10,9 +10,9 @@ import {
   deletedRecord,
   liveNotes,
   noteRecord,
-  notYetShared,
+  notYetInStore,
   snapshot,
-} from '../src/lib/sharedNotes';
+} from '../src/lib/noteFiles';
 
 const note = (id: string, text: string): AnchoredNote =>
   ({
@@ -28,15 +28,15 @@ const note = (id: string, text: string): AnchoredNote =>
     updatedAt: '10:00',
   }) as AnchoredNote;
 
-/** A shared folder: newest record per id wins, like the shell's note_put. */
+/** A note store: newest record per id wins, like the shell's note_put. */
 class Folder {
-  records = new Map<string, SharedNoteRecord>();
+  records = new Map<string, NoteRecord>();
   reachable = true;
   async list() {
     if (!this.reachable) throw new Error('shared_storage_access_required');
     return [...this.records.values()];
   }
-  async put(id: string, r: SharedNoteRecord) {
+  async put(id: string, r: NoteRecord) {
     if (!this.reachable) throw new Error('shared_storage_access_required');
     const have = this.records.get(id);
     if (have && have.savedAt > r.savedAt) return false;
@@ -48,7 +48,7 @@ class Folder {
 test('notes kept privately by an earlier version are copied and checked, originals untouched', async () => {
   const folder = new Folder();
   const privateNotes = [note('n1', 'water'), note('n2', 'wound')];
-  const missing = notYetShared(privateNotes, await folder.list());
+  const missing = notYetInStore(privateNotes, await folder.list());
   assert.equal(missing.length, 2);
   for (const n of missing) await folder.put(n.id, noteRecord(n, 'app.one', '2026-12-22T10:00:00Z'));
   assert.ok(copiedIntact(missing, await folder.list()));
@@ -62,7 +62,7 @@ test('two apps: a note one app writes, the other reads; a deletion does not come
   assert.deepEqual(seenByTwo.map((n) => n.htmlContent), ['from app one']);
   await folder.put('n1', deletedRecord('n1', 'app.two', '2026-12-22T11:00:00Z'));
   // App one still holds the old copy privately; it is known in the folder, so it is not pushed back.
-  assert.equal(notYetShared([note('n1', 'from app one')], await folder.list()).length, 0);
+  assert.equal(notYetInStore([note('n1', 'from app one')], await folder.list()).length, 0);
   assert.equal(liveNotes(await folder.list()).length, 0);
   // An older write from app one cannot overwrite the newer deletion.
   assert.equal(await folder.put('n1', noteRecord(note('n1', 'stale'), 'app.one', '2026-12-22T10:30:00Z')), false);
@@ -88,6 +88,6 @@ test('offline or no file access: the folder is out of reach and nothing is lost'
   await assert.rejects(folder.list());
   // The app keeps the note privately; once the folder is back it is copied over.
   folder.reachable = true;
-  const pending = notYetShared([note('n9', 'written offline')], await folder.list());
+  const pending = notYetInStore([note('n9', 'written offline')], await folder.list());
   assert.deepEqual(pending.map((n) => n.id), ['n9']);
 });

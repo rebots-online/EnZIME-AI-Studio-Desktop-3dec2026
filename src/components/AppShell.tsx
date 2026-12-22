@@ -30,9 +30,9 @@ const BREADCRUMBS: Record<RouteId, BreadcrumbItem[]> = {
     { label: 'Library', route: 'R01' },
     { label: 'Notes' },
   ],
-  K01: [{ label: APP.shortName, route: 'X01' }, { label: 'Get offline books' }],
+  K01: [{ label: APP.shortName, route: 'X01' }, { label: 'Get ZIMs' }],
   D01: [{ label: APP.shortName, route: 'X01' }, { label: 'Fit to storage' }],
-  O01: [{ label: APP.shortName, route: 'X01' }, { label: 'Across your books' }],
+  O01: [{ label: APP.shortName, route: 'X01' }, { label: 'Across your ZIMs' }],
   T01: [{ label: APP.shortName, route: 'X01' }, { label: 'Themes' }],
   S01: [{ label: APP.shortName, route: 'X01' }, { label: 'Preferences' }],
   S03: [{ label: APP.shortName, route: 'X01' }, { label: 'Help and about' }],
@@ -47,16 +47,16 @@ const BREADCRUMBS: Record<RouteId, BreadcrumbItem[]> = {
     { label: 'Library', route: 'R01' },
     { label: 'Open a file' },
   ],
-  R02: [{ label: APP.shortName, route: 'X01' }, { label: 'Get offline books' }],
+  R02: [{ label: APP.shortName, route: 'X01' }, { label: 'Get ZIMs' }],
   D07: [
     { label: APP.shortName, route: 'X01' },
     { label: 'Fit to storage', route: 'D01' },
-    { label: 'Where books are kept' },
+    { label: 'Where ZIMs are kept' },
   ],
   D08: [
     { label: APP.shortName, route: 'X01' },
     { label: 'Fit to storage', route: 'D01' },
-    { label: 'Build a book' },
+    { label: 'Build a ZIM' },
   ],
   X02: [{ label: APP.shortName, route: 'X01' }, { label: 'Offline check' }],
 };
@@ -153,11 +153,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   ];
 
   const toolsNav: Array<{ id: RouteId; label: string; icon: string; active: boolean }> = [
-    { id: 'R02', label: 'Get offline books', icon: 'cloud_download', active: isBrowseActive },
+    { id: 'R02', label: 'Get ZIMs', icon: 'cloud_download', active: isBrowseActive },
     { id: 'D01', label: 'Fit to storage', icon: 'sd_storage', active: isDynDonActive },
     { id: 'T01', label: 'Themes', icon: 'palette', active: route === 'T01' },
     ...(chatbotEnabled
-      ? [{ id: 'O01' as RouteId, label: 'Across your books', icon: 'travel_explore', active: route === 'O01' }]
+      ? [{ id: 'O01' as RouteId, label: 'Across your ZIMs', icon: 'travel_explore', active: route === 'O01' }]
       : []),
   ];
 
@@ -435,8 +435,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <button
               type="button"
               onClick={() => navigate('R04')}
-              aria-label="Search your books"
-              title="Search your books"
+              aria-label="Search your ZIMs"
+              title="Search your ZIMs"
               className={`inline-flex items-center justify-center w-[38px] h-[38px] rounded border transition-colors shrink-0 ${
                 route === 'R04'
                   ? 'bg-secondary-container text-primary border-primary'
@@ -515,7 +515,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <button
                 type="button"
                 onClick={() => navigate('R04')}
-                aria-label="Search your books"
+                aria-label="Search your ZIMs"
                 className="inline-flex items-center justify-center w-[44px] h-[44px] rounded bg-surface-container text-on-surface-variant border border-outline-variant"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
@@ -622,11 +622,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 {(
                   [
                     ['R06', 'Notes', 'edit_note'],
-                    ['R04', 'Search all books', 'search'],
+                    ['R04', 'Search all ZIMs', 'search'],
                     ['R08', 'Bookmarks and history', 'bookmarks'],
-                    ['R02', 'Get offline books', 'cloud_download'],
+                    ['R02', 'Get ZIMs', 'cloud_download'],
                     ['R03', 'Open a file', 'upload_file'],
-                    ['D07', 'Where books are kept', 'hard_drive'],
+                    ['D07', 'Where ZIMs are kept', 'hard_drive'],
                     ['T01', 'Themes', 'palette'],
                     ['X02', 'Offline check', 'offline_pin'],
                     ['S01', 'Preferences', 'settings'],

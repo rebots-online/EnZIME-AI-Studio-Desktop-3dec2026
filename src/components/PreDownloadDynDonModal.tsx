@@ -95,7 +95,7 @@ function extractMirrorHost(url: string): string {
   try {
     return new URL(url).hostname;
   } catch {
-    return 'Kiwix server';
+    return 'download server';
   }
 }
 
@@ -170,7 +170,7 @@ export const PreDownloadDynDonModal: React.FC<{
       .then((res) => {
         if (cancelled) return;
         if (!res.ok) {
-          setRemapError(res.error || 'The map of this book did not arrive, so it cannot be cut to size from here.');
+          setRemapError(res.error || 'The map of this ZIM did not arrive, so it cannot be cut to size from here.');
           setRemapPreview(null);
         } else {
           setRemapPreview({ ok: true, ...res.value });
@@ -179,7 +179,7 @@ export const PreDownloadDynDonModal: React.FC<{
       .catch((err) => {
         if (!cancelled) {
           setRemapError(
-            err instanceof Error ? err.message : 'The Kiwix server did not answer, so this book cannot be cut to size from here.'
+            err instanceof Error ? err.message : 'The download server did not answer, so this ZIM cannot be cut to size from here.'
           );
           setRemapPreview(null);
         }
@@ -355,7 +355,7 @@ export const PreDownloadDynDonModal: React.FC<{
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Choose how much of this book to download"
+        aria-label="Choose how much of this ZIM to download"
         onClick={(e) => e.stopPropagation()}
         className="bg-surface-container-low border border-primary rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg shadow-2xl"
       >
@@ -409,7 +409,7 @@ export const PreDownloadDynDonModal: React.FC<{
                 Cut it to a size I choose
               </span>
               <span className="block text-[11px] opacity-85">
-                Only the part that fits is downloaded. The full book never is.
+                Only the part that fits is downloaded. The full ZIM never is.
               </span>
             </button>
             <button
@@ -425,7 +425,7 @@ export const PreDownloadDynDonModal: React.FC<{
             >
               <span className="block font-label text-label-md">Pick a smaller edition</span>
               <span className="block text-[11px] opacity-85">
-                Kiwix publishes full, text-only, summary and top-100k versions
+                The publisher offers full, text-only, summary and top-100k versions
               </span>
             </button>
           </div>
@@ -438,10 +438,10 @@ export const PreDownloadDynDonModal: React.FC<{
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="block font-label text-label-md font-semibold text-on-surface">
-                    1. How big may this book be
+                    1. How big may this ZIM be
                   </span>
                   <span className="block text-[12px] text-on-surface-variant">
-                    EnZIME reads the book's map from the server, then downloads only the pieces that fit
+                    EnZIME reads the ZIM's map from the server, then downloads only the pieces that fit
                   </span>
                 </div>
                 <span className="font-mono text-mono-sm font-semibold text-primary bg-success-container px-gutter-sm py-0.5 rounded-sm tabular-nums whitespace-nowrap">
@@ -524,7 +524,7 @@ export const PreDownloadDynDonModal: React.FC<{
 
               {remapLoading && (
                 <p className="font-mono text-mono-sm text-primary py-2">
-                  Reading the book's map from the server...
+                  Reading the ZIM's map from the server...
                 </p>
               )}
 
@@ -546,7 +546,7 @@ export const PreDownloadDynDonModal: React.FC<{
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
                     <div className="bg-surface-container border border-outline-variant rounded p-gutter-sm">
                       <span className="block font-label text-[11px] uppercase text-outline">
-                        Full book on the server
+                        Full ZIM on the server
                       </span>
                       <span className="block font-mono text-mono-md font-semibold text-on-surface tabular-nums mt-0.5">
                         {formatBytes(remapPreview.originalBytes)}
@@ -578,12 +578,12 @@ export const PreDownloadDynDonModal: React.FC<{
                     {mountsInApp ? (
                       <>
                         <strong className="text-primary">Goes straight into your Library:</strong>{' '}
-                        Only the pieces that fit are downloaded, and the finished book goes straight into your Library.
+                        Only the pieces that fit are downloaded, and the finished ZIM goes straight into your Library.
                       </>
                     ) : (
                       <>
                         <strong className="text-on-surface">Saves as a file:</strong>{' '}
-                        Only the pieces that fit are downloaded: {formatBytes(remapPreview.remappedBytes)} of the full {formatBytes(remapPreview.originalBytes)}. It saves as a file. Open it afterwards with <strong>Open downloaded book</strong>.
+                        Only the pieces that fit are downloaded: {formatBytes(remapPreview.remappedBytes)} of the full {formatBytes(remapPreview.originalBytes)}. It saves as a file. Open it afterwards with <strong>Open downloaded ZIM</strong>.
                       </>
                     )}
                   </p>
@@ -600,12 +600,12 @@ export const PreDownloadDynDonModal: React.FC<{
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="block font-label text-label-md font-semibold text-on-surface">
-                    1. Room for this book
+                    1. Room for this ZIM
                   </span>
                   <span className="block text-[12px] text-on-surface-variant">
                     {deviceFreeBytes !== null
                       ? `Free on this device: ${formatBytes(deviceFreeBytes)}`
-                      : 'Choose how much room this book may take'}
+                      : 'Choose how much room this ZIM may take'}
                   </span>
                 </div>
                 <span className="font-mono text-mono-sm font-semibold text-primary bg-success-container px-gutter-sm py-0.5 rounded-sm tabular-nums whitespace-nowrap">
@@ -719,7 +719,7 @@ export const PreDownloadDynDonModal: React.FC<{
             <section className="flex flex-col gap-gutter-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-label text-label-md font-semibold text-on-surface">
-                  2. Editions Kiwix publishes
+                  2. Ready-made editions
                 </span>
                 {plan && (
                   <span className="font-mono text-[11px] text-outline">
@@ -882,7 +882,7 @@ export const PreDownloadDynDonModal: React.FC<{
               </button>
             </div>
             <p className="text-[12px] text-on-surface-variant">
-              The book is trimmed to {enzimeDepthPct}% before it is sent. Every safety caution and heading stays
+              The ZIM is trimmed to {enzimeDepthPct}% before it is sent. Every safety caution and heading stays
               {config.mode === 'weighted' ? ' Medicine and water topics stay whole.' : '.'}
             </p>
           </section>
@@ -900,7 +900,7 @@ export const PreDownloadDynDonModal: React.FC<{
               onClick={() => {
                 onClose();
                 openUpgradeModal(
-                  'Pro Lite adds topic-by-topic shrinking on this device, and joining books into one.',
+                  'Pro Lite adds topic-by-topic shrinking on this device, and joining ZIMs into one.',
                   { placement: 'catalog_pre_dyndon' }
                 );
               }}

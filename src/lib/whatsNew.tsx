@@ -23,13 +23,14 @@ export interface Announcement {
 export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: 'lite-first-release',
-    revision: 1,
+    revision: 2,
     publishedAt: '2026-12-22',
     title: `${APP.shortName}: the first release`,
     body:
-      'Your books, highlights, sketches, photos and voice notes open with no signal. ' +
-      'On desktop and Android they sit in the shared folder our apps use, so a book or voice ' +
-      'another of our apps already downloaded is not downloaded twice. Read-aloud runs on the device.',
+      'Open ZIM files with no signal, and add highlights, sketches, photos ' +
+      'and voice notes. On desktop and Android, ZIM files and the read-aloud voice sit in the shared ' +
+      'folder our apps use, so nothing is downloaded twice. Your notes stay private to this app. ' +
+      'Read-aloud runs on the device.',
   },
 ];
 

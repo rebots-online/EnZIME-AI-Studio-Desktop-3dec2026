@@ -12,7 +12,7 @@ use std::path::PathBuf;
 /// The only `.env` keys this build consumes. Nothing else is forwarded.
 /// Values come from the process environment, then `.env`, then the public
 /// defaults in the committed `.env.example` (the one documented key list).
-const STORAGE_ENV_KEYS: [&str; 10] = [
+const STORAGE_ENV_KEYS: [&str; 12] = [
     "VITE_APP_NAMESPACE",
     "VITE_STORAGE_SCOPE",
     "APP_STORAGE_NAMESPACE",
@@ -24,10 +24,19 @@ const STORAGE_ENV_KEYS: [&str; 10] = [
     "APP_BILLING_URL",
     "APP_ENTITLEMENT_KEY_ID",
     "APP_ENTITLEMENT_PUBKEY",
+    // The swappable ZIM catalogue source.
+    "APP_ZIM_CATALOG_URL",
+    "APP_ZIM_CATALOG_NAME",
 ];
 
 /// Keys that must have a value for the shell to work at all.
-const REQUIRED_KEYS: [&str; 3] = ["VITE_APP_NAMESPACE", "VITE_STORAGE_SCOPE", "APP_STORAGE_NAMESPACE"];
+const REQUIRED_KEYS: [&str; 5] = [
+    "VITE_APP_NAMESPACE",
+    "VITE_STORAGE_SCOPE",
+    "APP_STORAGE_NAMESPACE",
+    "APP_ZIM_CATALOG_URL",
+    "APP_ZIM_CATALOG_NAME",
+];
 
 /// Minimal dotenv parse: `KEY=VALUE` lines, `#` comments, no interpolation.
 fn parse_env_file(bytes: &[u8]) -> Vec<(String, String)> {

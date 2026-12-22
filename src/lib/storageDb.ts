@@ -373,7 +373,7 @@ export function buildBundledStarterZimBytes(): { filename: string; bytes: Uint8A
     name: 'enzime_field_starter_2026',
     title: `${APP.shortName} Field Starter · Medical, Water, Aviation & Power`,
     description:
-      'A starter book that comes with the app, covering Emergency Medicine, Water & Sanitation, Aviation & Navigation, and Off-Grid Power.',
+      'A starter ZIM that comes with the app, covering Emergency Medicine, Water & Sanitation, Aviation & Navigation, and Off-Grid Power.',
     language: 'en',
     creator: APP.publisher,
     license: 'All rights reserved',

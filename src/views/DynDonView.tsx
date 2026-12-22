@@ -403,7 +403,7 @@ export const DynDonView: React.FC = () => {
             Fit your library to your storage
           </h1>
           <p className="text-body-md text-on-surface-variant max-w-prose text-pretty">
-            Tell DynDon how much room you have. It shrinks your books to fit, and you choose what
+            Tell DynDon how much room you have. It shrinks your ZIMs to fit, and you choose what
             stays whole.
           </p>
         </div>
@@ -523,7 +523,7 @@ export const DynDonView: React.FC = () => {
             </div>
           </div>
           <div>
-            <span className="block text-outline uppercase text-[11px]">Room for books</span>
+            <span className="block text-outline uppercase text-[11px]">Room for ZIMs</span>
             <span className="text-primary text-title-sm font-semibold">
               {formatBytes(usableBudgetBytes)}
             </span>
@@ -548,7 +548,7 @@ export const DynDonView: React.FC = () => {
         <div className="flex flex-col gap-gutter-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-label text-label-sm text-on-surface-variant">
-              Most space books may use
+              Most space ZIMs may use
             </span>
             <span className="font-mono text-mono-sm text-primary font-semibold tabular-nums">
               {formatBudgetLabel(preferences.deviceBudgetGib, preferences.budgetUnlimited)}
@@ -620,7 +620,7 @@ export const DynDonView: React.FC = () => {
                 min={16}
                 max={16384}
                 step={16}
-                aria-label="Room for books, in GiB"
+                aria-label="Room for ZIMs, in GiB"
                 value={preferences.deviceBudgetGib}
                 onChange={(e) => {
                   setKeyedToDeviceFree(false);
@@ -644,7 +644,7 @@ export const DynDonView: React.FC = () => {
               <span className="text-body-sm text-on-surface-variant">
                 {collectionExceedsDeviceBudget
                   ? 'Shrunk to fit the room you have. Drag to change it.'
-                  : 'Your books fit as they are. Drag left to make them smaller.'}
+                  : 'Your ZIMs fit as they are. Drag left to make them smaller.'}
               </span>
             </div>
             <span className="font-mono text-mono-md text-primary tabular-nums font-semibold">
@@ -694,7 +694,7 @@ export const DynDonView: React.FC = () => {
               Pro Lite
             </span>
             <p className="text-body-sm text-on-surface">
-              Planning here costs nothing. Saving the shrunken book to this device is part of
+              Planning here costs nothing. Saving the shrunken ZIM to this device is part of
               Pro Lite.
             </p>
           </div>
@@ -702,7 +702,7 @@ export const DynDonView: React.FC = () => {
             type="button"
             onClick={() =>
               openUpgradeModal(
-                'Saving a shrunken book to this device is part of Pro Lite.',
+                'Saving a shrunken ZIM to this device is part of Pro Lite.',
                 { placement: 'dyndon_planner' }
               )
             }
@@ -725,7 +725,7 @@ export const DynDonView: React.FC = () => {
                 check_circle
               </span>
               <h2 className="font-title text-title-md text-on-surface">
-                The smaller book is saved
+                The smaller ZIM is saved
               </h2>
             </div>
             <div className="flex items-center gap-gutter-xs">
@@ -776,7 +776,7 @@ export const DynDonView: React.FC = () => {
               onClick={() => navigate('R05', { zimId: lastDynDonReport.outputZimId })}
               className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-md font-semibold"
             >
-              Read the smaller book
+              Read the smaller ZIM
             </button>
             <button
               type="button"
@@ -814,7 +814,7 @@ export const DynDonView: React.FC = () => {
                 2. What stays whole
               </span>
               <h2 className="font-title text-title-md text-on-surface">
-                How should DynDon share the space between your books?
+                How should DynDon share the space between your ZIMs?
               </h2>
             </div>
 
@@ -883,7 +883,7 @@ export const DynDonView: React.FC = () => {
             <div className={`flex flex-col gap-gutter-xs pt-gutter-sm border-t border-outline-variant ${onStep(2)}`}>
               <div className="flex items-center justify-between gap-gutter-md">
                 <span className="font-label text-label-md text-on-surface">
-                  Books in this plan
+                  ZIMs in this plan
                 </span>
                 <span className="font-mono text-mono-sm text-primary tabular-nums">
                   {effectiveSourceIds.length} of {archives.length} selected
@@ -1244,14 +1244,14 @@ export const DynDonView: React.FC = () => {
                 onClick={() => setReviewModalOpen(true)}
                 className="w-full inline-flex items-center justify-center min-h-[44px] px-gutter-xl rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors font-label text-label-lg font-semibold disabled:opacity-40"
               >
-                Review and save the smaller book
+                Review and save the smaller ZIM
               </button>
               <button
                 type="button"
                 onClick={() => navigate('D08')}
                 className="w-full inline-flex items-center justify-center min-h-[44px] px-gutter-xl rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container-high transition-colors font-label text-label-lg"
               >
-                Make an excerpt or join books
+                Make an excerpt or join ZIMs
               </button>
             </footer>
           </article>
@@ -1299,7 +1299,7 @@ export const DynDonView: React.FC = () => {
                   Last look
                 </span>
                 <h2 className="font-headline text-headline-sm text-on-surface">
-                  Make the smaller book
+                  Make the smaller ZIM
                 </h2>
               </div>
               <button
@@ -1366,7 +1366,7 @@ export const DynDonView: React.FC = () => {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-label text-label-sm font-semibold text-on-surface">
-                  Licence of the smaller book
+                  Licence of the smaller ZIM
                 </span>
                 <span className="font-mono text-[11px] font-semibold text-primary">
                   {licenseResolution.resolvedSpdx}
@@ -1417,7 +1417,7 @@ export const DynDonView: React.FC = () => {
                 onClick={handleConfirmApply}
                 className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg font-semibold disabled:opacity-50"
               >
-                {isApplying ? 'Shrinking the book...' : 'Make and save it'}
+                {isApplying ? 'Shrinking the ZIM...' : 'Make and save it'}
               </button>
             </div>
           </div>

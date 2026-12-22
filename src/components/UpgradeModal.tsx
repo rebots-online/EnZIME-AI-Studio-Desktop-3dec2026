@@ -32,33 +32,33 @@ const PLACEMENT_COPY: Record<PaywallPlacement, PlacementCopy> = {
     kicker: 'Pro Lite',
     headline: 'Fit more of the library on the device you carry',
     subheadline:
-      'DynDon shrinks books as big as Wikipedia to your free space. Voice, sketch and photo notes have no limit.',
+      'DynDon shrinks ZIMs as big as Wikipedia to your free space. Voice, sketch and photo notes have no limit.',
     highlightFeatureKey: 'dyndon',
   },
   home_vault_upsell: {
     kicker: 'Pro Lite',
     headline: 'Fit more of the library on the device you carry',
     subheadline:
-      'Shrink big books to your space, build small books from chosen topics, and use one plan on every device.',
+      'Shrink big ZIMs to your space, build small ZIMs from chosen topics, and use one plan on every device.',
     highlightFeatureKey: 'dyndon',
   },
   catalog_pre_dyndon: {
     kicker: 'DynDon',
-    headline: 'Shrink a book before it downloads',
+    headline: 'Shrink a ZIM before it downloads',
     subheadline:
       'Say how much room you have. DynDon downloads only what fits, and you choose which topics stay whole.',
     highlightFeatureKey: 'dyndon',
   },
   catalog_pro_pack: {
     kicker: 'DynDon',
-    headline: 'Shrink any book to fit your storage',
+    headline: 'Shrink any ZIM to fit your storage',
     subheadline:
       'Manuals that open with no connection. Each one can be shrunk to fit the room you have.',
     highlightFeatureKey: 'dyndon',
   },
   dyndon_planner: {
     kicker: 'DynDon',
-    headline: 'Save the shrunk book to this device',
+    headline: 'Save the shrunk ZIM to this device',
     subheadline:
       'Medical and water topics can stay whole while general reference shrinks to fit a phone or SD card.',
     highlightFeatureKey: 'dyndon',
@@ -67,31 +67,31 @@ const PLACEMENT_COPY: Record<PaywallPlacement, PlacementCopy> = {
     kicker: 'Notes',
     headline: 'Voice memos, sketches and photos with no limit',
     subheadline:
-      'Pin them to any passage in any book. They stay pinned after DynDon shrinks the book.',
+      'Pin them to any passage in any ZIM. They stay pinned after DynDon shrinks the ZIM.',
     highlightFeatureKey: 'rich_notes',
   },
   notes_backup_cross_sell: {
     kicker: 'Notes',
     headline: 'Voice memos, sketches and photos with no limit',
-    subheadline: 'On every book you add, with one plan across your devices.',
+    subheadline: 'On every ZIM you add, with one plan across your devices.',
     highlightFeatureKey: 'backups',
   },
   excerpt_studio_upsell: {
     kicker: 'DynDon',
-    headline: 'Build a small book from chosen topics',
+    headline: 'Build a small ZIM from chosen topics',
     subheadline:
-      'Pick topics across the books you have and save them as one book for your team or your kit.',
+      'Pick topics across the ZIMs you have and save them as one ZIM for your team or your kit.',
     highlightFeatureKey: 'dyndon',
   },
   library_stitch_upsell: {
     kicker: 'DynDon',
-    headline: 'Shrink, trim and join the books you have',
-    subheadline: 'Works on every book in your library.',
+    headline: 'Shrink, trim and join the ZIMs you have',
+    subheadline: 'Works on every ZIM in your library.',
     highlightFeatureKey: 'dyndon',
   },
   storage_sd_cross_sell: {
     kicker: 'DynDon',
-    headline: 'Fit more books in the room you have',
+    headline: 'Fit more ZIMs in the room you have',
     subheadline:
       'DynDon shrinks Wikipedia, medical guides and survival manuals to fit a phone or SD card.',
     highlightFeatureKey: 'dyndon',
@@ -104,9 +104,9 @@ const PLACEMENT_COPY: Record<PaywallPlacement, PlacementCopy> = {
   },
   ai_credits_cross_sell: {
     kicker: 'Hosted search credits',
-    headline: 'Credits for answers written from your books',
+    headline: 'Credits for answers written from your ZIMs',
     subheadline:
-      'A credit is spent only when you ask for a written answer. Searching your books costs nothing.',
+      'A credit is spent only when you ask for a written answer. Searching your ZIMs costs nothing.',
     highlightFeatureKey: 'ai_credits',
   },
   settings_account: {
@@ -125,13 +125,13 @@ const COMPARISON_ROWS: Array<{
 }> = [
   {
     key: 'dyndon',
-    capability: 'DynDon: shrink, trim and join books',
+    capability: 'DynDon: shrink, trim and join ZIMs',
     freeValue: 'Plan it and see the size',
     proValue: 'Save the result, as often as you like',
   },
   {
     key: 'rich_notes',
-    capability: 'Voice, sketch and photo notes on books you add',
+    capability: 'Voice, sketch and photo notes on ZIMs you add',
     freeValue: 'Five',
     proValue: 'No limit',
   },
@@ -597,7 +597,7 @@ export const UpgradeModal: React.FC = () => {
                   <div className="bg-surface-container border border-tertiary rounded-md p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
                     <div className="text-body-sm text-on-surface">
                       Pro Lite has gone 30 days without checking your plan. Connect once and it comes back.
-                      Your books and notes open either way.
+                      Your ZIMs and notes open either way.
                     </div>
                     <button
                       type="button"
@@ -866,7 +866,7 @@ export const UpgradeModal: React.FC = () => {
         {/* What happens to downloaded books and notes after cancelling, stated as plain fact */}
         <div className="pt-gutter-sm border-t border-outline-variant text-[12px] text-on-surface-variant flex flex-col gap-1">
           <strong className="text-on-surface font-label text-label-sm">
-            If you cancel, your books and notes stay on this device
+            If you cancel, your ZIMs and notes stay on this device
           </strong>
           <p>
             Reading, written notes, editing them and backing them up are free and stay that way.

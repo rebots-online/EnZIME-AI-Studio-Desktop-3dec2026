@@ -97,7 +97,7 @@ pub async fn prepare_dyndon_install(
     // operation; a held lock is an actionable busy error, never a wait.
     let _lease = crate::shared_storage::AcquisitionLease::acquire(&root_path)?;
     let acquisition =
-        catalog_openzim::kiwix::KiwixCatalogClient::new(state.transfer_source.clone())
+        super::super::kiwix::catalog_client(state)?
             .resolve(&entry)
             .await
             .map_err(err_str)?;

@@ -8,7 +8,7 @@
  */
 import { browserPlatform } from './browser';
 import type { EnzimePlatform } from './ports';
-import { connectSharedVoiceModel, moveBooksToSharedFolder, tauriPlatform } from './tauri';
+import { connectSharedVoiceModel, moveZimsToSharedFolder, tauriPlatform } from './tauri';
 
 export function runningInTauri(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -21,7 +21,7 @@ if (runningInTauri()) {
   connectSharedVoiceModel();
   // Books an earlier version kept privately are copied to the shared folder; the
   // originals stay. Without file access yet, each book is copied when it is opened.
-  moveBooksToSharedFolder().catch(() => undefined);
+  moveZimsToSharedFolder().catch(() => undefined);
 }
 
 export type * from './ports';

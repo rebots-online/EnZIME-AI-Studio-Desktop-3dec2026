@@ -11,6 +11,8 @@ import { buildZimBinary, ZimBuildSpec } from './src/lib/zimBinary.ts';
 import { createRevenueCatRouter } from './src/server/revenuecat.ts';
 
 dotenv.config();
+// Public defaults from the one documented key list; .env and the process environment win.
+dotenv.config({ path: '.env.example' });
 
 const PORT = Number(process.env.PORT || 3000);
 const HOSTED_SYNTHESIS_ENABLED = process.env.APP_ENABLE_HOSTED_AI === 'true';
@@ -259,12 +261,14 @@ function getBuiltEnzimePack(pack: EnzimeCatalogPack): { bytes: Buffer; sha256: s
   return entry;
 }
 
-const ALLOWED_KIWIX_HOSTS = new Set([
-  'library.kiwix.org',
-  'download.kiwix.org',
-  'mirrors.dotsrc.org',
-  'mirror.download.kiwix.org',
-]);
+/** The swappable ZIM catalogue source and the hosts its entries may download from (.env). */
+const ZIM_CATALOG_URL = process.env.APP_ZIM_CATALOG_URL || '';
+const ALLOWED_KIWIX_HOSTS = new Set(
+  (process.env.APP_ZIM_DOWNLOAD_HOSTS || '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean)
+);
 
 function isAllowedKiwixHttpsUrl(rawUrl: string): boolean {
   try {
@@ -272,7 +276,7 @@ function isAllowedKiwixHttpsUrl(rawUrl: string): boolean {
     if (parsed.protocol !== 'https:') return false;
     if (parsed.username || parsed.password) return false;
     const host = parsed.hostname.toLowerCase();
-    return ALLOWED_KIWIX_HOSTS.has(host) || host.endsWith('.kiwix.org');
+    return ALLOWED_KIWIX_HOSTS.has(host);
   } catch {
     return false;
   }
@@ -589,44 +593,44 @@ async function startServer() {
 
       const curatedCategoryUrls: Record<string, string[]> = {
         prepper: [
-          `https://library.kiwix.org/catalog/v2/entries?q=post-disaster${langParam}&count=6`,
-          `https://library.kiwix.org/catalog/v2/entries?q=ready.gov${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?name=wikipedia_en_medicine&lang=eng&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=food%20for%20preppers${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=appropedia${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=survival${langParam}&count=6`,
-          `https://library.kiwix.org/catalog/v2/entries?q=prepper${langParam}&count=6`,
+          `${ZIM_CATALOG_URL}?q=post-disaster${langParam}&count=6`,
+          `${ZIM_CATALOG_URL}?q=ready.gov${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?name=wikipedia_en_medicine&lang=eng&count=4`,
+          `${ZIM_CATALOG_URL}?q=food%20for%20preppers${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=appropedia${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=survival${langParam}&count=6`,
+          `${ZIM_CATALOG_URL}?q=prepper${langParam}&count=6`,
         ],
         family: [
-          `https://library.kiwix.org/catalog/v2/entries?q=vikidia${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=khan%20academy${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=phet${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=ted%20kids${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=ted-ed${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=storytelling${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=wikibooks${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=wikiversity${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=vikidia${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=khan%20academy${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=phet${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=ted%20kids${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=ted-ed${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=storytelling${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=wikibooks${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=wikiversity${langParam}&count=4`,
         ],
         entertainment: [
-          `https://library.kiwix.org/catalog/v2/entries?q=gutenberg${langParam}&count=5`,
-          `https://library.kiwix.org/catalog/v2/entries?q=boardgames${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=board%20card%20games${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=chess${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=puzzling${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=wikisource${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=music%20theory${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=ted%20music${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=gutenberg${langParam}&count=5`,
+          `${ZIM_CATALOG_URL}?q=boardgames${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=board%20card%20games${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=chess${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=puzzling${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=wikisource${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=music%20theory${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=ted%20music${langParam}&count=4`,
         ],
         homestead: [
-          `https://library.kiwix.org/catalog/v2/entries?q=food%20for%20preppers${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=public%20domain%20recipes${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=cooking${langParam}&count=5`,
-          `https://library.kiwix.org/catalog/v2/entries?q=gardening${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=ifixit${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=home%20improvement${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=woodworking${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=pets${langParam}&count=4`,
-          `https://library.kiwix.org/catalog/v2/entries?q=appropedia${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=food%20for%20preppers${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=public%20domain%20recipes${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=cooking${langParam}&count=5`,
+          `${ZIM_CATALOG_URL}?q=gardening${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=ifixit${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=home%20improvement${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=woodworking${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=pets${langParam}&count=4`,
+          `${ZIM_CATALOG_URL}?q=appropedia${langParam}&count=4`,
         ],
       };
 
@@ -644,7 +648,7 @@ async function startServer() {
           }
         }
       } else {
-        const generalUrl = new URL('https://library.kiwix.org/catalog/v2/entries');
+        const generalUrl = new URL(ZIM_CATALOG_URL);
         if (q) generalUrl.searchParams.set('q', q);
         if (opdsLang && opdsLang !== 'all') generalUrl.searchParams.set('lang', opdsLang);
         generalUrl.searchParams.set('start', String(start));
@@ -660,16 +664,16 @@ async function startServer() {
           const [wikiAllRes, wikiTopRes, wikiMedRes, disasterRes, generalRes] =
             await Promise.allSettled([
               fetchKiwixFeed(
-                'https://library.kiwix.org/catalog/v2/entries?lang=eng&name=wikipedia_en_all&count=6'
+                `${ZIM_CATALOG_URL}?lang=eng&name=wikipedia_en_all&count=6`
               ),
               fetchKiwixFeed(
-                'https://library.kiwix.org/catalog/v2/entries?lang=eng&name=wikipedia_en_top&count=6'
+                `${ZIM_CATALOG_URL}?lang=eng&name=wikipedia_en_top&count=6`
               ),
               fetchKiwixFeed(
-                'https://library.kiwix.org/catalog/v2/entries?lang=eng&name=wikipedia_en_medicine&count=3'
+                `${ZIM_CATALOG_URL}?lang=eng&name=wikipedia_en_medicine&count=3`
               ),
               fetchKiwixFeed(
-                'https://library.kiwix.org/catalog/v2/entries?lang=eng&q=post-disaster&count=3'
+                `${ZIM_CATALOG_URL}?lang=eng&q=post-disaster&count=3`
               ),
               fetchKiwixFeed(generalUrl.toString()),
             ]);
@@ -746,7 +750,7 @@ async function startServer() {
     }
   });
 
-  // Kiwix Metalink (.meta4) Resolver (strictly allowlisted to *.kiwix.org HTTPS)
+  // Kiwix Metalink (.meta4) Resolver (strictly allowlisted to APP_ZIM_DOWNLOAD_HOSTS over HTTPS)
   app.get('/api/catalog/kiwix/resolve', async (req, res) => {
     try {
       const rawUrl = String(req.query.url ?? '').trim();
@@ -811,9 +815,9 @@ async function startServer() {
       if (isEnglishWiki) {
         familyLabel = 'Wikipedia (English)';
         feedUrls.push(
-          'https://library.kiwix.org/catalog/v2/entries?lang=eng&name=wikipedia_en_all&count=8',
-          'https://library.kiwix.org/catalog/v2/entries?lang=eng&name=wikipedia_en_top&count=8',
-          'https://library.kiwix.org/catalog/v2/entries?lang=eng&name=wikipedia_en_simple_all&count=6'
+          `${ZIM_CATALOG_URL}?lang=eng&name=wikipedia_en_all&count=8`,
+          `${ZIM_CATALOG_URL}?lang=eng&name=wikipedia_en_top&count=8`,
+          `${ZIM_CATALOG_URL}?lang=eng&name=wikipedia_en_simple_all&count=6`
         );
       } else {
         // Derive base book name without flavour/date suffix (e.g. wikipedia_es_all_maxi_2025-05.zim -> wikipedia_es_all)
@@ -823,7 +827,7 @@ async function startServer() {
           .replace(/_(maxi|nopic|mini|novid)$/, '');
         if (baseMatch) {
           feedUrls.push(
-            `https://library.kiwix.org/catalog/v2/entries?name=${encodeURIComponent(baseMatch)}${langParam}&count=8`
+            `${ZIM_CATALOG_URL}?name=${encodeURIComponent(baseMatch)}${langParam}&count=8`
           );
         }
         // If it's another language Wikipedia (e.g. wikipedia_es_all), also fetch its _top variant
@@ -832,8 +836,8 @@ async function startServer() {
           const wLang = wikiLangMatch[1];
           familyLabel = `Wikipedia (${wLang.toUpperCase()})`;
           feedUrls.push(
-            `https://library.kiwix.org/catalog/v2/entries?name=wikipedia_${wLang}_all${langParam}&count=6`,
-            `https://library.kiwix.org/catalog/v2/entries?name=wikipedia_${wLang}_top${langParam}&count=6`
+            `${ZIM_CATALOG_URL}?name=wikipedia_${wLang}_all${langParam}&count=6`,
+            `${ZIM_CATALOG_URL}?name=wikipedia_${wLang}_top${langParam}&count=6`
           );
         }
       }
@@ -841,9 +845,9 @@ async function startServer() {
       const priorityFeedUrls: string[] =
         mode === 'weighted' && isEnglishWiki
           ? [
-              'https://library.kiwix.org/catalog/v2/entries?lang=eng&name=wikipedia_en_medicine&count=4',
-              'https://library.kiwix.org/catalog/v2/entries?lang=eng&q=post-disaster&count=3',
-              'https://library.kiwix.org/catalog/v2/entries?lang=eng&name=wikipedia_en_chemistry&count=2',
+              `${ZIM_CATALOG_URL}?lang=eng&name=wikipedia_en_medicine&count=4`,
+              `${ZIM_CATALOG_URL}?lang=eng&q=post-disaster&count=3`,
+              `${ZIM_CATALOG_URL}?lang=eng&name=wikipedia_en_chemistry&count=2`,
             ]
           : [];
 

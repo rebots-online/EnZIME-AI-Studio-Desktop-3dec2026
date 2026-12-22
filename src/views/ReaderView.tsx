@@ -600,16 +600,16 @@ export const ReaderView: React.FC = () => {
   if (!article) {
     return (
       <div className="px-gutter-lg py-section max-w-[1200px] mx-auto text-center flex flex-col items-center gap-gutter-md">
-        <h1 className="font-headline text-headline-md text-on-surface">No book open</h1>
+        <h1 className="font-headline text-headline-md text-on-surface">No ZIM open</h1>
         <p className="text-body-md text-on-surface-variant">
-          Get an offline book, or open one you have downloaded, and it opens here.
+          Get an offline ZIM, or open one you have downloaded, and it opens here.
         </p>
         <button
           type="button"
           onClick={() => navigate('R02')}
           className="min-h-[44px] px-gutter-xl rounded bg-primary-container text-on-primary-container font-label text-label-lg font-semibold"
         >
-          Get offline books
+          Get offline ZIMs
         </button>
       </div>
     );
@@ -1078,7 +1078,7 @@ export const ReaderView: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm md:gap-gutter-md pb-gutter-md border-b border-outline-variant">
           <div className="flex flex-col md:flex-row md:items-center gap-gutter-xs md:gap-gutter-sm w-full md:w-auto min-w-0">
             <span className="font-label text-label-sm text-primary uppercase tracking-wide truncate">
-              {currentArchive?.title ?? 'Book'}
+              {currentArchive?.title ?? 'ZIM'}
             </span>
             <select
               aria-label="Choose article"
@@ -1642,7 +1642,7 @@ export const ReaderView: React.FC = () => {
                 type="button"
                 onClick={() =>
                   openUpgradeModal(
-                    'Voice notes, sketches and photos on every book are part of Pro Lite.',
+                    'Voice notes, sketches and photos on every ZIM are part of Pro Lite.',
                     { placement: 'reader_rich_notes' }
                   )
                 }
@@ -1845,7 +1845,7 @@ export const ReaderView: React.FC = () => {
           >
             <header className="flex items-center justify-between gap-gutter-sm">
               <h2 className="font-title text-title-md text-on-surface">
-                Ask Across Books &amp; Notes
+                Ask Across ZIMs &amp; Notes
               </h2>
               <span className="font-mono text-mono-sm text-secondary bg-secondary-container px-gutter-xs py-0.5 rounded-sm">
                 {isOnline ? 'Online' : 'Offline'}

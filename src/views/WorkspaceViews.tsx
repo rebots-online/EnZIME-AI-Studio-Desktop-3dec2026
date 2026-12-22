@@ -48,7 +48,7 @@ export const NotesView: React.FC = () => {
             Notes &amp; highlights
           </h1>
           <p className="text-body-md text-on-surface-variant max-w-prose">
-            Each note stays pinned to the passage you marked, even after DynDon shrinks the book.
+            Each note stays pinned to the passage you marked, even after DynDon shrinks the ZIM.
             Backing them up to a file is free.
           </p>
         </div>
@@ -104,7 +104,7 @@ export const NotesView: React.FC = () => {
             type="button"
             onClick={() =>
               openUpgradeModal(
-                'Pro Lite removes the limit on voice memos, sketches and photos in the books you add.',
+                'Pro Lite removes the limit on voice memos, sketches and photos in the ZIMs you add.',
                 { placement: 'notes_backup_cross_sell' }
               )
             }
@@ -160,7 +160,7 @@ export const NotesView: React.FC = () => {
                       {resolution.status === 'resolved'
                         ? 'PINNED TO PASSAGE'
                         : resolution.status === 'relocated'
-                        ? 'MOVED WITH THE BOOK'
+                        ? 'MOVED WITH THE ZIM'
                         : 'PASSAGE REMOVED'}
                     </span>
                   </div>
@@ -200,7 +200,7 @@ export const NotesView: React.FC = () => {
 
                   {resolution.status === 'excluded' && (
                     <p className="text-body-sm text-tertiary bg-surface-container-lowest border border-tertiary/40 rounded px-gutter-sm py-1.5">
-                      The passage this note sat on is gone: the book was shrunk or removed. The note is kept, and you can edit it or back it up.
+                      The passage this note sat on is gone: the ZIM was shrunk or removed. The note is kept, and you can edit it or back it up.
                     </p>
                   )}
                 </div>
@@ -246,7 +246,7 @@ export const BookmarksView: React.FC = () => {
   const { articles, archives, bookmarkedArticleIds, historyArticleIds, toggleBookmark, navigate } =
     useEnzime();
   const bookTitleFor = (zimId: string) =>
-    archives.find((a) => a.id === zimId)?.title ?? 'Book';
+    archives.find((a) => a.id === zimId)?.title ?? 'ZIM';
 
   const bookmarkedArticles = articles.filter((a) => bookmarkedArticleIds.includes(a.id));
   const historyArticles = historyArticleIds
@@ -398,10 +398,10 @@ export const SearchView: React.FC = () => {
       <section className="flex flex-col gap-gutter-xs">
         <span className="font-label text-label-sm text-primary uppercase">Search</span>
         <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-          Search all books
+          Search all ZIMs
         </h1>
         <p className="text-body-md text-on-surface-variant max-w-prose">
-          Searches the {articles.length} articles in your {archives.length === 1 ? 'book' : `${archives.length} books`}{notes.length > 0 ? ' and your notes' : ''}. No signal needed.
+          Searches the {articles.length} articles in your {archives.length === 1 ? 'ZIM' : `${archives.length} ZIMs`}{notes.length > 0 ? ' and your notes' : ''}. No signal needed.
         </p>
       </section>
 
@@ -471,7 +471,7 @@ export const SearchView: React.FC = () => {
 
       {titleHits.length > 0 && (
         <div className="flex flex-col gap-gutter-sm">
-          <h2 className="font-title text-title-sm text-on-surface">Titles in your downloaded books</h2>
+          <h2 className="font-title text-title-sm text-on-surface">Titles in your downloaded ZIMs</h2>
           {titleHits.map((hit) => (
             <button
               key={`${hit.zimId}::${hit.articleKey}`}
@@ -494,7 +494,7 @@ export const SearchView: React.FC = () => {
           >
             <div className="flex flex-col gap-gutter-xs min-w-0">
               <span className="font-mono text-mono-sm text-primary">
-                {archives.find((a) => a.id === art.zimId)?.title ?? 'Book'} · {art.domain} ·{' '}
+                {archives.find((a) => a.id === art.zimId)?.title ?? 'ZIM'} · {art.domain} ·{' '}
                 {art.topic}
               </span>
               <h2 className="font-title text-title-md text-on-surface">{art.title}</h2>
@@ -513,7 +513,7 @@ export const SearchView: React.FC = () => {
         ))}
         {results.length === 0 && (
           <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl text-center text-body-md text-on-surface-variant">
-            Nothing in your books matches "{query}". A topic DynDon trimmed away is no longer in the book.
+            Nothing in your ZIMs matches "{query}". A topic DynDon trimmed away is no longer in the ZIM.
           </div>
         )}
       </div>
@@ -555,20 +555,20 @@ export const ResearchView: React.FC = () => {
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
           <span className="font-label text-label-sm text-primary uppercase">
-            Across your books
+            Across your ZIMs
           </span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-            Ask across your books and notes
+            Ask across your ZIMs and notes
           </h1>
           <p className="text-body-md text-on-surface-variant max-w-prose">
-            Answers come from your books and your notes, with a link back to each passage used.
+            Answers come from your ZIMs and your notes, with a link back to each passage used.
           </p>
         </div>
       </section>
 
       <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
         <div className="flex flex-wrap items-center gap-gutter-sm">
-          <span className="font-label text-label-md text-on-surface mr-gutter-sm">Books included:</span>
+          <span className="font-label text-label-md text-on-surface mr-gutter-sm">ZIMs included:</span>
           {archives.map((z) => {
             const active = selectedZims.includes(z.id);
             return (
@@ -599,7 +599,7 @@ export const ResearchView: React.FC = () => {
           <input
             type="text"
             value={question}
-            placeholder="Ask across your books and notes..."
+            placeholder="Ask across your ZIMs and notes..."
             onChange={(e) => setQuestion(e.target.value)}
             className="flex-1 min-h-[44px] px-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary focus:outline-none"
           />
@@ -618,7 +618,7 @@ export const ResearchView: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-md">
             <div className="flex items-center gap-gutter-sm">
               <span className="font-label text-label-sm text-primary uppercase">
-                {result.ok ? 'What your books say' : 'Notice'}
+                {result.ok ? 'What your ZIMs say' : 'Notice'}
               </span>
             </div>
             <span className="font-mono text-mono-sm text-outline tabular-nums">
@@ -665,7 +665,7 @@ export const ResearchView: React.FC = () => {
                                 : 'text-primary bg-success-container'
                             }`}
                           >
-                            [{i + 1}] {isNote ? 'YOUR NOTE' : 'FROM A BOOK'}
+                            [{i + 1}] {isNote ? 'YOUR NOTE' : 'FROM A ZIM'}
                           </span>
                           <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">
                             open_in_new
@@ -728,7 +728,7 @@ export const ArchiveImportView: React.FC = () => {
           Open a file
         </h1>
         <p className="text-body-md text-on-surface-variant max-w-prose">
-          Pick a book file that is on this device. EnZIME checks the file is whole, then adds it to your library.
+          Pick a ZIM file that is on this device. EnZIME checks the file is whole, then adds it to your library.
         </p>
       </section>
 
@@ -736,17 +736,17 @@ export const ArchiveImportView: React.FC = () => {
         <section className="lg:col-span-5 min-w-0 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-md">
           <h2 className="font-title text-title-md text-on-surface">Choose a file</h2>
           <p className="text-body-sm text-on-surface-variant">
-            Any .zim book works: Wikipedia, WikiMed, Project Gutenberg and the rest.
+            Any .zim ZIM works: Wikipedia, WikiMed, Project Gutenberg and the rest.
           </p>
           <label className="flex flex-col items-center justify-center gap-gutter-sm border-2 border-dashed border-outline-variant hover:border-primary rounded-md p-gutter-xl cursor-pointer bg-surface-container-lowest transition-colors text-center">
             <span className="material-symbols-outlined text-primary text-[32px]" aria-hidden="true">
               upload_file
             </span>
             <span className="font-label text-label-lg text-on-surface">
-              {importing ? 'Checking the file...' : 'Choose a book file from this device'}
+              {importing ? 'Checking the file...' : 'Choose a ZIM file from this device'}
             </span>
             <span className="font-mono text-mono-sm text-outline">
-              Book files end in .zim
+              ZIM files end in .zim
             </span>
             <input
               type="file"
@@ -765,7 +765,7 @@ export const ArchiveImportView: React.FC = () => {
 
         <section className="lg:col-span-7 min-w-0 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-md">
           <h2 className="font-title text-title-md text-on-surface">
-            Saved offline books ({archives.length})
+            Saved offline ZIMs ({archives.length})
           </h2>
           <div className="flex flex-col gap-gutter-sm">
             {archives.map((z) => {
@@ -878,7 +878,7 @@ const SplitDownloadButton: React.FC<{
           type="button"
           aria-haspopup="menu"
           aria-expanded={menuOpen}
-          aria-label="Ways to get this book"
+          aria-label="Ways to get this ZIM"
           title="Shrink it with DynDon, or save it whole"
           onClick={() => setMenuOpen((prev) => !prev)}
           className={`inline-flex items-center justify-center w-[38px] ${minHeightClass} rounded-r bg-primary-container text-on-primary-container hover:bg-primary border-l border-on-primary-container/25 shrink-0`}
@@ -915,7 +915,7 @@ const SplitDownloadButton: React.FC<{
                   Shrink with DynDon
                 </span>
                 <span className="block text-[11px] leading-snug text-on-surface-variant">
-                  Fits the book to your free space before it downloads
+                  Fits the ZIM to your free space before it downloads
                 </span>
               </div>
             </button>
@@ -924,10 +924,10 @@ const SplitDownloadButton: React.FC<{
             <>
           <div className="px-2 py-1.5 rounded bg-surface-container border border-outline-variant/80">
             <span className="block font-label text-[11px] font-semibold uppercase tracking-wide text-tertiary">
-              Whole book, full size
+              Whole ZIM, full size
             </span>
             <span className="block text-[11px] leading-snug text-on-surface-variant mt-0.5">
-              Your browser saves the whole book at full size. DynDon cannot shrink it on the way in.
+              Your browser saves the whole ZIM at full size. DynDon cannot shrink it on the way in.
             </span>
           </div>
           <a
@@ -950,7 +950,7 @@ const SplitDownloadButton: React.FC<{
                 Save the whole file with your browser
               </span>
               <span className="block text-[11px] leading-snug text-on-surface-variant">
-                For when the download here fails. The book arrives at full size.
+                For when the download here fails. The ZIM arrives at full size.
               </span>
             </div>
           </a>
@@ -1084,7 +1084,7 @@ export const CatalogsView: React.FC = () => {
         if (!cancelled) setEnzimeItems(items);
       })
       .catch((err) => {
-        if (!cancelled) setEnzimeError(err instanceof Error ? err.message : 'The EnZIME book list did not load');
+        if (!cancelled) setEnzimeError(err instanceof Error ? err.message : 'The pack list did not load');
       })
       .finally(() => {
         if (!cancelled) setEnzimeLoading(false);
@@ -1106,7 +1106,7 @@ export const CatalogsView: React.FC = () => {
       const found = await platform.catalog.searchKiwix({ q, lang, media, category, start: 0, count: 18 });
       setKiwixItems(found.items);
     } catch (err) {
-      setKiwixError(err instanceof Error ? err.message : 'The public book list could not be reached');
+      setKiwixError(err instanceof Error ? err.message : 'The ZIM list could not be reached');
     } finally {
       setKiwixLoading(false);
     }
@@ -1159,10 +1159,10 @@ export const CatalogsView: React.FC = () => {
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
           <span className="font-label text-label-sm text-primary uppercase">
-            Books
+            ZIMs
           </span>
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-            Get offline books
+            Get offline ZIMs
           </h1>
           <p className="text-body-md text-on-surface-variant max-w-prose">
             Encyclopedias, medical references and field manuals that open with no signal. DynDon can
@@ -1199,7 +1199,7 @@ export const CatalogsView: React.FC = () => {
                 DynDon · fit before you download
               </span>
               <span className="block text-[12px] text-on-surface-variant">
-                Shrinks Wikipedia and other big books to your free space before they download.
+                Shrinks Wikipedia and other big ZIMs to your free space before they download.
               </span>
             </div>
           </div>
@@ -1303,7 +1303,7 @@ export const CatalogsView: React.FC = () => {
 
       {!isOnline && (
         <div className="bg-surface-container border border-tertiary rounded-md p-gutter-md text-body-sm text-on-surface">
-          No signal. The books in your library still open; this list needs a connection.
+          No signal. The ZIMs in your library still open; this list needs a connection.
         </div>
       )}
 
@@ -1324,7 +1324,7 @@ export const CatalogsView: React.FC = () => {
               : 'text-on-surface-variant hover:text-on-surface'
           }`}
         >
-          Kiwix: Wikipedia and more
+          Wikipedia and more
         </button>
         {enzimeItems.length > 0 && (<button
           type="button"
@@ -1355,7 +1355,7 @@ export const CatalogsView: React.FC = () => {
             >
               <label className="sm:col-span-7 flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-md text-on-surface">
-                  Search Kiwix
+                  Search ZIMs
                 </span>
                 <input
                   type="search"
@@ -1455,7 +1455,7 @@ export const CatalogsView: React.FC = () => {
                   DynDon
                 </span>
                 <p className="text-body-sm text-on-surface-variant">
-                  The disaster, medical and survival books below cost nothing. Pro Lite adds DynDon, which shrinks any of them to fit your storage.
+                  The disaster, medical and survival ZIMs below cost nothing. Pro Lite adds DynDon, which shrinks any of them to fit your storage.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -1470,7 +1470,7 @@ export const CatalogsView: React.FC = () => {
                   type="button"
                   onClick={() =>
                     openUpgradeModal(
-                      'Pro Lite adds DynDon, which shrinks any book to fit your storage.',
+                      'Pro Lite adds DynDon, which shrinks any ZIM to fit your storage.',
                       { placement: 'catalog_pro_pack' }
                     )
                   }
@@ -1490,7 +1490,7 @@ export const CatalogsView: React.FC = () => {
 
           {kiwixLoading && kiwixItems.length === 0 && (
             <p className="font-mono text-mono-md text-on-surface-variant">
-              Loading the book list...
+              Loading the ZIM list...
             </p>
           )}
 
@@ -1568,7 +1568,7 @@ export const CatalogsView: React.FC = () => {
                         <div className="flex items-center justify-between font-mono text-[11px] text-primary tabular-nums">
                           <span>
                             {downloadProgress.pct >= 100
-                              ? 'Checking and adding the book...'
+                              ? 'Checking and adding the ZIM...'
                               : `Downloading ${formatBytes(downloadProgress.receivedBytes)}${
                                   downloadProgress.totalBytes > 0
                                     ? ` / ${formatBytes(downloadProgress.totalBytes)}`
@@ -1642,7 +1642,7 @@ export const CatalogsView: React.FC = () => {
                             ? exceedsBudget
                               ? 'Tailor & Download (DynDon)'
                               : 'Download with DynDon'
-                            : 'Download whole book'
+                            : 'Download whole ZIM'
                         }
                         busy={busy}
                         browserDownloadHref={platform.catalog.outsideSaveUrl?.(item, meta?.mirrors?.[0]) ?? null}
@@ -1832,10 +1832,10 @@ export const StorageLocationsView: React.FC = () => {
       <section className="flex flex-col gap-gutter-xs">
         <span className="font-label text-label-sm text-secondary uppercase">Storage</span>
         <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-          Where books are kept
+          Where ZIMs are kept
         </h1>
         <p className="text-body-md text-on-surface-variant max-w-prose">
-          Where your books sit on this device, and how much room they take.
+          Where your ZIMs sit on this device, and how much room they take.
         </p>
       </section>
 
@@ -1856,7 +1856,7 @@ export const StorageLocationsView: React.FC = () => {
 
       <div className="bg-surface-container-low border border-primary rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md font-mono text-mono-sm tabular-nums">
         <span>
-          Your books take: <strong className="text-primary">{formatBytes(totalZimBytes)}</strong>
+          Your ZIMs take: <strong className="text-primary">{formatBytes(totalZimBytes)}</strong>
         </span>
         {activePlace?.freeBytes != null && (
           <span className="text-on-surface-variant">
@@ -1898,7 +1898,7 @@ export const StorageLocationsView: React.FC = () => {
                 disabled={loc.isActive}
                 className="min-h-[44px] px-gutter-lg rounded font-label text-label-lg bg-secondary-container text-on-surface border border-outline-variant disabled:opacity-70"
               >
-                {loc.isActive ? 'Books are kept here' : 'Keep books here'}
+                {loc.isActive ? 'ZIMs are kept here' : 'Keep ZIMs here'}
               </button>
             </article>
           );
@@ -1912,7 +1912,7 @@ export const StorageLocationsView: React.FC = () => {
         <p className="text-body-sm text-on-surface-variant leading-relaxed">
           <strong className="text-on-surface">SD cards:</strong>{' '}
           Some Android phones refuse to let apps write to a removable card. When that happens the
-          book goes to the phone&apos;s own storage, and this screen says so.
+          ZIM goes to the phone&apos;s own storage, and this screen says so.
         </p>
       </div>
 
@@ -1923,14 +1923,14 @@ export const StorageLocationsView: React.FC = () => {
               Short on room?
             </h2>
             <p className="text-body-sm text-on-surface-variant">
-              DynDon shrinks a big book to whatever space is left. It comes with Pro Lite.
+              DynDon shrinks a big ZIM to whatever space is left. It comes with Pro Lite.
             </p>
           </div>
           <button
             type="button"
             onClick={() =>
               openUpgradeModal(
-                'DynDon shrinks big books to fit the space you have. It comes with Pro Lite.',
+                'DynDon shrinks big ZIMs to fit the space you have. It comes with Pro Lite.',
                 { placement: 'storage_sd_cross_sell' }
               )
             }
@@ -1948,7 +1948,7 @@ export const StorageLocationsView: React.FC = () => {
 export const ExcerptBuilderView: React.FC = () => {
   const { archives, articles, applyDynDonSelection, navigate, isProActive, openUpgradeModal, purchasesAvailable } =
     useEnzime();
-  const [title, setTitle] = useState('My field book');
+  const [title, setTitle] = useState('My field ZIM');
   const [selectedZimIds, setSelectedZimIds] = useState<string[]>(() =>
     archives.slice(0, 1).map((a) => a.id)
   );
@@ -2041,24 +2041,24 @@ export const ExcerptBuilderView: React.FC = () => {
       <section className="flex flex-col gap-gutter-xs">
         <span className="font-label text-label-sm text-secondary uppercase">DynDon Export &amp; Licensing</span>
         <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-          Build a book from chosen topics
+          Build a ZIM from chosen topics
         </h1>
         <p className="text-body-md text-on-surface-variant max-w-prose">
-          Pick topics from the books you have and save them as one small book. It carries the licence of the books it came from.
+          Pick topics from the ZIMs you have and save them as one small ZIM. It carries the licence of the ZIMs it came from.
         </p>
       </section>
 
       {purchasesAvailable && !isProActive && (
         <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md max-w-3xl">
           <p className="text-body-sm text-on-surface-variant">
-            Saving a book you built from chosen topics needs{' '}
+            Saving a ZIM you built from chosen topics needs{' '}
             <strong className="text-on-surface">Pro Lite</strong>.
           </p>
           <button
             type="button"
             onClick={() =>
               openUpgradeModal(
-                'Saving a book you built from chosen topics needs Pro Lite.',
+                'Saving a ZIM you built from chosen topics needs Pro Lite.',
                 { placement: 'excerpt_studio_upsell' }
               )
             }
@@ -2071,7 +2071,7 @@ export const ExcerptBuilderView: React.FC = () => {
 
       <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg max-w-3xl">
         <label className="flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-md text-on-surface">Name of the book</span>
+          <span className="font-label text-label-md text-on-surface">Name of the ZIM</span>
           <input
             type="text"
             value={title}
@@ -2084,7 +2084,7 @@ export const ExcerptBuilderView: React.FC = () => {
         <div className="flex flex-col gap-gutter-sm border border-outline-variant rounded-md p-gutter-md bg-surface-container">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-label text-label-md font-semibold text-on-surface">
-              Licence of the book you build
+              Licence of the ZIM you build
             </span>
             <span className="font-mono text-[11px] font-semibold text-primary">
               Licence:{' '}
@@ -2103,10 +2103,10 @@ export const ExcerptBuilderView: React.FC = () => {
               }`}
             >
               <span className="block font-label text-label-sm font-semibold">
-                Taken from books I have
+                Taken from ZIMs I have
               </span>
               <span className="block text-[11px] opacity-85 mt-0.5">
-                Carries the licence of the books it came from
+                Carries the licence of the ZIMs it came from
               </span>
             </button>
             <button
@@ -2157,7 +2157,7 @@ export const ExcerptBuilderView: React.FC = () => {
             <div className="flex flex-col gap-2.5 bg-surface-container-lowest border border-outline-variant rounded p-gutter-sm">
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-sm text-on-surface">
-                  How others may share this book
+                  How others may share this ZIM
                 </span>
                 <select
                   value={deNovoLicense}
@@ -2223,7 +2223,7 @@ export const ExcerptBuilderView: React.FC = () => {
         </div>
 
         <div className="flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-md text-on-surface">Topics in the book</span>
+          <span className="font-label text-label-md text-on-surface">Topics in the ZIM</span>
           <div className="bg-surface-container-lowest border border-outline-variant rounded-md divide-y divide-outline-variant">
             {topicEntries.map((t) => {
               const checked = selectedTopicKeys.includes(t.key);
@@ -2267,7 +2267,7 @@ export const ExcerptBuilderView: React.FC = () => {
               onClick={() => handleBuild('stitch')}
               className="min-h-[44px] px-gutter-lg rounded bg-secondary-container text-on-secondary-container border border-outline-variant font-label text-label-lg disabled:opacity-40"
             >
-              Combine into one book
+              Combine into one ZIM
             </button>
             <button
               type="button"
@@ -2275,7 +2275,7 @@ export const ExcerptBuilderView: React.FC = () => {
               onClick={() => handleBuild('excerpt')}
               className="min-h-[44px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg font-semibold disabled:opacity-40"
             >
-              {busy ? 'Saving the book...' : 'Save the book'}
+              {busy ? 'Saving the ZIM...' : 'Save the ZIM'}
             </button>
           </div>
         </div>
@@ -2355,12 +2355,12 @@ export const ReadinessView: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
         {[
           {
-            title: 'Your books',
+            title: 'Your ZIMs',
             ok: verifiedBlobCount === archives.length && archives.length > 0,
             detail:
               verifiedBlobCount === null
                 ? 'Checking...'
-                : `${verifiedBlobCount} of ${archives.length} book files are on this device and whole`,
+                : `${verifiedBlobCount} of ${archives.length} ZIM files are on this device and whole`,
           },
           {
             title: 'The app itself',
@@ -2689,12 +2689,12 @@ export const PreferencesView: React.FC = () => {
           </div>
 
           {/* DynDon Storage Budget Cap (Full Wikipedia & Multi-ZIM Ready) */}
-          {foldHead('storage', 'Space for books', 'sd_storage')}
+          {foldHead('storage', 'Space for ZIMs', 'sd_storage')}
           <div className={`flex flex-col gap-gutter-sm lg:pt-gutter-sm lg:border-t border-outline-variant ${fold('storage')}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="block font-label text-label-md text-on-surface">
-                  Most room books may take
+                  Most room ZIMs may take
                 </span>
                 <span className="text-body-sm text-on-surface-variant">
                   For scale: English Wikipedia with pictures is about 115 GiB, text only about 55 GiB.
@@ -2767,7 +2767,7 @@ export const PreferencesView: React.FC = () => {
                   min={16}
                   max={16384}
                   step={16}
-                  aria-label="Room for books, in GiB"
+                  aria-label="Room for ZIMs, in GiB"
                   value={preferences.deviceBudgetGib}
                   onChange={(e) => {
                     const v = Math.max(16, Math.min(16384, Number(e.target.value) || 128));
@@ -3064,7 +3064,7 @@ export const PreferencesView: React.FC = () => {
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-outline">Your books</span>
+                <span className="text-outline">Your ZIMs</span>
                 <span className="text-primary">Open with no signal, on any plan</span>
               </div>
               {isProActive && (
@@ -3168,8 +3168,8 @@ export const PreferencesView: React.FC = () => {
                   What Pro Lite adds
                 </span>
                 <ul className="text-body-sm text-on-surface-variant flex flex-col gap-1">
-                  <li>• DynDon shrinks books as big as Wikipedia to fit your phone or SD card</li>
-                  <li>• Sketches, voice memos and photos on any book, with no limit</li>
+                  <li>• DynDon shrinks ZIMs as big as Wikipedia to fit your phone or SD card</li>
+                  <li>• Sketches, voice memos and photos on any ZIM, with no limit</li>
                   <li>• One plan across your devices</li>
                 </ul>
               </div>
@@ -3304,10 +3304,10 @@ export const HelpView: React.FC = () => {
             library_books
           </span>
           <h2 className="font-title text-title-md text-on-surface">
-            Where the books come from
+            Where the ZIMs come from
           </h2>
           <p className="text-body-sm text-on-surface-variant">
-            The public books come from the Kiwix library: Wikipedia (CC BY-SA 4.0), WikiMed, Ready.gov, Project Gutenberg, Appropedia and public-domain emergency handbooks.
+            The public ZIMs come from openly licensed sources: Wikipedia (CC BY-SA 4.0), WikiMed, Ready.gov, Project Gutenberg, Appropedia and public-domain emergency handbooks.
           </p>
         </article>
 
@@ -3317,7 +3317,7 @@ export const HelpView: React.FC = () => {
           </span>
           <h2 className="font-title text-title-md text-on-surface">What stays on your device</h2>
           <p className="text-body-sm text-on-surface-variant">
-            Your books, highlights, sketches, voice memos, photos and notes are stored on this device. In the desktop and Android apps they sit in the shared {APP.storageFolder} folder, so our other apps on this device use the same copy instead of a second one. Reading them sends nothing anywhere.
+            Your ZIM files, highlights, sketches, voice memos, photos and notes are stored on this device. In the desktop and Android apps, ZIM files and the read-aloud voice sit in the shared {APP.storageFolder} folder, so our other apps on this device use the same copy instead of a second one. Your notes stay in this app's private storage. Reading them sends nothing anywhere.
           </p>
         </article>
       </div>

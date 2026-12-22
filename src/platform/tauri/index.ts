@@ -30,8 +30,8 @@ import type {
   LibraryPort,
   PortResult,
   PurchaseOutcome,
-  SharedNoteRecord,
-  SharedNotesPort,
+  NoteRecord,
+  NotesPort,
   ShellPort,
   StoragePlace,
   StorageSpacePort,
@@ -98,24 +98,24 @@ const kv: KeyValuePort = {
   },
 };
 
-/* ── S2. Book store: the shared mba.robin folder ─────────────────────── */
+/* ── S2. ZIM store: the shared mba.robin folder ──────────────────────── */
 
 const hexName = (name: string) =>
   Array.from(new TextEncoder().encode(name), (b) => b.toString(16).padStart(2, '0')).join('');
-const isMissing = (raw: unknown) => String(raw).includes('shared_book_missing');
-/** Android before the person allows file access: the book stays in the app until then. */
+const isMissing = (raw: unknown) => String(raw).includes('shared_zim_missing');
+/** Android before the person allows file access: the ZIM stays in the app until then. */
 const noAccess = (raw: unknown) => String(raw).includes('shared_storage_access_required');
 
 /**
- * Imported and cut-to-size books live in the shared folder every one of our
- * apps reads (`<root>/zim/`). A book still in this web view's own storage from
+ * Imported and cut-to-size ZIM files live in the shared folder every one of
+ * our apps reads (`<root>/zim/`). A ZIM still in this web view's own storage from
  * an earlier version is copied over the first time it is read; the shell checks
  * the copy before it counts, and the original is kept.
  */
-const sharedBooks: BookStorePort = {
+const sharedZims: BookStorePort = {
   async save(zimId, bytes) {
     try {
-      await invoke('book_save', bytes, { headers: { 'x-book-name-hex': hexName(zimId) } });
+      await invoke('zim_save', bytes, { headers: { 'x-zim-name-hex': hexName(zimId) } });
     } catch (raw) {
       if (!noAccess(raw)) throw raw;
       // Kept in the app for now and copied to the shared folder once access is allowed.
@@ -125,68 +125,68 @@ const sharedBooks: BookStorePort = {
   },
   async read(zimId) {
     try {
-      return new Uint8Array(await invoke<ArrayBuffer>('book_read', { name: zimId }));
+      return new Uint8Array(await invoke<ArrayBuffer>('zim_read', { name: zimId }));
     } catch (raw) {
       if (!isMissing(raw) && !noAccess(raw)) throw raw;
       if (noAccess(raw)) return idbBooks.read(zimId);
     }
     const original = await idbBooks.read(zimId);
-    if (original) await sharedBooks.save(zimId, original);
+    if (original) await sharedZims.save(zimId, original);
     return original;
   },
   async readRange(zimId, offset, length) {
     try {
-      return new Uint8Array(await invoke<ArrayBuffer>('book_read_range', { name: zimId, offset, length }));
+      return new Uint8Array(await invoke<ArrayBuffer>('zim_read_range', { name: zimId, offset, length }));
     } catch (raw) {
       if (!isMissing(raw) && !noAccess(raw)) throw raw;
-      const whole = await sharedBooks.read(zimId);
-      if (!whole) throw new Error('The book file is no longer on this device.');
+      const whole = await sharedZims.read(zimId);
+      if (!whole) throw new Error('The ZIM file is no longer on this device.');
       return whole.slice(offset, offset + length);
     }
   },
   async remove(zimId) {
-    await invoke('book_remove', { name: zimId }).catch((raw) => {
+    await invoke('zim_remove', { name: zimId }).catch((raw) => {
       if (!noAccess(raw)) throw raw;
     });
     await idbBooks.remove(zimId);
   },
   async sha256(zimId) {
     try {
-      if (!(await invoke<boolean>('book_exists', { name: zimId }))) await sharedBooks.read(zimId);
-      return await invoke<string>('book_sha256', { name: zimId });
+      if (!(await invoke<boolean>('zim_exists', { name: zimId }))) await sharedZims.read(zimId);
+      return await invoke<string>('zim_sha256', { name: zimId });
     } catch (raw) {
       if (!noAccess(raw)) throw raw;
       return idbBooks.sha256(zimId);
     }
   },
   async saveFile(zimId, file) {
-    const token = await invoke<string>('book_stream_begin', { name: zimId });
+    const token = await invoke<string>('zim_stream_begin', { name: zimId });
     try {
       const piece = 8 * 1024 * 1024;
       for (let at = 0; at < file.size; at += piece) {
         const bytes = new Uint8Array(await file.slice(at, at + piece).arrayBuffer());
-        await invoke('book_stream_chunk', bytes, { headers: { 'x-stream-token': token } });
+        await invoke('zim_stream_chunk', bytes, { headers: { 'x-stream-token': token } });
       }
     } catch (err) {
-      await invoke('book_stream_commit', { token, cancel: true }).catch(() => undefined);
+      await invoke('zim_stream_commit', { token, cancel: true }).catch(() => undefined);
       throw err;
     }
-    await invoke('book_stream_commit', { token });
+    await invoke('zim_stream_commit', { token });
   },
 };
 
-/** Notes as one file each in the shared folder (see `SharedNotesPort`). */
-const sharedNotes: SharedNotesPort = {
-  list: () => invoke<SharedNoteRecord[]>('notes_list'),
+/** This app's notes as one file each in its private storage (see `NotesPort`). */
+const noteFiles: NotesPort = {
+  list: () => invoke<NoteRecord[]>('notes_list'),
   put: (id, record) => invoke<boolean>('note_put', { id, record }),
 };
 
-/** Copies every book an earlier version kept privately into the shared folder. */
-export async function moveBooksToSharedFolder(): Promise<void> {
+/** Copies every ZIM an earlier version kept in the web view into the shared folder. */
+export async function moveZimsToSharedFolder(): Promise<void> {
   for (const zimId of await idbListZimIds()) {
-    if (await invoke<boolean>('book_exists', { name: zimId })) continue;
+    if (await invoke<boolean>('zim_exists', { name: zimId })) continue;
     const bytes = await idbBooks.read(zimId);
-    if (bytes) await sharedBooks.save(zimId, bytes);
+    if (bytes) await sharedZims.save(zimId, bytes);
   }
 }
 
@@ -227,7 +227,7 @@ async function storageRoots(ask: boolean): Promise<StorageDestination[]> {
 async function activeRoot(ask: boolean): Promise<StorageDestination> {
   const roots = await storageRoots(ask);
   const root = roots.find((candidate) => candidate.storageRootId === activeRootId) ?? roots[0];
-  if (!root) throw new Error('This device has no storage the app can write books to.');
+  if (!root) throw new Error('This device has no storage the app can write ZIMs to.');
   return root;
 }
 
@@ -285,7 +285,7 @@ const library: LibraryPort = {
       const opened = await invoke<OpenPackResponse>('reader_open', { packId: zimId });
       return { title: opened.title, mainArticleKey: opened.mainPageKey };
     } catch (raw) {
-      throw new Error(sentence(raw, 'That book did not open.'));
+      throw new Error(sentence(raw, 'That ZIM did not open.'));
     }
   },
   async article(zimId, articleKey) {
@@ -320,7 +320,7 @@ const library: LibraryPort = {
     try {
       await invoke('pack_remove', { packId: zimId });
     } catch (raw) {
-      throw new Error(sentence(raw, 'That book was not removed.'));
+      throw new Error(sentence(raw, 'That ZIM was not removed.'));
     }
   },
 };
@@ -339,7 +339,7 @@ function remember(entry: CatalogEntry) {
 function filenameOf(url: string): string {
   const last = url.split(/[?#]/)[0].split('/').pop() ?? '';
   const name = decodeURIComponent(last).replace(/\.(meta4|metalink|torrent|magnet|sha256)$/i, '');
-  return name || 'book.zim';
+  return name || 'download.zim';
 }
 
 function flavourOf(filename: string): string {
@@ -398,7 +398,7 @@ async function searchCatalog(args: {
       })
     ),
     20_000,
-    'The public book list took too long to answer. Check your signal and search again.'
+    'The ZIM list took too long to answer. Check your signal and search again.'
   );
   page.items.forEach(remember);
   return page;
@@ -417,7 +417,7 @@ async function entryFor(item: { id?: string; acquisitionUrl?: string; title?: st
       page.items.find((entry) => entry.artifactUrl === item.acquisitionUrl);
     if (found) return found;
   }
-  throw new Error('That book is no longer in the public list. Search for it again.');
+  throw new Error('That ZIM is no longer in the list. Search for it again.');
 }
 
 function planArgs(entry: CatalogEntry, root: StorageDestination, budgetBytes: number, mode: 'uniform' | 'weighted') {
@@ -456,7 +456,7 @@ const catalog: CatalogPort = {
           : all;
       return { items, total: page.total ?? items.length };
     } catch (raw) {
-      throw new Error(sentence(raw, 'The public book list could not be reached.'));
+      throw new Error(sentence(raw, 'The ZIM list could not be reached.'));
     }
   },
 
@@ -554,7 +554,7 @@ const catalog: CatalogPort = {
     } catch (raw) {
       return {
         ok: false,
-        error: sentence(raw, 'This book could not be measured, so it cannot be cut to size from here.'),
+        error: sentence(raw, 'This ZIM could not be measured, so it cannot be cut to size from here.'),
       };
     }
   },
@@ -572,7 +572,7 @@ const catalog: CatalogPort = {
         },
       };
     } catch (raw) {
-      return { ok: false, error: sentence(raw, 'The source of that book could not be found.') };
+      return { ok: false, error: sentence(raw, 'The source of that ZIM could not be found.') };
     }
   },
 
@@ -1042,8 +1042,8 @@ const shell: ShellPort = {
 export const tauriPlatform: EnzimePlatform = {
   shell,
   kv,
-  books: sharedBooks,
-  notes: sharedNotes,
+  books: sharedZims,
+  notes: noteFiles,
   space,
   catalog,
   importFile: webviewImportFile,

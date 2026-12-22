@@ -113,7 +113,7 @@ export const LibraryView: React.FC = () => {
         <div className="flex flex-col gap-gutter-xs">
           <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">Library</h1>
           <p className="text-body-md text-on-surface-variant max-w-prose text-pretty">
-            Every book here opens with no signal.
+            Every ZIM here opens with no signal.
           </p>
         </div>
 
@@ -136,7 +136,7 @@ export const LibraryView: React.FC = () => {
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               cloud_download
             </span>
-            <span className="font-label text-label-lg font-semibold">Get books</span>
+            <span className="font-label text-label-lg font-semibold">Get ZIMs</span>
           </button>
         </div>
       </section>
@@ -147,7 +147,7 @@ export const LibraryView: React.FC = () => {
           {/* Filter Bar */}
           <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg grid grid-cols-1 sm:grid-cols-12 gap-gutter-md items-end">
             <label className="sm:col-span-6 flex flex-col gap-gutter-xs">
-              <span className="hidden sm:inline font-label text-label-md text-on-surface">Find a book</span>
+              <span className="hidden sm:inline font-label text-label-md text-on-surface">Find a ZIM</span>
               <div className="relative flex items-center">
                 <span
                   className="material-symbols-outlined text-outline text-[18px] absolute left-gutter-md pointer-events-none"
@@ -159,7 +159,7 @@ export const LibraryView: React.FC = () => {
                   type="search"
                   value={filterText}
                   onChange={(e) => setFilterText(e.target.value)}
-                  placeholder={archives.length === 1 ? 'Search your book' : `Search your ${archives.length} books`}
+                  placeholder={archives.length === 1 ? 'Search your ZIM' : `Search your ${archives.length} ZIMs`}
                   className="w-full min-h-[44px] pl-[40px] pr-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
                 />
               </div>
@@ -200,7 +200,7 @@ export const LibraryView: React.FC = () => {
               </span>
               <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums">
                 {librarySelectedZims.length === 0
-                  ? 'Tick books to shrink, trim by topic, or join into one'
+                  ? 'Tick ZIMs to shrink, trim by topic, or join into one'
                   : `${librarySelectedZims.length} ticked (${formatBytes(selectedTotalBytes)})`}
               </span>
             </div>
@@ -227,9 +227,9 @@ export const LibraryView: React.FC = () => {
                 folder_off
               </span>
               <div className="flex flex-col gap-gutter-xs">
-                <h2 className="font-title text-title-md text-on-surface">No books match</h2>
+                <h2 className="font-title text-title-md text-on-surface">No ZIMs match</h2>
                 <p className="text-body-sm text-on-surface-variant">
-                  Clear the search, or add a book.
+                  Clear the search, or add a ZIM.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -248,7 +248,7 @@ export const LibraryView: React.FC = () => {
                   onClick={() => navigate('R02')}
                   className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container font-label text-label-lg font-semibold"
                 >
-                  Get offline books
+                  Get ZIMs
                 </button>
               </div>
             </div>
@@ -393,7 +393,7 @@ export const LibraryView: React.FC = () => {
                                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                                   delete
                                 </span>
-                                <span>Delete this book</span>
+                                <span>Delete this ZIM</span>
                               </button>
                             </div>
                           )}
@@ -434,7 +434,7 @@ export const LibraryView: React.FC = () => {
               </span>
             </div>
             <div className="flex flex-col gap-gutter-xs">
-              <h2 className="font-title text-title-md text-on-surface">Make books fit this device</h2>
+              <h2 className="font-title text-title-md text-on-surface">Make ZIMs fit this device</h2>
               <p className="text-body-sm text-on-surface-variant text-pretty">
                 Keep the topics you need, drop the rest, and see exactly how much space comes back.
               </p>
@@ -458,7 +458,7 @@ export const LibraryView: React.FC = () => {
           </section>
 
           <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md">
-            <h2 className="font-title text-title-md text-on-surface">Add books</h2>
+            <h2 className="font-title text-title-md text-on-surface">Add ZIMs</h2>
             <div className="flex flex-col gap-gutter-sm">
               <button
                 type="button"
@@ -466,9 +466,9 @@ export const LibraryView: React.FC = () => {
                 className="group flex items-center justify-between gap-gutter-md bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-md hover:bg-surface-container-high transition-colors duration-state-change text-left"
               >
                 <div className="min-w-0">
-                  <h3 className="font-label text-label-lg text-on-surface">Get offline books</h3>
+                  <h3 className="font-label text-label-lg text-on-surface">Get ZIMs</h3>
                   <p className="text-body-sm text-on-surface-variant">
-                    Wikipedia, public books and the EnZIME packs
+                    Wikipedia, public ZIMs and the EnZIME packs
                   </p>
                 </div>
                 <span className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0" aria-hidden="true">
@@ -484,7 +484,7 @@ export const LibraryView: React.FC = () => {
                 <div className="min-w-0">
                   <h3 className="font-label text-label-lg text-on-surface">Open a file</h3>
                   <p className="text-body-sm text-on-surface-variant">
-                    Add a book file from this device
+                    Add a ZIM file from this device
                   </p>
                 </div>
                 <span className="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface text-[18px] shrink-0" aria-hidden="true">
@@ -502,16 +502,16 @@ export const LibraryView: React.FC = () => {
                 Pro Lite
               </span>
               <h2 className="font-title text-title-md text-on-surface">
-                Join and shrink several books
+                Join and shrink several ZIMs
               </h2>
               <p className="text-body-sm text-on-surface-variant">
-                Join several books into one, trim topics to fit, and get the EnZIME packs.
+                Join several ZIMs into one, trim topics to fit, and get the EnZIME packs.
               </p>
               <button
                 type="button"
                 onClick={() =>
                   openUpgradeModal(
-                    'Pro Lite joins and shrinks books with DynDon and adds the EnZIME packs.',
+                    'Pro Lite joins and shrinks ZIMs with DynDon and adds the EnZIME packs.',
                     { placement: 'library_stitch_upsell' }
                   )
                 }
@@ -553,10 +553,10 @@ export const LibraryView: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-gutter-lg bg-black/70 backdrop-blur-xs">
           <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl max-w-md w-full flex flex-col gap-gutter-lg">
             <div className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-tertiary uppercase">Delete this book?</span>
+              <span className="font-label text-label-sm text-tertiary uppercase">Delete this ZIM?</span>
               <h2 className="font-headline text-headline-sm text-on-surface">Delete {confirmDeleteId}?</h2>
               <p className="text-body-sm text-on-surface-variant">
-                The book file leaves this device straight away. Your notes on it are kept.
+                The ZIM file leaves this device straight away. Your notes on it are kept.
               </p>
             </div>
             <div className="flex items-center justify-end gap-gutter-sm">
@@ -576,7 +576,7 @@ export const LibraryView: React.FC = () => {
                 }}
                 className="min-h-[40px] px-gutter-lg rounded bg-error-container text-on-error-container font-label text-label-lg font-semibold"
               >
-                Delete the book
+                Delete the ZIM
               </button>
             </div>
           </div>

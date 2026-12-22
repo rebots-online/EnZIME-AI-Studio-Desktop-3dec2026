@@ -39,9 +39,9 @@ import {
   deletedRecord,
   liveNotes,
   noteRecord,
-  notYetShared,
+  notYetInStore,
   snapshot,
-} from '../lib/sharedNotes';
+} from '../lib/noteFiles';
 import {
   AnchoredNote,
   CatalogCollection,
@@ -432,45 +432,44 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [previewThemeState, setPreviewThemeState] = useState<EnzimeThemeDefinition | null>(null);
 
   const persistTimerRef = useRef<number | null>(null);
-  // Native apps keep notes in the shared folder our other apps read. The app's
-  // private workspace keeps its own copy as well, so nothing is lost while the
-  // folder cannot be reached (no file access yet, card removed).
-  const [sharedNotesActive, setSharedNotesActive] = useState(false);
-  const sharedSnapshotRef = useRef<Map<string, string>>(new Map());
+  // Native apps keep notes as one file each in the app's private storage. The
+  // workspace keeps its own copy as well, so nothing is lost if a write fails.
+  const [noteFilesActive, setNoteFilesActive] = useState(false);
+  const storeSnapshotRef = useRef<Map<string, string>>(new Map());
   const notesRef = useRef<AnchoredNote[]>([]);
   notesRef.current = notes;
-  const sharedNotesActiveRef = useRef(false);
+  const noteFilesActiveRef = useRef(false);
 
   /**
-   * Reads the shared folder's notes and makes them the app's notes. Notes this
-   * app kept only privately (an earlier version, or edits while the folder was
-   * out of reach) are copied over first and read back to check the copy.
+   * Reads the note files and makes them the app's notes. Notes kept only in the
+   * workspace (an earlier version, or edits while a write failed) are copied
+   * over first and read back to check the copy. The shell also brings back any
+   * notes version 1.35 put in the shared folder.
    */
-  const connectSharedNotes = useCallback(async (privateNotes: AnchoredNote[]) => {
+  const connectNoteFiles = useCallback(async (privateNotes: AnchoredNote[]) => {
     const port = platform.notes;
     if (!port) return;
     try {
       let records = await port.list();
-      const missing = notYetShared(privateNotes, records);
+      const missing = notYetInStore(privateNotes, records);
       if (missing.length) {
         const at = new Date().toISOString();
         for (const n of missing) await port.put(n.id, noteRecord(n, APP.namespace, at));
         records = await port.list();
         if (!copiedIntact(missing, records)) {
-          throw new Error('The copy of the notes in the shared folder did not match.');
+          throw new Error('The copy of the notes did not match.');
         }
       }
-      // Local edits made while the folder was being read win over what was read.
-      if (changesSince(sharedSnapshotRef.current, notesRef.current).changed.length && sharedNotesActiveRef.current) return;
+      // Edits made while the notes were being read win over what was read.
+      if (changesSince(storeSnapshotRef.current, notesRef.current).changed.length && noteFilesActiveRef.current) return;
       const live = liveNotes(records);
-      sharedSnapshotRef.current = snapshot(live);
+      storeSnapshotRef.current = snapshot(live);
       setNotes(live);
-      sharedNotesActiveRef.current = true;
-      setSharedNotesActive(true);
+      noteFilesActiveRef.current = true;
+      setNoteFilesActive(true);
     } catch (err) {
-      // No file access yet, or the card is out: the notes stay in the app and
-      // are copied the next time the folder can be reached.
-      console.warn('Shared notes folder not reachable:', err);
+      // The notes stay in the workspace and are copied on the next start.
+      console.warn('Note files not reachable:', err);
     }
   }, []);
   const shellLoadAttempt = useRef('');
@@ -573,7 +572,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         });
         setLastDynDonReport(saved.lastDynDonReport ?? null);
         setHydrated(true);
-        connectSharedNotes(saved.notes ?? []);
+        connectNoteFiles(saved.notes ?? []);
         return;
       }
 
@@ -606,7 +605,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setActiveArticleId(firstArticle?.id ?? '');
       setDyndonSourceZims([archive.id]);
       setHydrated(true);
-      connectSharedNotes([]);
+      connectNoteFiles([]);
     }
 
     boot().catch((err) => {
@@ -619,37 +618,27 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, []);
 
-  // Every note change goes to the shared folder as one record per note.
+  // Every note change is written as one record per note.
   useEffect(() => {
     const port = platform.notes;
-    if (!sharedNotesActive || !port) return;
+    if (!noteFilesActive || !port) return;
     const timer = window.setTimeout(() => {
-      const { changed, removed } = changesSince(sharedSnapshotRef.current, notes);
+      const { changed, removed } = changesSince(storeSnapshotRef.current, notes);
       if (!changed.length && !removed.length) return;
       const at = new Date().toISOString();
-      const before = sharedSnapshotRef.current;
-      sharedSnapshotRef.current = snapshot(notes);
+      const before = storeSnapshotRef.current;
+      storeSnapshotRef.current = snapshot(notes);
       Promise.all([
         ...changed.map((n) => port.put(n.id, noteRecord(n, APP.namespace, at))),
         ...removed.map((id) => port.put(id, deletedRecord(id, APP.namespace, at))),
       ]).catch((err: unknown) => {
-        sharedSnapshotRef.current = before;
-        console.error('Shared note save error:', err);
-        showToast('A note could not be saved to the shared folder. It is still kept in the app.');
+        storeSnapshotRef.current = before;
+        console.error('Note save error:', err);
+        showToast('A note could not be saved to its file. It is still kept in the app.');
       });
     }, 120);
     return () => window.clearTimeout(timer);
-  }, [notes, sharedNotesActive, showToast]);
-
-  // Coming back to the app picks up notes another of our apps changed meanwhile.
-  useEffect(() => {
-    if (!hydrated || !platform.notes) return;
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') connectSharedNotes(notesRef.current);
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
-  }, [hydrated, connectSharedNotes]);
+  }, [notes, noteFilesActive, showToast]);
 
   // Persist workspace metadata to IndexedDB whenever state updates post-hydration
   useEffect(() => {
@@ -839,7 +828,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (!isProActive) {
         const label =
           cap === 'dyndon'
-            ? 'Shrinking books with DynDon'
+            ? 'Shrinking ZIMs with DynDon'
             : 'This pack';
         return {
           allowed: false,
@@ -1079,7 +1068,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       hostedAiTotalSpentCents: prev.hostedAiTotalSpentCents,
       hostedAiRequestsCount: prev.hostedAiRequestsCount,
     }));
-    showToast('Back on the free plan. Your books and notes stay on this device.');
+    showToast('Back on the free plan. Your ZIMs and notes stay on this device.');
   }, [showToast]);
 
   const restorePurchases = useCallback(async (): Promise<{
@@ -1298,7 +1287,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     if (!hydrated) return;
     refreshShellBooks().catch((err: unknown) => {
-      showToast(err instanceof Error ? err.message : 'The list of downloaded books did not load.');
+      showToast(err instanceof Error ? err.message : 'The list of downloaded ZIMs did not load.');
     });
   }, [hydrated, refreshShellBooks, showToast]);
 
@@ -1426,14 +1415,14 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         );
         return { ok: true, zimId: archive.id };
       } catch (err) {
-        const rawMsg = err instanceof Error ? err.message : 'That file is not an offline book (.zim).';
+        const rawMsg = err instanceof Error ? err.message : 'That file is not an offline ZIM (.zim).';
         const isNotReadable =
           rawMsg.toLowerCase().includes('could not be read') ||
           (err instanceof DOMException && err.name === 'NotReadableError');
         const msg = isNotReadable
           ? `Browser could not read "${file.name}" (${formatBytes(file.size)}). If your browser is still finishing the download or moved the file, wait until complete and pick it again.`
           : rawMsg;
-        showToast(`That book did not open. ${msg}`);
+        showToast(`That ZIM did not open. ${msg}`);
         return { ok: false, error: msg };
       }
     },
@@ -1464,8 +1453,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (got.savedToDisk || !got.zimId) {
           showToast(
             wasCut
-              ? `Downloading ${item.title}, cut to ${formatBytes(item.sizeBytes)}. When it finishes, use Open downloaded book.`
-              : `Downloading ${item.title} (${formatBytes(item.sizeBytes)}). When it finishes, use Open downloaded book.`
+              ? `Downloading ${item.title}, cut to ${formatBytes(item.sizeBytes)}. When it finishes, use Open downloaded ZIM.`
+              : `Downloading ${item.title} (${formatBytes(item.sizeBytes)}). When it finishes, use Open downloaded ZIM.`
           );
           return { ok: true, savedToDisk: true };
         }
@@ -1484,7 +1473,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
         const bytes = await platform.books.read(got.zimId);
         if (!bytes) {
-          return { ok: false, error: 'The download finished but the book file is not on this device. Download it again.' };
+          return { ok: false, error: 'The download finished but the ZIM file is not on this device. Download it again.' };
         }
         const { archive, articles: parsedArticles } = await importZimBytes(item.filename, bytes, {
           sourceCatalog: item.source,
@@ -1530,17 +1519,17 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           if (opened.mainArticleKey) await platform.library.article(zimId, opened.mainArticleKey);
           return {
             ok: true,
-            detail: 'It opens and its first page reads. A full fingerprint check is not available for catalogue books in this version.',
+            detail: 'It opens and its first page reads. A full fingerprint check is not available for catalogue ZIMs in this version.',
           };
         } catch {
-          return { ok: false, detail: 'The book did not open. Remove it and download it again.' };
+          return { ok: false, detail: 'The ZIM did not open. Remove it and download it again.' };
         }
       }
       const blob = await platform.books.read(zimId);
       if (!target || !blob) {
         return {
           ok: false,
-          detail: 'The book file is no longer on this device.',
+          detail: 'The ZIM file is no longer on this device.',
         };
       }
       try {
@@ -1609,7 +1598,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const targetArchives = archives.filter((a) => params.targetZimIds.includes(a.id));
       const sourceArticles = articles.filter((a) => params.targetZimIds.includes(a.zimId));
       if (targetArchives.length === 0 || sourceArticles.length === 0) {
-        showToast('Pick at least one book that has articles in it.');
+        showToast('Pick at least one ZIM that has articles in it.');
         return null;
       }
 
@@ -1675,7 +1664,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       });
 
       if (retainedArticles.length === 0) {
-        showToast('Keep at least one topic, or the smaller book would be empty.');
+        showToast('Keep at least one topic, or the smaller ZIM would be empty.');
         return null;
       }
 
@@ -1763,7 +1752,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       setLastDynDonReport(report);
       showToast(
-        `Smaller book saved (${formatBytes(bytes.length)}). ${formatBytes(report.recoveredBytes)} freed.`
+        `Smaller ZIM saved (${formatBytes(bytes.length)}). ${formatBytes(report.recoveredBytes)} freed.`
       );
       return report;
     },
@@ -1777,7 +1766,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         try {
           await platform.library.remove(zimId);
         } catch (err) {
-          showToast(err instanceof Error ? err.message : 'That book was not removed.');
+          showToast(err instanceof Error ? err.message : 'That ZIM was not removed.');
           return;
         }
       } else {
@@ -1919,13 +1908,12 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [showToast]
   );
 
-  // Cross-app compatible annotation sidecar export (EnZIME + Sanctissimissa Bookstore mba.robin standard)
+  // Annotation sidecar export in the mba.robin.annotations.v1 format
   const exportWorkspaceNotesJson = useCallback(() => {
     const payload = {
       format: 'mba.robin.annotations.v1',
       schema: 'enzime.notes.sidecar.v1',
-      originApp: 'mba.robin.enzime',
-      compatibleWith: ['mba.robin.enzime', 'mba.robin.sanctissimissa'],
+      originApp: APP.namespace,
       exportedAt: new Date().toISOString(),
       archiveCount: archives.length,
       noteCount: notes.length,
@@ -2204,7 +2192,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         .setActiveLocation(id)
         .then(() => {
           setStorageLocations((prev) => prev.map((loc) => ({ ...loc, isActive: loc.id === id })));
-          if (target) showToast(`Books are kept on ${target.name}`);
+          if (target) showToast(`ZIMs are kept on ${target.name}`);
         })
         .catch((err: unknown) => {
           showToast(err instanceof Error ? err.message : 'That storage place could not be used.');

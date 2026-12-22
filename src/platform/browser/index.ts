@@ -50,7 +50,7 @@ export const idbBooks: BookStorePort = {
   remove: idbDeleteZimBlob,
   async sha256(zimId) {
     const bytes = await idbGetZimBlob(zimId);
-    if (!bytes) throw new Error('The book file is no longer on this device.');
+    if (!bytes) throw new Error('The ZIM file is no longer on this device.');
     return computeSha256Hex(bytes);
   },
 };
@@ -114,7 +114,7 @@ const catalog: CatalogPort = {
     const { ok, status, data } = await getJson<{ items?: Array<Record<string, unknown>> }>(
       '/api/catalog/enzime'
     );
-    if (!ok) throw new Error(`The EnZIME book list did not load (HTTP ${status}).`);
+    if (!ok) throw new Error(`The EnZIME ZIM list did not load (HTTP ${status}).`);
     return (data.items ?? []).map((it): CatalogCollection => {
       const sizeBytes = Number(it.sizeBytes ?? 0);
       return {
@@ -160,7 +160,7 @@ const catalog: CatalogPort = {
       }>;
     }>(url);
     if (!ok || data.error) {
-      throw new Error(data.error || `Kiwix Library returned HTTP ${status}`);
+      throw new Error(data.error || `The ZIM list returned HTTP ${status}`);
     }
     const items = (data.entries ?? []).map(
       (entry): CatalogCollection => ({
@@ -214,7 +214,7 @@ const catalog: CatalogPort = {
           ok: false,
           error:
             data.error ||
-            'The server did not send the map of this book, so it cannot be cut to size from here.',
+            'The server did not send the map of this ZIM, so it cannot be cut to size from here.',
         };
       }
       return { ok: true, value: data };
@@ -224,7 +224,7 @@ const catalog: CatalogPort = {
         error:
           err instanceof Error
             ? err.message
-            : 'The Kiwix server did not answer, so this book cannot be cut to size from here.',
+            : 'The download server did not answer, so this ZIM cannot be cut to size from here.',
       };
     }
   },
@@ -349,10 +349,10 @@ const library: LibraryPort = {
     return [];
   },
   async open() {
-    throw new Error('Books on this device are opened from the book store.');
+    throw new Error('ZIMs on this device are opened from the ZIM store.');
   },
   async article() {
-    throw new Error('Books on this device are opened from the book store.');
+    throw new Error('ZIMs on this device are opened from the ZIM store.');
   },
   async searchTitles() {
     return { items: [], hasMore: false };

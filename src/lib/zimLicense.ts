@@ -210,7 +210,7 @@ export function resolveDerivativeLicense(
       attributionChain,
       compatible: false,
       warning:
-        'License conflict: CC BY-SA 4.0 and CC BY-NC-SA 4.0 have mutually incompatible Share-Alike clauses for redistribution. Keep these books separate or restrict use to personal offline reference.',
+        'License conflict: CC BY-SA 4.0 and CC BY-NC-SA 4.0 have mutually incompatible Share-Alike clauses for redistribution. Keep these ZIMs separate or restrict use to personal offline reference.',
       explanation: 'Incompatible Share-Alike clauses detected across selected source archives.',
     };
   }

@@ -8,6 +8,7 @@ pub mod state;
 pub mod store;
 pub mod models;
 pub mod shared_files;
+pub mod notes;
 
 use std::path::PathBuf;
 
@@ -93,18 +94,18 @@ pub fn run() {
             ipc::storage_roots_list,
             ipc::shared_storage_request_access,
             models::shared_model_ensure,
-            shared_files::book_save,
-            shared_files::book_read,
-            shared_files::book_read_range,
-            shared_files::book_exists,
-            shared_files::book_remove,
-            shared_files::book_sha256,
-            shared_files::book_list,
-            shared_files::book_stream_begin,
-            shared_files::book_stream_chunk,
-            shared_files::book_stream_commit,
-            shared_files::notes_list,
-            shared_files::note_put,
+            shared_files::zim_save,
+            shared_files::zim_read,
+            shared_files::zim_read_range,
+            shared_files::zim_exists,
+            shared_files::zim_remove,
+            shared_files::zim_sha256,
+            shared_files::zim_list,
+            shared_files::zim_stream_begin,
+            shared_files::zim_stream_chunk,
+            shared_files::zim_stream_commit,
+            notes::notes_list,
+            notes::note_put,
             ipc::pack_list,
             ipc::catalog_search,
             ipc::install_plan,

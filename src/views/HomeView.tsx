@@ -38,7 +38,7 @@ export const HomeView: React.FC = () => {
   const storageMeta =
     deviceFreeBytes !== null
       ? `${formatBytes(deviceFreeBytes)} free on this device`
-      : 'Make books fit the space you have';
+      : 'Make ZIMs fit the space you have';
 
   return (
     <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1040px] w-full mx-auto flex flex-col gap-gutter-xl">
@@ -50,7 +50,7 @@ export const HomeView: React.FC = () => {
               Your Offline Library
             </h1>
             <div className="flex flex-wrap items-center gap-2 text-body-sm text-on-surface-variant tabular-nums">
-              <span>{archives.length} {archives.length === 1 ? 'book' : 'books'} saved</span>
+              <span>{archives.length} {archives.length === 1 ? 'ZIM' : 'ZIMs'} saved</span>
               <span aria-hidden="true">·</span>
               <span>{formatBytes(totalZimBytes)} used</span>
               <span aria-hidden="true">·</span>
@@ -70,7 +70,7 @@ export const HomeView: React.FC = () => {
             <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
               cloud_download
             </span>
-            <span>Get offline books</span>
+            <span>Get ZIMs</span>
           </button>
         </div>
 
@@ -85,7 +85,7 @@ export const HomeView: React.FC = () => {
               search
             </span>
             <span className="text-body-md">
-              Search your books and notes
+              Search your ZIMs and notes
             </span>
           </span>
           <span className="hidden sm:inline font-mono text-mono-sm text-outline">Search</span>
@@ -107,10 +107,10 @@ export const HomeView: React.FC = () => {
               Carry on reading
             </span>
             <h2 className="font-headline text-headline-sm lg:text-headline-md text-on-surface truncate">
-              {currentArticle?.title ?? 'Open a book to start reading'}
+              {currentArticle?.title ?? 'Open a ZIM to start reading'}
             </h2>
             <div className="flex flex-wrap items-center gap-2 text-body-sm text-on-surface-variant">
-              <span>{currentArchive?.title ?? 'Your books'}</span>
+              <span>{currentArchive?.title ?? 'Your ZIMs'}</span>
               {currentArticle?.topic && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -135,7 +135,7 @@ export const HomeView: React.FC = () => {
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               play_arrow
             </span>
-            <span>Open downloaded book</span>
+            <span>Open downloaded ZIM</span>
           </button>
         </div>
       </section>
@@ -154,7 +154,7 @@ export const HomeView: React.FC = () => {
             {
               route: 'R02' as const,
               icon: 'public',
-              title: 'Get offline books',
+              title: 'Get ZIMs',
               meta: 'Wikipedia, Medical, Family & More',
               tone: 'text-secondary',
             },
@@ -213,7 +213,7 @@ export const HomeView: React.FC = () => {
                 Fit more of the library on this device
               </h2>
               <p className="text-body-sm text-on-surface-variant mt-0.5">
-                Pro Lite shrinks any book to fit your storage and lifts the limit on voice, sketch and photo notes.
+                Pro Lite shrinks any ZIM to fit your storage and lifts the limit on voice, sketch and photo notes.
               </p>
             </div>
           </div>
@@ -222,7 +222,7 @@ export const HomeView: React.FC = () => {
               type="button"
               onClick={() =>
                 openUpgradeModal(
-                  'Pro Lite shrinks any book to fit your storage and lifts the limit on voice, sketch and photo notes.',
+                  'Pro Lite shrinks any ZIM to fit your storage and lifts the limit on voice, sketch and photo notes.',
                   { placement: 'home_vault_upsell' }
                 )
               }
@@ -271,7 +271,7 @@ export const HomeView: React.FC = () => {
               More tools
             </span>
             <span className="text-body-sm text-outline">
-              Themes, open a file, build a book, preferences
+              Themes, open a file, build a ZIM, preferences
             </span>
           </div>
           <span className="material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">
@@ -284,11 +284,11 @@ export const HomeView: React.FC = () => {
             {(
               [
                 { route: 'T01' as const, icon: 'palette', title: 'Themes', desc: '14+ themes, customize, share & export' },
-                { route: 'R03' as const, icon: 'upload_file', title: 'Open a file', desc: 'Add a book file from this device' },
+                { route: 'R03' as const, icon: 'upload_file', title: 'Open a file', desc: 'Add a ZIM file from this device' },
                 { route: 'R08' as const, icon: 'bookmarks', title: 'Bookmarks & History', desc: 'Pages you marked' },
-                { route: 'D07' as const, icon: 'hard_drive', title: 'Where books are kept', desc: 'And how much room they take' },
-                { route: 'D08' as const, icon: 'content_cut', title: 'Build a book', desc: 'Build a small book from chosen topics' },
-                { route: 'S01' as const, icon: 'settings', title: 'Account & Preferences', desc: 'Text size, room for books, your plan' },
+                { route: 'D07' as const, icon: 'hard_drive', title: 'Where ZIMs are kept', desc: 'And how much room they take' },
+                { route: 'D08' as const, icon: 'content_cut', title: 'Build a ZIM', desc: 'Build a small ZIM from chosen topics' },
+                { route: 'S01' as const, icon: 'settings', title: 'Account & Preferences', desc: 'Text size, room for ZIMs, your plan' },
               ] as const
             ).map((item) => (
               <button
