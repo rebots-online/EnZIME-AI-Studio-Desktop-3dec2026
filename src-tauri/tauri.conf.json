@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "EnZIME Reader",
-  "version": "1.31.66030",
+  "version": "1.32.66046",
   "identifier": "mba.robin.enzime",
   "build": {
     "frontendDist": "../dist-web",
@@ -52,7 +52,7 @@
     "publisher": "Robin L. M. Cheung, MBA",
     "category": "Education",
     "android": {
-      "versionCode": 100031,
+      "versionCode": 100032,
       "autoIncrementVersionCode": false
     }
   }

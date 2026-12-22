@@ -1,11 +1,11 @@
 {
-  "version": "1.31.66030",
-  "semver": "1.31.66030",
-  "versionBase": "1.31",
-  "buildNumber": "66030",
-  "versionCode": 100031,
-  "buildDate": "2026-12-22T17:50:19+00:00",
-  "productName": "EnZIME Reader",
-  "internalName": "enzime-reader",
-  "packageName": "mba.robin.enzime"
+  "version": "1.32.66046",
+  "semver": "1.32.66046",
+  "versionBase": "1.32",
+  "buildNumber": "66046",
+  "versionCode": 100032,
+  "buildDate": "2026-12-22T18:06:02+00:00",
+  "productName": "EnZIME: Prepper Edition",
+  "internalName": "enzime-preppers-lite",
+  "packageName": "mba.robin.enzime-preppers-lite"
 }
