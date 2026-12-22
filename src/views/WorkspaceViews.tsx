@@ -3259,10 +3259,10 @@ export const HelpView: React.FC = () => {
           Guide &amp; Legal Notices
         </span>
         <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
-          Help &amp; About EnZIME
+          Help &amp; About {APP.name}
         </h1>
         <p className="text-body-md text-on-surface-variant max-w-prose">
-          EnZIME keeps Wikipedia, medical manuals and preparedness guides on your device, with your own notes beside them. All of it opens with no signal.
+          {APP.shortName} keeps Wikipedia, medical manuals and preparedness guides on your device, with your own notes beside them. All of it opens with no signal.
         </p>
       </section>
 
@@ -3317,10 +3317,20 @@ export const HelpView: React.FC = () => {
           </span>
           <h2 className="font-title text-title-md text-on-surface">What stays on your device</h2>
           <p className="text-body-sm text-on-surface-variant">
-            Your books, highlights, sketches, voice memos, photos and notes are stored on this device. Reading them sends nothing anywhere.
+            Your books, highlights, sketches, voice memos, photos and notes are stored on this device. In the desktop and Android apps they sit in the shared {APP.storageFolder} folder, so our other apps on this device use the same copy instead of a second one. Reading them sends nothing anywhere.
           </p>
         </article>
       </div>
+
+      <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-xs">
+        <h2 className="font-title text-title-md text-on-surface">Open-source parts</h2>
+        <ul className="text-body-sm text-on-surface-variant flex flex-col gap-1">
+          <li>Read-aloud voice: Kokoro-82M by hexgrad, ONNX edition by onnx-community, Apache License 2.0</li>
+          <li>kokoro-js and Transformers.js, which run the voice on the device: Apache License 2.0</li>
+          <li>Tauri, the desktop and Android shell: Apache License 2.0 or MIT</li>
+          <li>React: MIT. DOMPurify: Apache License 2.0 or MPL 2.0</li>
+        </ul>
+      </section>
 
       <div>
         <button

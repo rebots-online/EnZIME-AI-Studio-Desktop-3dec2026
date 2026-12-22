@@ -38,6 +38,10 @@ const env = (key: string) => process.env[key] ?? '';
 
 export default defineConfig(() => {
   return {
+    // One non-secret shell key the interface names: the shared storage folder.
+    define: {
+      'import.meta.env.APP_STORAGE_NAMESPACE': JSON.stringify(env('APP_STORAGE_NAMESPACE')),
+    },
     plugins: [
       react(),
       tailwindcss(),

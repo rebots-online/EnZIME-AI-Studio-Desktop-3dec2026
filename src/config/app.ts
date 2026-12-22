@@ -19,4 +19,6 @@ export const APP = {
   supportEmail: link(import.meta.env.VITE_APP_SUPPORT_EMAIL),
   privacyUrl: link(import.meta.env.VITE_APP_PRIVACY_URL),
   termsUrl: link(import.meta.env.VITE_APP_TERMS_URL),
+  /** The shared storage folder our apps use on the device (APP_STORAGE_NAMESPACE). */
+  storageFolder: read(import.meta.env.APP_STORAGE_NAMESPACE),
 } as const;
