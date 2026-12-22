@@ -404,3 +404,74 @@ Owner: release engineering | Date: 2026-12-20 Toronto | Branch: master | Baselin
 The release matrix is exactly web, Linux x64, Windows x64, and Android ARM64. All four jobs share the version and revision reserved by the existing manual hosted-controller job. Deliver web as a ZIP of the production frontend (including generated PWA resources when enabled), Linux as AppImage, DEB and RPM, Windows as standalone EXE and NSIS setup EXE only, Android as production-signed APK, AAB and native debug symbols ZIP. Windows standalone and NSIS packages are not Store-signed; MSI is an explicitly opt-in future native-Windows lane (GitHub Windows runner is acceptable) only when the operator has supplied the required certificate and developer-account configuration, with signing and manifest verification. Do not produce MSI in today's run; preserve the previous MSI capability as a separate conditional branch, off by default. No MSIX or macOS job is part of this release matrix. Preserve historical artifacts and prior build records. Acceptance checks require exactly these four platform inventories (1/3/2/3 artifacts respectively). No publication or deployment is implied by a successful build.
 
 Android's only production signing identity is the central Admin-Manual CREDENTIALS/PlayStore/production.keystore and associated signing.env. For this explicitly authorized hosted release, provision the existing keystore as an encrypted repository Actions secret and its associated passwords and alias as separate encrypted secrets using the authenticated GitHub API/CLI directly from Admin-Manual. Pass them only to the existing Android signing step on the trusted master workflow; never print, commit, attach, or include them in outputs. The existing signing controller must verify the production signatures, application identity, 16 KiB alignment, symbols, and per-artifact hashes before handing back APK/AAB. No unsigned or debug output may be handed back as a production APK. DynDon budget-constrained dynamic acquisition remains P0 functional acceptance, independent of successful compilation.
+
+---
+
+## CHATBOT-20261222 · Chatbot edition (default edition)
+
+Date 2026-12-22 | Branch master | Checklist rows CB-01 to CB-14 | Lite keeps building without any of it.
+
+**Supersedes** the hosted Gemini proxy of §4 and CHK-08, its cost-plus metering, and the provider cap in §5.1.
+Owner's decision, 2026-12-15: hosted AI has no trial; each customer gets their own Venice or OpenRouter key, issued
+straight to the app with a spend limit of 40% of what they paid (set in `.env`); keys expire often and are reissued with
+the remaining credit as the limit; RevenueCat manages customers; requests are never proxied. On-device AI is a one-time
+purchase of the version current at purchase; newer versions come with a separate updates subscription.
+
+### What existed (map)
+
+| Part | Web | Android, Windows, Linux |
+| :--- | :--- | :--- |
+| Hosted answer | `server.ts` `POST /api/synthesis`: Gemini proxy, credit claimed by the client | none: `src/platform/tauri/index.ts` had no `synthesis` |
+| On-device answer | preference only, no engine | `crates/inference-wllama` linked, never called |
+| Retrieval | keyword score over articles already loaded in memory | the same, so an installed ZIM was mostly unseen |
+| Conversation, editable draft, saving with evidence | none | none |
+
+### End state
+
+```text
+ Reader panel, Research screen
+        |  useChat()
+        v
+ src/chat/engine.ts ---- retrieval.ts: platform.library.searchText/searchTitles/article, loaded articles, notes
+        |
+        +-- hosted.ts ---- POST {VITE_APP_API_URL}/api/ai/key ---- src/server/aiKeys.ts
+        |      |                                                    |-- RevenueCat API v2: what this customer paid
+        |      |                                                    |-- SQLite ledger: credit, spend, live key id
+        |      |                                                    '-- OpenRouter or Venice key API: limit, expiry
+        |      '---- streams from the provider directly with the customer's own key
+        +-- onDevice.ts -- wllama3 (llama.cpp) reading a GGUF from shared mba.robin storage
+        '-- passages ----- the best matching passages themselves; needs no purchase, model or signal
+        v
+ editable draft --accept--> AnchoredNote.synthesis (question, accepted wording, evidence snapshot)
+```
+
+| Entity | Contract |
+| :--- | :--- |
+| `src/chat/types.ts` | `ChatSource`, `ChatMessage`, `SavedSynthesis`, `EngineId` |
+| `src/chat/retrieval.ts` | `gatherSources(question, scope, library, articles, notes)` returns numbered sources from whole installed ZIMs and notes |
+| `src/chat/prompt.ts` | `buildMessages`, `checkAnswer`: drops citation numbers that point at nothing, marks disagreement, and turns "not in the sources" into a plain abstention |
+| `src/chat/hosted.ts` | `streamHosted`: one key held in the app's settings; on 401 or 402 asks once for a fresh key |
+| `src/chat/onDevice.ts` | `ensureModel`, `streamOnDevice`; loaded only when used, so lite carries none of it |
+| `src/chat/access.ts` | what the customer owns: hosted credit left, on-device purchase date, updates subscription |
+| `src/chat/evidence.ts` | `changedEvidence(saved, notes)`: which premises differ from what the person accepted |
+| `src/chat/store.ts` | the conversation, kept across screens and restarts |
+| `src/server/aiKeys.ts` | `POST /api/ai/access`, `POST /api/ai/key` |
+| `src/server/aiLedger.ts` | `node:sqlite` file in `APP_SERVER_DATA_DIR`; purchases by RevenueCat purchase id, spend by key |
+| `src/server/aiProviders.ts` | create, read and delete a customer key at OpenRouter or Venice |
+| `src/server/env.ts` | process environment, `.env`, edition file, `.env.example`, then the Admin-Manual pointer |
+
+**Issuing a key.** Read the customer's purchases of the credits offering from RevenueCat. Credit is gross USD paid times
+`APP_HOSTED_AI_SPEND_SHARE`, for owned purchases only. Settle the previous key: read its usage, add it to spend, delete
+it. Remaining credit is credit less spend. Above zero, create a key with that limit and an expiry of
+`APP_HOSTED_AI_KEY_TTL_HOURS`. The server keeps the key's id, never the key. If the previous key cannot be read or
+deleted, no new key is issued, so two keys can never spend the same credit. Requests for one customer run one at a time.
+
+**On-device version.** `VITE_LOCAL_AI_MODELS` lists `release date|name|repository|file`, newest first. A purchase uses the
+newest version released on or before the purchase date; with the updates entitlement, the newest of all. The purchase is
+kept on the device and is never re-checked to keep working offline.
+
+**Where a question goes.** The person picks the engine. A question set to on-device is never sent out. When the picked
+engine cannot run, the matching passages are shown with one line saying why.
+
+**Editions.** `APP_EDITION` picks a tracked file `.env.<edition>` layered between `.env` and `.env.example`; every
+configuration reader applies the same order. `.env.example` alone is lite, unchanged.

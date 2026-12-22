@@ -254,3 +254,27 @@ desktop yet; those checks stay open below.
 - [x] **One four-platform build, published:** v1.36.66267 on GitHub Releases (pre-release), run 51178211923: web, Windows, Linux, Android; every file opened and checked by `scripts/verify_release_assets.py`; APK and AAB name `mba.robin.enzimeprepperslite` and carry the shared certificate; the web bundle contains the editor and no book or source wording.
 - [ ] **On a real device:** editor save and reopen, annotations, search, shared folder reuse with another of our apps. Not possible from the build environment.
 - [x] **DynDon install tests:** the four `src-tauri/tests/dyndon_install.rs` tests failing since Dec 10 were out of date: they installed into a private folder, which the Dec 10 shared-storage policy refuses. The app only offers shared roots (`storage_roots_list`), so no install was affected. They now install into the shared root and pass. Commit b7d7d28.
+
+---
+
+## CHATBOT-20261222 · Chatbot edition · gaps against the spec
+
+Owner: chatbot thread | master | Architecture: CHATBOT-20261222 | Spec: README, architecture "Primary product requirement",
+K02, K03, CHK-08H, CHK-09, owner's decisions of 2026-12-15 and 2026-12-22. Order: architect, code, test here, then one
+four-platform build. `[/]` under way, `[X]` written, `✅` observed working. Proof goes beside each line.
+Replaces the Gemini, cost-plus and proxy wording of CHK-08, CHK-08H and CHK-10. CHK-08H's "no local model in Lite" still holds.
+
+- [ ] **CB-01 · Search whole installed ZIMs and notes for the answer.** Accept: a question finds a passage in an article never opened, in an installed ZIM, and a saved note.
+- [ ] **CB-02 · Conversation.** Follow-up questions keep their context; the conversation survives opening a citation and a restart. Accept: ask, open a citation, go back, ask a follow-up.
+- [ ] **CB-03 · Cited answers.** Every number in an answer opens its passage or note; numbers pointing at nothing are removed; disagreement between sources is shown; nothing found gives a plain "not in your ZIMs or notes". Accept: K02 question, a contradicting note, and an unanswerable question.
+- [ ] **CB-04 · Hosted key issued to the app.** 40% of payment as the limit, short expiry, reissued with what is left, no proxy, no trial. Accept: against stand-ins for RevenueCat and the provider, limits, reissue, refund, second device and no-credit cases give the right key or none.
+- [ ] **CB-05 · Hosted answers on every platform,** streamed straight from the provider. Accept: the app's requests go to the provider's address with the customer's key; an expired key is replaced once without the person noticing.
+- [ ] **CB-06 · Old proxy removed.** `POST /api/synthesis`, the Gemini SDK, cost-plus and hardcoded credit amounts are gone. Accept: no code path sends a question to our server.
+- [ ] **CB-07 · On-device answers on every platform** with wllama3 and a GGUF from shared storage. Accept: same question with no connection, zero outbound requests.
+- [ ] **CB-08 · On-device purchase rule.** Version current at purchase; newer with updates. Accept: each purchase date and updates state picks the right version.
+- [ ] **CB-09 · Editable draft.** Correct, reject or accept; accept as a note or a checklist with its evidence. Rejecting changes nothing. Accept: K03 first and last steps.
+- [ ] **CB-10 · Changed premise.** Editing a cited note flags the saved answer, keeps its wording, and replaces it only on approval. Accept: K03 middle steps.
+- [ ] **CB-11 · Preferences and purchase.** Pick the engine, see hosted credit left and the model's state, buy through RevenueCat; no price in code. Accept: screen shows real values from CB-04 and CB-08.
+- [ ] **CB-12 · Edition switch.** `APP_EDITION` builds either edition from one tree; ids `mba.robin.enzimepreppers` and `mba.robin.enzimeprepperslite`. Accept: both web builds pass; the lite bundle holds no chatbot screen, engine or model code.
+- [ ] **CB-13 · Configuration and documents.** New keys are generic, bare when missing, listed in `DOCS/CONFIGURATION.md` and the Admin-Manual. Rubric rows for CB-01 to CB-12.
+- [ ] **CB-14 · Four-platform build,** after every line above.
