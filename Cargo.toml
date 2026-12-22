@@ -18,7 +18,7 @@ members = [
 ]
 
 [workspace.package]
-version = "1.33.66063"
+version = "1.34.66084"
 edition = "2021"
 license-file = "LICENSE"
 authors = ["Robin L. M. Cheung, MBA"]
