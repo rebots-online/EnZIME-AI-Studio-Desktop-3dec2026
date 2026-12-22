@@ -141,3 +141,45 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 3
+  publish:
+    # Every complete build goes to GitHub Releases (Admin-Manual Rule 0aa). Each
+    # file is opened and checked against .env before anything is published.
+    needs: [reserve, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.reserve.outputs.version }}
+      SHA: ${{ needs.reserve.outputs.revision }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.reserve.outputs.revision }}
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: '*v${{ needs.reserve.outputs.version }}-*'
+          path: release
+          merge-multiple: true
+      - name: Open and check every file
+        run: |
+          sudo apt-get install -y --no-install-recommends rpm >/dev/null
+          python -m pip install --quiet pefile
+          find release -type f | sort
+          python scripts/verify_release_assets.py release "$VERSION" "$GITHUB_REPOSITORY" "v$VERSION" "$SHA"
+      - name: Publish the release
+        run: |
+          tag="v$VERSION"
+          title="$(python scripts/app_env.py VITE_APP_NAME) $VERSION"
+          files=$(find release -maxdepth 1 -type f ! -name 'RELEASE_NOTES.md' | sort)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" $files --clobber
+          else
+            gh release create "$tag" $files --target "$SHA" --title "$title" \
+              --notes-file release/RELEASE_NOTES.md --prerelease
+          fi
+          gh release view "$tag" --json url,assets --jq '.url, (.assets[] | "\(.name) \(.size)")'
