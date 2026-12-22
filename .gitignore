@@ -5,10 +5,13 @@ dist-web/
 
 # Release artifacts ARE tracked (CC12), as in EnZIME-v4.
 !/dist/
-# Outputs above GitHub's 100 MiB object limit stay on disk in dist/ and in the build
-# manifest (name, size, SHA-256) but are not committed; there is no LFS budget.
-/dist/*-android-universal-release-signed.aab
-/dist/*-android-native-debug-symbols.zip
+# Outputs that can pass GitHub's 100 MiB object limit stay out of git; there is no
+# LFS budget. Each one is in the version's GitHub release and in its build manifest
+# (name, size, SHA-256); the Admin-Manual build record says how to rebuild them.
+/dist/v*/*-android-arm64-release.aab
+/dist/v*/*-android-arm64-release.apk
+/dist/v*/*-android-native-debug-symbols.zip
+/dist/v*/*-linux-release.AppImage
 
 # Local build signing values stay on the build host, as in EnZIME-v4.
 /signing/build-credentials.json
