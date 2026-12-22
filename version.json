@@ -1,10 +1,10 @@
 {
-  "version": "1.30.63370",
-  "semver": "1.30.63370",
-  "versionBase": "1.30",
-  "buildNumber": "63370",
-  "versionCode": 100030,
-  "buildDate": "2026-12-20T21:30:07+00:00",
+  "version": "1.31.66030",
+  "semver": "1.31.66030",
+  "versionBase": "1.31",
+  "buildNumber": "66030",
+  "versionCode": 100031,
+  "buildDate": "2026-12-22T17:50:19+00:00",
   "productName": "EnZIME Reader",
   "internalName": "enzime-reader",
   "packageName": "mba.robin.enzime"
