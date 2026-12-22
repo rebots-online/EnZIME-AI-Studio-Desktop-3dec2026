@@ -48,6 +48,7 @@ export const DynDonView: React.FC = () => {
     isProActive,
     entitlement,
     openUpgradeModal,
+    purchasesAvailable,
   } = useEnzime();
   const isLifetimeMember =
     entitlement.productId?.toLowerCase().includes('lifetime') ||
@@ -686,7 +687,7 @@ export const DynDonView: React.FC = () => {
       </section>
 
       {/* Pro Lite Banner if on Free Plan */}
-      {!isProActive && (
+      {purchasesAvailable && !isProActive && (
         <div className={`bg-surface-container border border-secondary/60 rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md ${onStep(4)}`}>
           <div className="flex flex-col gap-1">
             <span className="font-mono text-mono-sm text-secondary uppercase">

@@ -201,6 +201,8 @@ interface EnzimeContextValue {
   billingLoading: boolean;
   billingError: string | null;
   isProActive: boolean;
+  /** True only when this build can sell: a store key is configured and the store answered. */
+  purchasesAvailable: boolean;
   isGraceExpired: boolean;
   richTasteTestUsed: number;
   canUseCapability: (cap: CapabilityKey, opts?: { zimId?: string }) => CapabilityCheckResult;
@@ -415,6 +417,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [upgradeModalFocusTab, setUpgradeModalFocusTab] = useState<'pro' | 'cross_sell'>('pro');
   const [upgradeModalPreferredPkgId, setUpgradeModalPreferredPkgId] = useState<string | null>(null);
   const [billingConfig, setBillingConfig] = useState<BillingRuntimeConfig | null>(null);
+  // Offers and upgrade buttons show only when a purchase can actually be completed.
+  const purchasesAvailable = billingConfig?.buyingEnabled === true;
   const [billingPackages, setBillingPackages] = useState<BillingPackageOption[]>([]);
   const [billingCreditPackages, setBillingCreditPackages] = useState<BillingPackageOption[]>([]);
   const [hasDashboardPaywall, setHasDashboardPaywall] = useState(false);
@@ -762,6 +766,11 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         preferredPackageId?: string;
       }
     ) => {
+      if (!purchasesAvailable) {
+        // This build has no store to buy from: say what the feature needs and offer nothing to press.
+        if (reason) showToast(`${reason} Pro Lite can't be bought in this version.`);
+        return;
+      }
       setUpgradeModalReason(reason ?? null);
       const nextPlacement = opts?.placement ?? 'topbar_upgrade';
       setUpgradeModalPlacement(nextPlacement);
@@ -777,7 +786,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       );
       setUpgradeModalOpen(true);
     },
-    []
+    [purchasesAvailable, showToast]
   );
 
   const closeUpgradeModal = useCallback(() => {
@@ -2316,6 +2325,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         billingLoading,
         billingError,
         isProActive,
+        purchasesAvailable,
         isGraceExpired,
         richTasteTestUsed,
         canUseCapability,

@@ -114,7 +114,7 @@ export const PreDownloadDynDonModal: React.FC<{
   onClose,
   onStartDownload,
 }) => {
-  const { isProActive, entitlement, openUpgradeModal } = useEnzime();
+  const { isProActive, entitlement, openUpgradeModal, purchasesAvailable } = useEnzime();
   const isLifetimeMember =
     entitlement.productId?.toLowerCase().includes('lifetime') ||
     entitlement.productId?.toLowerCase().includes('field_pass');
@@ -889,7 +889,7 @@ export const PreDownloadDynDonModal: React.FC<{
         )}
 
         {/* Contextual RevenueCat Upsell / Cross-Sell Strip */}
-        {!isProActive ? (
+        {!purchasesAvailable ? null : !isProActive ? (
           <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-container border border-outline-variant rounded-md px-gutter-md py-2.5">
             <p className="text-[12px] text-on-surface-variant">
               <strong className="text-on-surface">Want to choose topic by topic?</strong>{' '}

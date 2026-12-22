@@ -330,6 +330,7 @@ export const ReaderView: React.FC = () => {
     isProActive,
     richTasteTestUsed,
     openUpgradeModal,
+    purchasesAvailable,
     showToast,
   } = useEnzime();
 
@@ -1636,7 +1637,7 @@ export const ReaderView: React.FC = () => {
                 Highlights, Notes &amp; Recordings ({articleNotes.length})
               </h2>
             </div>
-            {!isProActive && !currentArchive?.isStarterPack && (
+            {purchasesAvailable && !isProActive && !currentArchive?.isStarterPack && (
               <button
                 type="button"
                 onClick={() =>

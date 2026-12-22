@@ -25,6 +25,7 @@ export const NotesView: React.FC = () => {
     exportWorkspaceNotesJson,
     isProActive,
     openUpgradeModal,
+    purchasesAvailable,
   } = useEnzime();
   const [filter, setFilter] = useState('');
 
@@ -93,7 +94,7 @@ export const NotesView: React.FC = () => {
         </div>
       </div>
 
-      {!isProActive && (
+      {purchasesAvailable && !isProActive && (
         <div className="bg-surface-container-low border border-outline-variant rounded-lg px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
           <p className="text-body-sm text-on-surface-variant">
             <strong className="text-on-surface">Voice memos, sketches and photos without a limit:</strong>{' '}
@@ -969,7 +970,7 @@ const SplitDownloadButton: React.FC<{
 
 /* R02 / K01 · Get ZIM Content (Kiwix Library + EnZIME Library) */
 export const CatalogsView: React.FC = () => {
-  const { archives, downloadCatalogZim, navigate, isProActive, openUpgradeModal } = useEnzime();
+  const { archives, downloadCatalogZim, navigate, isProActive, openUpgradeModal, purchasesAvailable } = useEnzime();
   const isOnline = useOnlineStatus();
 
   const [activeTab, setActiveTab] = useState<'kiwix' | 'enzime'>('kiwix');
@@ -1403,7 +1404,7 @@ export const CatalogsView: React.FC = () => {
             </div>
           </div>
 
-          {kiwixCategory === 'prepper' && !isProActive && (
+          {kiwixCategory === 'prepper' && purchasesAvailable && !isProActive && (
             <div className="bg-surface-container border border-primary/50 rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
               <div className="flex flex-col gap-1 max-w-2xl">
                 <span className="font-label text-label-sm text-primary uppercase font-semibold">
@@ -1766,6 +1767,7 @@ export const StorageLocationsView: React.FC = () => {
     totalZimBytes,
     isProActive,
     openUpgradeModal,
+    purchasesAvailable,
   } = useEnzime();
   const [placesError, setPlacesError] = useState<string | null>(null);
 
@@ -1870,7 +1872,7 @@ export const StorageLocationsView: React.FC = () => {
         </p>
       </div>
 
-      {!isProActive && (
+      {purchasesAvailable && !isProActive && (
         <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="min-w-0">
             <h2 className="font-title text-title-sm text-on-surface">
@@ -1900,7 +1902,7 @@ export const StorageLocationsView: React.FC = () => {
 
 /* D08 · Excerpt & Stitch ZIM Builder with Derivative License Remarking & De Novo Redistribution Clarifier */
 export const ExcerptBuilderView: React.FC = () => {
-  const { archives, articles, applyDynDonSelection, navigate, isProActive, openUpgradeModal } =
+  const { archives, articles, applyDynDonSelection, navigate, isProActive, openUpgradeModal, purchasesAvailable } =
     useEnzime();
   const [title, setTitle] = useState('My field book');
   const [selectedZimIds, setSelectedZimIds] = useState<string[]>(() =>
@@ -2002,7 +2004,7 @@ export const ExcerptBuilderView: React.FC = () => {
         </p>
       </section>
 
-      {!isProActive && (
+      {purchasesAvailable && !isProActive && (
         <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md max-w-3xl">
           <p className="text-body-sm text-on-surface-variant">
             Saving a book you built from chosen topics needs{' '}
@@ -2420,6 +2422,7 @@ export const PreferencesView: React.FC = () => {
     refreshGraceLeaseOnline,
     linkBillingAccountId,
     openUpgradeModal,
+    purchasesAvailable,
     showToast,
   } = useEnzime();
 
@@ -3115,7 +3118,7 @@ export const PreferencesView: React.FC = () => {
               </p>
             </div>
 
-            {!isProActive && (
+            {purchasesAvailable && !isProActive && (
               <div className="bg-surface-container border border-primary/50 rounded-md p-gutter-md flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-primary uppercase font-semibold">
                   What Pro Lite adds
@@ -3129,7 +3132,7 @@ export const PreferencesView: React.FC = () => {
             )}
 
             <div className="flex flex-col gap-gutter-sm">
-              {!isProActive ? (
+              {!isProActive ? (!purchasesAvailable ? null :
                 <button
                   type="button"
                   onClick={() => openUpgradeModal()}

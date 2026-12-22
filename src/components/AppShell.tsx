@@ -77,6 +77,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     communityPortalEnabled,
     communityPortalUrl,
     openUpgradeModal,
+    purchasesAvailable,
     archives,
   } = useEnzime();
 
@@ -444,7 +445,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               </span>
             </button>
 
-            <button
+            {purchasesAvailable && (<button
               type="button"
               onClick={() =>
                 openUpgradeModal(undefined, {
@@ -461,7 +462,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 workspace_premium
               </span>
               <span>{isProActive ? 'Pro Lite' : 'Upgrade'}</span>
-            </button>
+            </button>)}
           </div>
         </header>
 

@@ -18,6 +18,7 @@ export const HomeView: React.FC = () => {
     isProActive,
     entitlement,
     openUpgradeModal,
+    purchasesAvailable,
     communityPortalEnabled,
     communityPortalUrl,
   } = useEnzime();
@@ -198,7 +199,7 @@ export const HomeView: React.FC = () => {
       </section>
 
       {/* Calm Single-Elevation Membership Upsell / Cross-Sell Strip */}
-      {!isProActive ? (
+      {!purchasesAvailable ? null : !isProActive ? (
         <section className="bg-surface-container-low border border-outline-variant rounded-lg px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex items-start gap-gutter-md min-w-0">
             <span className="material-symbols-outlined text-primary text-[22px] mt-0.5 shrink-0" aria-hidden="true">

@@ -27,6 +27,7 @@ export const LibraryView: React.FC = () => {
     isProActive,
     entitlement,
     openUpgradeModal,
+    purchasesAvailable,
   } = useEnzime();
   const isLifetimeMember =
     entitlement.productId?.toLowerCase().includes('lifetime') ||
@@ -495,7 +496,7 @@ export const LibraryView: React.FC = () => {
           </section>
 
           {/* Contextual Pro Lite / Lifetime Cross-Sell Card */}
-          {!isProActive ? (
+          {!purchasesAvailable ? null : !isProActive ? (
             <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-sm">
               <span className="font-mono text-[11px] uppercase text-secondary font-semibold">
                 Pro Lite
