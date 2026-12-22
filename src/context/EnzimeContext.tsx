@@ -795,7 +795,10 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
 
       if (cap === 'zim_author') {
-        if (canAuthor(isProActive, purchasesAvailable)) return { allowed: true };
+        // Sellable only when the store answered with something to buy: a build
+        // with no store key, a direct install without Play, or a store that
+        // cannot be reached keeps the editor open instead of locking it.
+        if (canAuthor(isProActive, purchasesAvailable && billingPackages.length > 0)) return { allowed: true };
         return { allowed: false, reason: 'Editing articles and writing ZIMs is part of Pro Lite.' };
       }
 
@@ -812,7 +815,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       return { allowed: true };
     },
-    [archives, entitlement, isGraceExpired, isProActive, purchasesAvailable, richTasteTestUsed]
+    [archives, billingPackages.length, entitlement, isGraceExpired, isProActive, purchasesAvailable, richTasteTestUsed]
   );
 
   const applySyncedEntitlement = useCallback((result: EntitlementSync) => {
