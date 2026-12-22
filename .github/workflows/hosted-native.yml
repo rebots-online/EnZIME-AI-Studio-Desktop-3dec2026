@@ -114,6 +114,9 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          # Public RevenueCat SDK key of the "EnZIME Android" app (project EnZIME, production).
+          # It ships inside every APK, so it is configuration, not a secret; a repo variable overrides it.
+          ENZIME_REVENUECAT_ANDROID_KEY: ${{ vars.ENZIME_REVENUECAT_ANDROID_KEY || 'goog_hkTbFLGlCvlYDarbywJRFawetcI' }}
         run: bash build_all.sh --platform "$PLATFORM" --revision "$SHA"
       - name: Preserve failed build receipt
         if: failure()
