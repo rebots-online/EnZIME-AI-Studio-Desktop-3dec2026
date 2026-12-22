@@ -15,6 +15,7 @@ export type PaywallPlacement =
   | 'storage_sd_cross_sell'
   | 'lifetime_cross_sell'
   | 'ai_credits_cross_sell'
+  | 'zim_author_studio'
   | 'settings_account';
 
 const APP_USER_ID_RE = /^[a-zA-Z0-9._:@$-]{3,128}$/;

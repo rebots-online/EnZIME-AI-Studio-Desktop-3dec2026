@@ -334,6 +334,7 @@ export const ReaderView: React.FC = () => {
     purchasesAvailable,
     showToast,
     saveEditedZim,
+    canUseCapability,
   } = useEnzime();
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorSaving, setEditorSaving] = useState(false);
@@ -1494,6 +1495,11 @@ export const ReaderView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
+                  const gate = canUseCapability('zim_author');
+                  if (!gate.allowed) {
+                    openUpgradeModal(gate.reason, { placement: 'zim_author_studio' });
+                    return;
+                  }
                   setEditorError(null);
                   setEditorOpen(true);
                 }}

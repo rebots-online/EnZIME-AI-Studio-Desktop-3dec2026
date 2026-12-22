@@ -24,6 +24,7 @@ export const HomeView: React.FC = () => {
     communityPortalEnabled,
     communityPortalUrl,
     saveEditedZim,
+    canUseCapability,
   } = useEnzime();
   const [writerOpen, setWriterOpen] = useState(false);
   const [writerSaving, setWriterSaving] = useState(false);
@@ -80,6 +81,11 @@ export const HomeView: React.FC = () => {
           <button
             type="button"
             onClick={() => {
+              const gate = canUseCapability('zim_author');
+              if (!gate.allowed) {
+                openUpgradeModal(gate.reason, { placement: 'zim_author_studio' });
+                return;
+              }
               setWriterError(null);
               setWriterOpen(true);
             }}

@@ -42,6 +42,7 @@ import {
   notYetInStore,
   snapshot,
 } from '../lib/noteFiles';
+import { canAuthor } from '../lib/authorGate';
 import { blocksToHtml, buildEditedZim, type EditedArticle } from '../lib/zimEdit';
 import {
   AnchoredNote,
@@ -70,7 +71,9 @@ export type CapabilityKey =
   | 'dyndon'
   | 'pro_catalog'
   | 'hosted_synthesis'
-  | 'on_device_ai';
+  | 'on_device_ai'
+  /** Editing an article or writing a ZIM (spec §3: behind the upgrade). */
+  | 'zim_author';
 
 export interface CapabilityCheckResult {
   allowed: boolean;
@@ -835,6 +838,11 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return { allowed: true };
       }
 
+      if (cap === 'zim_author') {
+        if (canAuthor(isProActive, purchasesAvailable)) return { allowed: true };
+        return { allowed: false, reason: 'Editing articles and writing ZIMs is part of Pro Lite.' };
+      }
+
       if (!isProActive) {
         const label =
           cap === 'dyndon'
@@ -848,7 +856,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       return { allowed: true };
     },
-    [archives, entitlement, isGraceExpired, isProActive, richTasteTestUsed]
+    [archives, entitlement, isGraceExpired, isProActive, purchasesAvailable, richTasteTestUsed]
   );
 
   const applySyncedEntitlement = useCallback((result: EntitlementSync) => {

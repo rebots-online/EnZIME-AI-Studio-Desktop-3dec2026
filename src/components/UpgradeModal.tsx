@@ -24,7 +24,8 @@ interface PlacementCopy {
     | 'pro_packs'
     | 'backups'
     | 'lifetime'
-    | 'ai_credits';
+    | 'ai_credits'
+    | 'editor';
 }
 
 const PLACEMENT_COPY: Record<PaywallPlacement, PlacementCopy> = {
@@ -109,6 +110,13 @@ const PLACEMENT_COPY: Record<PaywallPlacement, PlacementCopy> = {
       'A credit is spent only when you ask for a written answer. Searching your ZIMs costs nothing.',
     highlightFeatureKey: 'ai_credits',
   },
+  zim_author_studio: {
+    kicker: 'ZIM editor',
+    headline: 'Edit articles and write your own ZIMs',
+    subheadline:
+      'Change an article and keep it as a new ZIM, or write a field guide of your own. The original ZIM is never changed.',
+    highlightFeatureKey: 'editor',
+  },
   settings_account: {
     kicker: 'Your plan',
     headline: 'Your plan',
@@ -128,6 +136,12 @@ const COMPARISON_ROWS: Array<{
     capability: 'DynDon: shrink, trim and join ZIMs',
     freeValue: 'Plan it and see the size',
     proValue: 'Save the result, as often as you like',
+  },
+  {
+    key: 'editor',
+    capability: 'Edit articles and write ZIMs',
+    freeValue: 'Read only',
+    proValue: 'Save edits and new ZIMs',
   },
   {
     key: 'rich_notes',
