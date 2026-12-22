@@ -35,3 +35,14 @@ dist/enzime-reader-v1.0.52684-source.tar.gz, 103736125 bytes, under GitHub's
 
 Untouched after the clone. Changes for this application are made in repo-root
 src-tauri/ and src/, never here.
+
+## Local changes since vendoring
+
+These files differ from source_commit on purpose; step 1 of the verification
+recipe shows exactly these differences and no others.
+
+- 2026-12-22 `VENDOR/AnZIMmermanLib-src/AnZimmermanLIB/AnZimmermanLib/rust/src/archive/traits.rs`,
+  `search_titles`: titles in the current `C` namespace (HTML entries) are now
+  searched, using the same `classify_kind` rule as `article`. Before, only the
+  old `A` namespace was searched, so modern ZIM files returned no titles.
+  Test: `src-tauri/tests/editor_saved_zim.rs`.

@@ -114,10 +114,16 @@ impl ZimArchive for AnZimmermanZimArchive {
                 Ok(r) => r,
                 Err(_) => continue,
             };
-            let is_article = matches!(
-                raw,
-                RawEntry::Article(ref a) if a.namespace == b'A'
-            );
+            // Same rule as `article`: the old `A` namespace, or HTML in the
+            // current `C` namespace, so modern ZIMs are searchable too.
+            let is_article = match raw {
+                RawEntry::Article(ref a) => self
+                    .inner
+                    .mime_for(a.mimetype_index)
+                    .map(|mime| matches!(classify_kind(a.namespace, mime), ZimEntryKind::Article))
+                    .unwrap_or(false),
+                _ => false,
+            };
             if !is_article {
                 continue;
             }
