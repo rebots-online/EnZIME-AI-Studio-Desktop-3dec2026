@@ -224,3 +224,32 @@ Owner: release engineering | Date: 2026-12-20 Toronto | Branch: master | Archite
 - [x] RA-B1. Align scripts/release.py, .github/workflows/hosted-native.yml and DOCS/RELEASE-OPERATIONS.md to exactly four platforms. Windows produces standalone EXE and NSIS setup by default; retain existing MSI recipe in an explicitly gated native-Windows branch, disabled today until the certificate and developer-account prerequisites have been supplied and signing verification is implemented; web includes enabled PWA resources in the ZIP; Linux produces three packages; Android produces release APK/AAB plus native symbols ZIP. Preserve historic macOS/MSI outputs. Hosted Android uses the existing signed release path with repository encrypted Actions secrets; never expose credentials or hand back unsigned output. Acceptance inventory expects web 1, linux 3, windows 2, android 3. Keep the single reservation job, no automatic deployments. Verify syntax and matrix before committing.
   - Evidence (2026-12-20): Python AST and YAML parse passed; matrix contains only web, Windows, Linux and Android; default Windows branch is NSIS-only plus standalone EXE; manifest default inventory is 1/3/2/3. Optional native-Windows MSI checks explicit opt-in, installed certificate thumbprint, developer-account configuration, SignTool signing/verification and matching Authenticode signer. Native compilation and optional MSI signing remain unexercised in this step.
 - [ ] RA-B2. Dispatch the hosted matrix from master with one new stamp, verify run URL, revision and per-platform outcomes. Preserve failure evidence. Provision the four encrypted repository Actions secrets from the shared Admin-Manual keystore and signing.env by direct authenticated CLI without printing any secrets. Record artifacts separately from feature acceptance. No debug APK or fabricated success.
+
+---
+
+## REL-LITE-20261222 · EnZIME: Prepper Edition lite · release checklist
+
+One line per requirement for this release, from the README, `DOCS/ZIM_AUTHORING_AND_PAYWALL_SPEC.md` §3
+and the owner's instructions of Dec 15 to Dec 22. Ticked only when checked in this release's code; the
+proof is beside each line. Code was traced with Codegraph. Nothing here was tried on a real phone or
+desktop yet; those checks stay open below.
+
+- [x] **Spec read:** README core features (offline ZIM reading, annotations, search) and spec §3 (WYSIWYG ZIM editor) are the lite scope. Proof: this list.
+- [x] **ZIMs shared:** every ZIM (downloaded, imported, cut to size, saved by the editor) is stored in the shared `mba.robin` folder on desktop and Android. Proof: `src-tauri/src/shared_files.rs` tests `two_apps_share_zims`, `staged_zim_is_placed_whole`; commit b837728.
+- [x] **Voice model shared and reused:** Kokoro is looked up in the shared content-addressed model store before any download. Proof: `src-tauri/src/models.rs` tests; earlier commit in this release series.
+- [x] **Notes and annotations private:** kept in app storage (`annotations/notes/`), one atomic file per note, newest wins. Proof: `src-tauri/src/notes.rs` tests `notes_stay_private_and_newest_wins`, `restart_reads_back_and_ignores_partial_writes`.
+- [x] **Notes 1.35 put in the shared folder come back:** this app's records are copied back, checked, then removed from the shared folder; other apps' records are left alone. Proof: `notes.rs` test `shared_notes_from_the_last_version_come_back`.
+- [x] **WYSIWYG ZIM editor:** Edit on every article, Write a ZIM on Home; headings, paragraphs and caution boxes edited in place as the reader shows them; saved as a new ZIM (never over the source), read back, then opened. Proof: `tests/zimEdit.test.ts` (copy, companion, new; reopen), `src-tauri/tests/editor_saved_zim.rs` (native engine opens it); commit 04a38e3.
+- [x] **Annotations:** highlights, sketches, photos and voice notes save and reload. Proof: `tests/noteFiles.test.ts`, `cargo test -p annotations`.
+- [x] **Search:** titles in shell-kept ZIMs (`reader_search_titles` over the installed pack index, which counts `C`-namespace HTML as articles via `classify_kind`), and full text of open articles and notes (`SearchView`). Proof: Codegraph trace; `cargo test -p zim-cluster-cache`.
+- [x] **No chatbot, no hosted AI; Kokoro is the only model:** `VITE_ENABLE_SYNTHESIS_CHATBOT="false"` in `.env.example`.
+- [x] **Name, copyright, app id:** "EnZIME: Prepper Edition", "Copyright ©2026 Robin L. M. Cheung, MBA. All Rights Reserved.", `mba.robin.enzimeprepperslite`, all from `.env.example`; no link to the mainstream product (links come only from `.env` through `src/config/app.ts`).
+- [x] **Wording:** ZIM, not book, on every screen; no source named in promotional or What's New text; no claim either way about ZIMs being for sale. Proof: commits b837728, 0deb897, 9897c29; What's New revision 3.
+- [x] **Catalogue source from `.env`:** `APP_ZIM_CATALOG_URL`, `APP_ZIM_CATALOG_NAME`, `APP_ZIM_DOWNLOAD_HOSTS` in app, server and native code. Proof: `src-tauri/build.rs` REQUIRED keys; `server.ts`.
+- [x] **Configuration in `.env` with generic keys; missing values are bare keys** in `.env.example`, listed in `DOCS/CONFIGURATION.md` and the Admin-Manual. Prices come from RevenueCat, none hardcoded.
+- [x] **One Android keystore:** release refuses any Android file not signed with `APP_ANDROID_SIGNING_CERT_SHA256`. Proof: commit c744161.
+- [x] **Everything a build needs is tracked; secrets only in the Admin-Manual,** with pointers in `.env`. `.codegraph/` (rebuilt by the Admin-Manual's `ensure-codegraph.sh`) is the one local index left out.
+- [x] **What's New names only what's in the build:** editor, search, annotations, shared ZIMs and voice, private notes, on-device read-aloud.
+- [ ] **One four-platform build, published:** web, Windows, Linux, Android (signed APK and AAB) on GitHub Releases, each file opened and checked by `scripts/verify_release_assets.py`.
+- [ ] **On a real device:** editor save and reopen, annotations, search, shared folder reuse with another of our apps. Not possible from the build environment.
+- [ ] **Known, not in lite:** four `src-tauri/tests/dyndon_install.rs` tests use a private root and fail the shared-root check (since Dec 10); CI does not run them.

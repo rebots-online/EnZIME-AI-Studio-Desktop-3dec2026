@@ -23,12 +23,13 @@ export interface Announcement {
 export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: 'lite-first-release',
-    revision: 2,
+    revision: 3,
     publishedAt: '2026-12-22',
     title: `${APP.shortName}: the first release`,
     body:
-      'Open ZIM files with no signal, and add highlights, sketches, photos ' +
-      'and voice notes. On desktop and Android, ZIM files and the read-aloud voice sit in the shared ' +
+      'Edit any article and save it as a new ZIM, or write a ZIM of your own. ' +
+      'Search your ZIMs and your notes, and add highlights, sketches, photos and voice notes, ' +
+      'all with no signal. On desktop and Android, ZIM files and the read-aloud voice sit in the shared ' +
       'folder our apps use, so nothing is downloaded twice. Your notes stay private to this app. ' +
       'Read-aloud runs on the device.',
   },
