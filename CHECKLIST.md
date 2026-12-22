@@ -23,6 +23,28 @@ Assignment Rule:  Every item below is independently assignable and specifies wha
 
 ---
 
+<!-- BEGIN SC8 v1.0 -->
+## Portfolio requirements — SC8 v1.0
+
+```yaml
+Template:      SC8 v1.0, Admin-Manual d92893a
+Project:       EnZIME: Prepper Edition (lite), rebots-online/EnZIME-AI-Studio-Desktop-3dec2026
+Owner:         Robin L. M. Cheung, MBA
+Date:          2026-12-22
+Architecture:  DOCS/ARCHITECTURE.md
+Surfaces:      web (PWA), Windows, Linux, Android
+Evidence:      dist/v<VERSION>/rubric-runs/ (rubric DOCS/TEST_RUBRIC.md)
+```
+
+- [ ] **HOME-01 · Entry and history (SC9)** — Accept when every first-use and returning Home exposes What's New, an eligible in-feed card and reachable history, including direct entry to an active workspace. No interruption, focus theft or fabricated content. *Implemented 2026-12-22, not yet observed:* `src/lib/whatsNew.tsx` (card on Home in `src/views/HomeView.tsx`, header entry with unread mark and history in `src/components/AppShell.tsx`). Rubric HOME-01.
+- [ ] **HOME-02 · Publication and targeting (SC9)** — Accept when one authorized publisher can schedule, localize, target, withdraw and expire announcements across selected apps without a binary update. Release facts match the release manifest. Ineligible content stays hidden. *Open:* items are bundled with the build (`ANNOUNCEMENTS`); a shared publisher and feed are not built. Assigned after the lite release.
+- [ ] **HOME-03 · State and offline use (SC9)** — Accept when unread, read and dismissed states survive restart, revisions deduplicate, cached content respects expiry and core work continues offline. Push and login are optional. *Implemented 2026-12-22, not yet observed:* read and dismissed state keyed by id@revision in the app's settings (`whats_new_state_v1`); content is bundled, so it works offline. Expiry is not modelled yet. Rubric HOME-03.
+- [ ] **HOME-04 · Measurement (SC9)** — Accept when permitted impressions, opens, actions, dismissals and attributed outcomes use stable IDs, avoid duplicate counts and respect telemetry choices. With collection disabled, the full feature remains usable and sends no analytics. *Open:* no events are sent; the feature works without them. Assigned after the lite release.
+- [ ] **UI-01 · Design authority (SC10)** — Accept when each screen maps to accessible versioned design source, the product brand rules, semantic tokens and a named component implementation. *Open:* brand sheet exists (prepper site `DOCS/BRAND.md`; icon and theme colour applied); the screen redesign waits until after release (Robin, 2026-12-22).
+- [ ] **UI-02 · Interaction and accessibility (SC10)** — Accept when navigation, controls, focus, feedback, content states and supported input modes meet the product profile on each declared surface. *Open:* to be observed on installed builds with the rubric.
+- [ ] **UI-03 · Visual regression (SC10)** — Accept when the rubric identifies the approved baseline, comparison states, device or viewport matrix, evidence location and disposition of visual differences for each affected surface. *Open:* no approved baseline until the redesign.
+<!-- END SC8 v1.0 -->
+
 ## Flagship acceptance — adapt a field guide offline
 
 Use a pump manual, a parts catalogue and a passage note recording which spare is actually on hand. Begin with the archives and model installed. Disconnect the internet. Record the build, device, source editions and observed result for each card. These cards track the full product and appliance independently of Lite beta acceptance.

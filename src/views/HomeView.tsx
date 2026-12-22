@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { WhatsNewCard } from '../lib/whatsNew';
 import { useEnzime } from '../context/EnzimeContext';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
 import { useDeviceFreeBytes } from '../hooks/useDeviceFreeBytes';
@@ -90,6 +91,8 @@ export const HomeView: React.FC = () => {
           <span className="hidden sm:inline font-mono text-mono-sm text-outline">Search</span>
         </button>
       </section>
+
+      <WhatsNewCard />
 
       {/* Primary Focal Anchor: Continue Reading */}
       <section className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg">

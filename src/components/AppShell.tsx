@@ -1,4 +1,5 @@
 import { APP } from '../config/app';
+import { WhatsNewButton } from '../lib/whatsNew';
 import React, { useEffect, useState } from 'react';
 import { useEnzime } from '../context/EnzimeContext';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
@@ -428,6 +429,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
             {/* Always-Available Global Theme Dropdown */}
             <ThemeQuickPicker />
+
+            <WhatsNewButton />
 
             <button
               type="button"
