@@ -17,10 +17,11 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
 SAM = (ROOT / 'scripts/stamp-version.mjs').is_file()
-SLUG = 'sanctissimissa' if SAM else 'enzime'
 sys.path.insert(0, str(ROOT / 'scripts'))
 import app_env  # noqa: E402  (configuration from .env / .env.example)
 CONFIG = {} if SAM else app_env.load()
+# File-name prefix of every artifact: the last segment of the app id from .env.
+SLUG = 'sanctissimissa' if SAM else CONFIG['VITE_APP_NAMESPACE'].rsplit('.', 1)[-1]
 # Package id as written in version.json, and the id an Android package carries.
 APP = 'mba.robin.helloword' if SAM else CONFIG['VITE_APP_NAMESPACE']
 ANDROID_APP = APP if SAM else app_env.android_id(APP)
@@ -61,14 +62,17 @@ def sha(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def meta():
+def meta(check_package=True):
     data = json.loads(Path('version.json').read_text())
     v = data['version']
     require(re.fullmatch(r'\d+\.\d+\.\d+', v) and
             Path('version.txt').read_text().strip() == v, 'Version mirrors disagree')
     major, minor, _ = map(int, v.split('.'))
-    require(data['versionCode'] == major * (1000000 if SAM else 100000) + minor
-            and data['packageName'] == APP, 'Unexpected package or version code')
+    require(data['versionCode'] == major * (1000000 if SAM else 100000) + minor,
+            'Unexpected version code')
+    # The stamp rewrites packageName from .env, so the pre-stamp file may carry an older id.
+    require(not check_package or data['packageName'] == APP,
+            'version.json names package ' + str(data['packageName']) + ', .env names ' + APP)
     return data
 
 
@@ -79,7 +83,7 @@ def stamp():
     for mirror in ('version.txt', 'version.json'):
         if not Path(mirror).exists():
             Path(mirror).write_bytes(subprocess.check_output(['git','show','HEAD:'+mirror]))
-    old = meta()
+    old = meta(check_package=False)
     lock = 'src-tauri/Cargo.lock' if SAM else 'Cargo.lock'
     files = ['version.txt', 'version.json', 'package.json', 'src-tauri/tauri.conf.json', lock]
     files += (['src-tauri/Cargo.toml', 'package-lock.json', 'Package.appxmanifest']
