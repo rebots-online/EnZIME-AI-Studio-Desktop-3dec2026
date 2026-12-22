@@ -77,10 +77,10 @@ function getServerSecretKey(): string {
 
 function getSafeWebPublicKey(): string | null {
   const raw = (
+    process.env.VITE_REVENUECAT_PUBLIC_KEY ||
     process.env.REVENUECAT_WEB_PUBLIC_KEY ||
     process.env.REVENUECAT_PUBLIC_KEY ||
     process.env.VITE_REVENUECAT_WEB_PUBLIC_KEY ||
-    process.env.VITE_REVENUECAT_PUBLIC_KEY ||
     ''
   ).trim();
   if (!raw) return null;

@@ -540,7 +540,7 @@ async function startServer() {
       hostedCostPlusMultiplier: HOSTED_COST_PLUS_MULTIPLIER,
       geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
       revenueCatWebConfigured: Boolean(
-        process.env.REVENUECAT_WEB_PUBLIC_KEY || process.env.VITE_REVENUECAT_WEB_PUBLIC_KEY
+        process.env.VITE_REVENUECAT_PUBLIC_KEY || process.env.REVENUECAT_WEB_PUBLIC_KEY || process.env.VITE_REVENUECAT_WEB_PUBLIC_KEY
       ),
       revenueCatServerConfigured: Boolean(process.env.REVENUECAT_SECRET_KEY),
       v4Pin: '25764bae0a9d52d53dd94c9681bdc4ea9e7291bf',
