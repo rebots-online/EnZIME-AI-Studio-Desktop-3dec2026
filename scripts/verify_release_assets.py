@@ -26,6 +26,7 @@ namespace = config['VITE_APP_NAMESPACE']
 android_id = app_env.android_id(namespace)
 slug = namespace.rsplit('.', 1)[-1]
 semver = '.'.join(str(int(n)) for n in version.split('.'))
+signing_cert = config['APP_ANDROID_SIGNING_CERT_SHA256'].replace(':', '').lower()
 version_code = json.loads(Path('version.json').read_text())['versionCode']
 failures = []
 rows = []
@@ -72,13 +73,20 @@ for path in files:
             check(f"name='{android_id}'" in head, path.name, 'wrong application id: ' + head)
             check(f"versionCode='{version_code}'" in head, path.name, 'wrong versionCode: ' + head)
             check(f"versionName='{semver}'" in head, path.name, 'wrong versionName: ' + head)
-            detail = head + (f" label='{label[1]}'" if label else '')
+            apksigner = Path(aapt2).with_name('apksigner')
+            certs = run(str(apksigner), 'verify', '--print-certs', str(path))
+            digests = re.findall(r'certificate SHA-256 digest: ([0-9a-f]+)', certs)
+            check(digests == [signing_cert], path.name, 'not signed with the shared certificate')
+            detail = head + (f" label='{label[1]}'" if label else '') + f' cert-sha256={",".join(digests)}'
         elif path.suffix == '.aab':
             with zipfile.ZipFile(path) as z:
                 manifest = z.read('base/manifest/AndroidManifest.xml')
                 check(android_id.encode() in manifest, path.name, 'application id not in base manifest')
                 check(z.testzip() is None, path.name, 'corrupt entry')
-            detail = f'base manifest names {android_id}'
+            printed = run('keytool', '-printcert', '-jarfile', str(path))
+            digests = {d.replace(':', '').lower() for d in re.findall(r'SHA256: ([0-9A-F:]+)', printed)}
+            check(digests == {signing_cert}, path.name, 'not signed with the shared certificate')
+            detail = f'base manifest names {android_id}; cert-sha256={",".join(sorted(digests))}'
         elif path.suffix == '.deb':
             fields = run('dpkg-deb', '-f', str(path), 'Package', 'Version', 'Description')
             check(semver in fields, path.name, 'wrong version: ' + fields)

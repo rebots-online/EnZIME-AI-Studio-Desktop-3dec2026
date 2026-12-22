@@ -128,7 +128,6 @@ jobs:
           name: v${{ env.VERSION }}-${{ matrix.platform }}
           path: |
             dist/v${{ env.VERSION }}/*-v${{ env.VERSION }}-${{ matrix.platform }}-*
-            !dist/**/*.apk
             !dist/**/*-tauri.json
             !dist/**/*.map
           if-no-files-found: error
@@ -160,15 +159,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v4
         with:
-          pattern: '*v${{ needs.reserve.outputs.version }}-*'
+          pattern: 'v${{ needs.reserve.outputs.version }}-*'
           path: release
           merge-multiple: true
       - name: Open and check every file
         run: |
           sudo apt-get install -y --no-install-recommends rpm >/dev/null
           python -m pip install --quiet pefile
+          echo "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)" >> "$GITHUB_PATH"
+          export PATH="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1):$PATH"
           find release -type f | sort
           python scripts/verify_release_assets.py release "$VERSION" "$GITHUB_REPOSITORY" "v$VERSION" "$SHA"
       - name: Publish the release

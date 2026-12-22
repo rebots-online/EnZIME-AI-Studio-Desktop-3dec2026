@@ -17,7 +17,8 @@ every app (same convention as SanctissiMissa: `VITE_APP_*`, `VITE_REVENUECAT_*`)
 | Key | Value |
 | --- | --- |
 | `VITE_APP_NAME` | EnZIME: Prepper Edition |
-| `VITE_APP_NAMESPACE` | `mba.robin.enzime-preppers-lite` (Android: `mba.robin.enzime_preppers_lite`) |
+| `VITE_APP_NAMESPACE` | `mba.robin.enzimeprepperslite`, the same on every platform. The lite edition, without the chatbot; `mba.robin.enzimepreppers` is kept for the chatbot edition. Replaces `mba.robin.enzime-preppers-lite` and `mba.robin.enzime_preppers_lite` (22 December 2026, never uploaded to a store): ids carry no hyphens or underscores. The Android code package stays `mba.robin.enzime`; it is internal and not the installed id |
+| `APP_ANDROID_SIGNING_CERT_SHA256` | Fingerprint of the one shared Android signing certificate; the release workflow refuses any other |
 | `VITE_APP_COPYRIGHT` | Copyright ©2026 Robin L. M. Cheung, MBA. All Rights Reserved. |
 | `VITE_APP_THEME_COLOR` | `#12211d` (pine, from the brand sheet): browser bar, install splash, Android icon background |
 
@@ -34,7 +35,7 @@ installable Android application id, desktop identifier, names and titles come fr
 | `VITE_APP_SUPPORT_EMAIL` | Support email | Robin | All |
 | `VITE_APP_PRIVACY_URL` | Privacy policy link; Google Play requires one | Robin / the site | All; required for Play |
 | `VITE_APP_TERMS_URL` | Terms of use link | Robin / the site | All |
-| `VITE_REVENUECAT_ANDROID_PUBLIC_KEY` | Play purchases | RevenueCat Play app for `mba.robin.enzime_preppers_lite` (create once the Play Console app exists) | Android |
+| `VITE_REVENUECAT_ANDROID_PUBLIC_KEY` | Play purchases | RevenueCat Play app for `mba.robin.enzimeprepperslite` (create once the Play Console app exists) | Android |
 | `VITE_REVENUECAT_PUBLIC_KEY` | Web purchases | RevenueCat Web Billing app (needs Stripe connected) | Web |
 | `REVENUECAT_PROJECT_ID` | Provisioning script target | RevenueCat project that will hold this app | Build host |
 | `REVENUECAT_SECRET_KEY`, `REVENUECAT_V2_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_WEBHOOK_SIGNING_SECRET` | Server-side checks, provisioning, webhooks (secrets) | Admin-Manual via `APP_CREDENTIALS` | Web server, build host |
