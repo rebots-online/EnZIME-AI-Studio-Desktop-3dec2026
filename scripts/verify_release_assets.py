@@ -145,13 +145,15 @@ manifest = {
     'version': version,
     'build': version.split('.')[-1],
     'status': 'provisional',
+    'public_channel_label': 'pre-release',
     'source': {'repo': f'https://github.com/{repo}', 'commit': revision, 'ci_system': 'github-actions'},
     'artifacts': [{
         'id': r[0][len(f'{slug}-v{version}-'):],
         'platform': platform_of(r[0]),
         'kind': Path(r[0]).suffix.lstrip('.').lower(),
         'filename': r[0], 'size_bytes': r[1], 'sha256': r[2], 'checked': r[3],
-        'locations': [{'role': 'github-release', 'transport': 'https', 'public': True,
+        # Debug symbols are on the release for crash reports, not for a download button.
+        'locations': [{'role': 'github-release', 'transport': 'https', 'public': 'debug-symbols' not in r[0],
                        'url': f'https://github.com/{repo}/releases/download/{tag}/{r[0]}'}],
     } for r in rows],
 }
