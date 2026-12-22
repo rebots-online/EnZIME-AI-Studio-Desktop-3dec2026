@@ -33,8 +33,10 @@ def require(ok, message):
 
 
 def run(*args, read=False, env=None, network=False):
-    if os.name == 'nt' and args[0] in ('npm', 'pnpm', 'npx'):
-        args = (shutil.which(args[0] + '.cmd') or args[0], *args[1:])
+    if os.name == 'nt':
+        # CreateProcess ignores PATHEXT, so npm-installed shims (tauri.cmd,
+        # pnpm.cmd, npx.cmd) must be launched by their resolved full path.
+        args = (shutil.which(args[0]) or args[0], *args[1:])
     for attempt in range(3 if network else 1):
         try:
             return subprocess.run(args, check=True, text=True, env=env,
