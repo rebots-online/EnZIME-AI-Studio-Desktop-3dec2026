@@ -4,6 +4,7 @@ import { useEnzime } from '../context/EnzimeContext';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
 import { useDeviceFreeBytes } from '../hooks/useDeviceFreeBytes';
 import { formatBytes } from '../lib/storageDb';
+import ZimEditor from '../components/ZimEditor';
 
 export const HomeView: React.FC = () => {
   const {
@@ -22,7 +23,11 @@ export const HomeView: React.FC = () => {
     purchasesAvailable,
     communityPortalEnabled,
     communityPortalUrl,
+    saveEditedZim,
   } = useEnzime();
+  const [writerOpen, setWriterOpen] = useState(false);
+  const [writerSaving, setWriterSaving] = useState(false);
+  const [writerError, setWriterError] = useState<string | null>(null);
 
   const isOnline = useOnlineStatus();
   const deviceFreeBytes = useDeviceFreeBytes(archives.length);
@@ -72,7 +77,40 @@ export const HomeView: React.FC = () => {
             </span>
             <span>Get ZIMs</span>
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setWriterError(null);
+              setWriterOpen(true);
+            }}
+            className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-lg rounded border border-outline-variant text-on-surface hover:bg-surface-container-high font-label text-label-lg font-semibold transition-colors whitespace-nowrap shrink-0"
+          >
+            <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
+              edit_document
+            </span>
+            <span>Write a ZIM</span>
+          </button>
         </div>
+        {writerOpen && (
+          <ZimEditor
+            mode="new"
+            sourceLabel="New ZIM"
+            initialZimTitle=""
+            saving={writerSaving}
+            error={writerError}
+            onClose={() => setWriterOpen(false)}
+            onSave={async ({ zimTitle, license, article }) => {
+              setWriterSaving(true);
+              setWriterError(null);
+              const result = await saveEditedZim({ mode: 'new', zimTitle, license, article });
+              setWriterSaving(false);
+              if (result.ok) {
+                setWriterOpen(false);
+                navigate('R05');
+              } else setWriterError(result.error ?? 'The ZIM was not saved.');
+            }}
+          />
+        )}
 
         {/* One-Click Search Trigger */}
         <button

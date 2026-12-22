@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { SynthesisRunResult, useEnzime } from '../context/EnzimeContext';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
 import { platform } from '../platform';
+import ZimEditor from '../components/ZimEditor';
 import { tokenizeForKaraoke, useReadAloudKaraoke } from '../hooks/useReadAloudKaraoke';
 import { KOKORO_VOICES } from '../lib/kokoroClient';
 import {
@@ -332,7 +333,11 @@ export const ReaderView: React.FC = () => {
     openUpgradeModal,
     purchasesAvailable,
     showToast,
+    saveEditedZim,
   } = useEnzime();
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editorSaving, setEditorSaving] = useState(false);
+  const [editorError, setEditorError] = useState<string | null>(null);
 
   const isOnline = useOnlineStatus();
 
@@ -1482,10 +1487,50 @@ export const ReaderView: React.FC = () => {
             <span className="font-label text-label-sm text-outline uppercase">
               {article.domain} · {article.topic}
             </span>
-            <h1 className="font-editorial text-headline-lg-mobile lg:text-editorial-lg text-on-surface text-balance">
-              {article.title}
-            </h1>
+            <div className="flex items-start gap-gutter-sm">
+              <h1 className="font-editorial text-headline-lg-mobile lg:text-editorial-lg text-on-surface text-balance flex-1">
+                {article.title}
+              </h1>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditorError(null);
+                  setEditorOpen(true);
+                }}
+                className="shrink-0 inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-lg border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-container-high"
+                aria-label="Edit this article"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                Edit
+              </button>
+            </div>
           </div>
+          {editorOpen && (
+            <ZimEditor
+              mode="edit"
+              sourceLabel={archives.find((a) => a.id === article.zimId)?.title ?? 'ZIM'}
+              initialZimTitle={`${archives.find((a) => a.id === article.zimId)?.title ?? 'ZIM'} (edited)`}
+              initialArticle={{
+                slug: article.slug || article.id.split('::').pop(),
+                title: article.title,
+                domain: article.domain,
+                topic: article.topic,
+                kicker: article.kicker,
+                blocks: article.blocks,
+              }}
+              saving={editorSaving}
+              error={editorError}
+              onClose={() => setEditorOpen(false)}
+              onSave={async ({ zimTitle, article: edited }) => {
+                setEditorSaving(true);
+                setEditorError(null);
+                const result = await saveEditedZim({ mode: 'edit', sourceZimId: article.zimId, zimTitle, article: edited });
+                setEditorSaving(false);
+                if (result.ok) setEditorOpen(false);
+                else setEditorError(result.error ?? 'The ZIM was not saved.');
+              }}
+            />
+          )}
 
           {article.blocks.map((block, blockIdx) => {
             const isJumpedTarget = highlightedAnchor === block.semanticAnchor;

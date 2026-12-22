@@ -42,6 +42,7 @@ import {
   notYetInStore,
   snapshot,
 } from '../lib/noteFiles';
+import { blocksToHtml, buildEditedZim, type EditedArticle } from '../lib/zimEdit';
 import {
   AnchoredNote,
   CatalogCollection,
@@ -150,6 +151,15 @@ interface EnzimeContextValue {
     desiredAttribution?: string;
     isDeNovo?: boolean;
   }) => Promise<DynDonRecoveryReport | null>;
+
+  // ZIM editor: saves edits or a new ZIM as a new file, never over the source
+  saveEditedZim: (params: {
+    mode: 'edit' | 'new';
+    sourceZimId?: string;
+    zimTitle: string;
+    license?: string;
+    article: EditedArticle;
+  }) => Promise<{ ok: boolean; zimId?: string; articleId?: string; error?: string }>;
 
   // Real Archive Operations
   deleteArchive: (zimId: string) => Promise<void>;
@@ -1573,6 +1583,71 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   // Real binary DynDon Resize / Excerpt / Stitch with exact byte recovery & anchor survival check
+  const saveEditedZim = useCallback(
+    async (params: {
+      mode: 'edit' | 'new';
+      sourceZimId?: string;
+      zimTitle: string;
+      license?: string;
+      article: EditedArticle;
+    }): Promise<{ ok: boolean; zimId?: string; articleId?: string; error?: string }> => {
+      try {
+        const source = params.mode === 'edit' ? archives.find((a) => a.id === params.sourceZimId) : undefined;
+        if (params.mode === 'edit' && !source) throw new Error('The ZIM being edited is no longer on this device.');
+        const sourceArticles = source ? articles.filter((a) => a.zimId === source.id) : [];
+        // A ZIM whose articles are all in the app is copied whole with the edit;
+        // a large one read from disk gets a companion ZIM with the edited articles.
+        const wholeCopy = Boolean(source) && sourceArticles.length > 0 && !sourceArticles.some((a) => a.fromShell);
+        const built = buildEditedZim({
+          mode: params.mode === 'new' ? 'new' : wholeCopy ? 'copy' : 'companion',
+          title: params.zimTitle,
+          description: source
+            ? wholeCopy
+              ? `${source.title}, edited with ${APP.shortName}.`
+              : `Edited articles from ${source.title}.`
+            : `Written with ${APP.shortName}.`,
+          language: source?.language || 'en',
+          creator: APP.publisher,
+          license: params.license ?? source?.license,
+          attribution: source?.attribution,
+          derivedFrom: source?.filename,
+          sourceArticles: wholeCopy
+            ? sourceArticles.map((a) => ({
+                slug: a.slug || a.id.split('::').pop() || a.id,
+                title: a.title,
+                domain: a.domain,
+                topic: a.topic,
+                kicker: a.kicker,
+                html: blocksToHtml(a.blocks),
+              }))
+            : undefined,
+          edited: [params.article],
+          now: new Date(),
+        });
+        const { archive: newArchive, articles: newArticles } = await importZimBytes(built.filename, built.bytes, {
+          sourceCatalog: 'editor',
+          statusBadge: 'EDITED',
+        });
+        await platform.books.save(newArchive.id, built.bytes);
+        // Reopen what was saved before calling it done.
+        const back = await platform.books.read(newArchive.id);
+        if (!back || back.length !== built.bytes.length) {
+          throw new Error('The saved ZIM could not be read back. Nothing was changed in the original.');
+        }
+        setArchives((prev) => [newArchive, ...prev.filter((a) => a.id !== newArchive.id)]);
+        setArticles((prev) => [...newArticles, ...prev.filter((a) => a.zimId !== newArchive.id)]);
+        const opened = newArticles.find((a) => a.slug === params.article.slug) ?? newArticles[0];
+        setActiveZimId(newArchive.id);
+        if (opened) setActiveArticleId(opened.id);
+        showToast(`Saved as a new ZIM: ${newArchive.title}.`);
+        return { ok: true, zimId: newArchive.id, articleId: opened?.id };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : 'The ZIM was not saved.' };
+      }
+    },
+    [archives, articles, showToast]
+  );
+
   const applyDynDonSelection = useCallback(
     async (params: {
       mode: 'resize' | 'stitch' | 'excerpt';
@@ -2317,6 +2392,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         dyndonTopics,
         lastDynDonReport,
         applyDynDonSelection,
+        saveEditedZim,
         deleteArchive,
         downloadCatalogZim,
         importLocalZimFile,

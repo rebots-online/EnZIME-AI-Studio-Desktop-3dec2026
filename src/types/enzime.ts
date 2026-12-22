@@ -73,13 +73,13 @@ export interface ZimArchive {
   originalSizeBytes: number;
   articleCount: number;
   language: string;
-  statusBadge: 'VERIFIED' | 'INSTALLED' | '68% SCALED' | 'DYNDON SCALED' | 'CUSTOM EXCERPT' | 'STITCHED';
+  statusBadge: 'VERIFIED' | 'INSTALLED' | '68% SCALED' | 'DYNDON SCALED' | 'CUSTOM EXCERPT' | 'STITCHED' | 'EDITED';
   description: string;
   lastOpenedLabel: string;
   lastOpenedRank: number;
   retentionPercent: number;
   checksumSha256: string;
-  sourceCatalog?: 'bundled' | 'local' | 'kiwix' | 'enzime' | 'dyndon';
+  sourceCatalog?: 'bundled' | 'local' | 'kiwix' | 'enzime' | 'dyndon' | 'editor';
   isStarterPack?: boolean;
   domains?: string[];
   topics?: string[];

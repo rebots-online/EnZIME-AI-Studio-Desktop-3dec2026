@@ -27,6 +27,8 @@ export interface ZimBuildSpec {
   license?: string;
   attribution?: string;
   derivedFrom?: string;
+  /** ISO date (YYYY-MM-DD) written as M/Date; today when absent. */
+  date?: string;
   articles: ZimInputArticle[];
 }
 
@@ -142,7 +144,7 @@ export function buildZimBinary(spec: ZimBuildSpec): Uint8Array {
     ['Description', spec.description],
     ['Language', spec.language],
     ['Creator', spec.creator],
-    ['Date', '2026-12-09'],
+    ['Date', spec.date ?? new Date().toISOString().slice(0, 10)],
     ...(spec.license ? [['License', spec.license] as [string, string]] : []),
     ...(spec.attribution ? [['Attribution', spec.attribution] as [string, string]] : []),
     ...(spec.derivedFrom ? [['DerivedFrom', spec.derivedFrom] as [string, string]] : []),
