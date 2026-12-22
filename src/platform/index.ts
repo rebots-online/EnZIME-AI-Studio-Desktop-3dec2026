@@ -8,12 +8,17 @@
  */
 import { browserPlatform } from './browser';
 import type { EnzimePlatform } from './ports';
-import { tauriPlatform } from './tauri';
+import { connectSharedVoiceModel, tauriPlatform } from './tauri';
 
 export function runningInTauri(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
 
 export const platform: EnzimePlatform = runningInTauri() ? tauriPlatform : browserPlatform;
+
+if (runningInTauri()) {
+  // Native apps keep the read-aloud voice in shared storage with our other apps.
+  connectSharedVoiceModel();
+}
 
 export type * from './ports';

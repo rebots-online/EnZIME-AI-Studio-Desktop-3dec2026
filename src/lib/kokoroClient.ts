@@ -38,6 +38,26 @@ export interface KokoroAudioChunk {
 
 type StatusListener = (status: KokoroEngineStatus) => void;
 
+/** Model and voice files the read-aloud voice needs (q8 build). */
+export const KOKORO_MODEL_REPO = 'onnx-community/Kokoro-82M-v1.0-ONNX';
+export const KOKORO_MODEL_FILES = [
+  'config.json',
+  'tokenizer.json',
+  'tokenizer_config.json',
+  'onnx/model_quantized.onnx',
+  ...KOKORO_VOICES.map((v) => `voices/${v.id}.bin`),
+];
+
+/**
+ * Supplied by a native platform: resolves each file to a URL the web view can
+ * read from shared storage, reusing a copy another of our apps already stored
+ * and downloading only what is missing.
+ */
+export type KokoroModelSource = (
+  files: string[],
+  onProgress: (loaded: number, total: number) => void
+) => Promise<Record<string, string>>;
+
 class KokoroTtsManager {
   private worker: Worker | null = null;
   private reqId = 1;
@@ -54,6 +74,42 @@ class KokoroTtsManager {
   };
   private audioCtx: AudioContext | null = null;
   private activeTestSource: AudioBufferSourceNode | null = null;
+  private modelSource: KokoroModelSource | null = null;
+  private sourceReady: Promise<void> | null = null;
+
+  /** Called once by a native platform before the voice is first used. */
+  public setModelSource(source: KokoroModelSource): void {
+    this.modelSource = source;
+  }
+
+  /** Resolve the shared model files once and hand them to the worker. */
+  private ensureSource(worker: Worker): Promise<void> {
+    if (!this.modelSource) return Promise.resolve();
+    this.sourceReady ??= (async () => {
+      this.emitStatus({
+        state: 'loading',
+        progress: 1,
+        device: 'wasm',
+        detail: 'Looking for the Kokoro-82M voice in shared storage…',
+      });
+      const urls = await this.modelSource!(KOKORO_MODEL_FILES, (loaded, total) => {
+        const pct = total > 0 ? Math.round((loaded / total) * 100) : 0;
+        this.emitStatus({
+          state: 'loading',
+          progress: Math.max(1, Math.min(99, pct)),
+          device: 'wasm',
+          detail: 'Downloading Kokoro-82M to shared storage…',
+        });
+      });
+      worker.postMessage({ type: 'source', urls });
+    })().catch((err) => {
+      this.sourceReady = null;
+      const message = err instanceof Error ? err.message : String(err);
+      this.emitStatus({ state: 'error', progress: 0, device: null, detail: message, error: message });
+      throw err instanceof Error ? err : new Error(message);
+    });
+    return this.sourceReady;
+  }
 
   public getStatus(): KokoroEngineStatus {
     return this.status;
@@ -174,11 +230,15 @@ class KokoroTtsManager {
 
   public preload(): void {
     const worker = this.ensureWorker();
-    worker.postMessage({ type: 'load' });
+    this.ensureSource(worker).then(
+      () => worker.postMessage({ type: 'load' }),
+      () => undefined
+    );
   }
 
-  public generate(text: string, voice: string, speed: number): Promise<KokoroAudioChunk> {
+  public async generate(text: string, voice: string, speed: number): Promise<KokoroAudioChunk> {
     const worker = this.ensureWorker();
+    await this.ensureSource(worker);
     const id = this.reqId++;
     return new Promise<KokoroAudioChunk>((resolve, reject) => {
       this.pending.set(id, { resolve, reject });

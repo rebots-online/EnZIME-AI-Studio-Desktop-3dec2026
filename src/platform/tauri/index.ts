@@ -8,7 +8,9 @@
  * interface builds itself (the bundled book, DynDon results) stay in the web
  * view's own store, as in the browser adapter.
  */
-import { invoke } from '@tauri-apps/api/core';
+import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { KOKORO_MODEL_REPO, kokoroTts } from '../../lib/kokoroClient';
 import type { CatalogCollection } from '../../types/enzime';
 import { idbBooks } from '../browser';
 import type {
@@ -971,3 +973,66 @@ export const tauriPlatform: EnzimePlatform = {
   }),
   library,
 };
+
+/* ── Shared model files (read-aloud voice) ───────────────────────────── */
+
+interface SharedModelFile {
+  file: string;
+  path: string;
+  sha256: string;
+  bytes: number;
+  reused: boolean;
+}
+
+interface SharedModelProgress {
+  repo: string;
+  file: string;
+  loaded: number;
+  total: number;
+}
+
+/**
+ * The read-aloud voice lives in the shared storage all our apps use
+ * (`mba.robin`). The shell reuses a copy another app already stored and
+ * downloads only what is missing; the voice worker then reads the files there.
+ */
+export function connectSharedVoiceModel(): void {
+  kokoroTts.setModelSource(async (files, onProgress) => {
+    const perFile = new Map<string, { loaded: number; total: number }>();
+    const stop = await listen<SharedModelProgress>('shared-model-progress', ({ payload }) => {
+      if (payload.repo !== KOKORO_MODEL_REPO) return;
+      perFile.set(payload.file, { loaded: payload.loaded, total: payload.total });
+      let loaded = 0;
+      let total = 0;
+      for (const f of perFile.values()) {
+        loaded += f.loaded;
+        total += f.total;
+      }
+      onProgress(loaded, total);
+    });
+    try {
+      const resolved = await invoke<SharedModelFile[]>('shared_model_ensure', {
+        repo: KOKORO_MODEL_REPO,
+        files,
+      });
+      return Object.fromEntries(resolved.map((f) => [f.file, convertFileSrc(f.path)]));
+    } catch (raw) {
+      const text = String(raw);
+      if (text.startsWith('shared_storage_access_required')) {
+        await invoke('shared_storage_request_access').catch(() => undefined);
+        throw new Error(
+          'The read-aloud voice is kept in shared storage. Allow file access, then press play again.'
+        );
+      }
+      if (text.startsWith('shared_model_offline')) {
+        throw new Error('The read-aloud voice downloads once, the first time. Connect and press play again.');
+      }
+      if (text.startsWith('shared_model_busy')) {
+        throw new Error('Another of our apps is downloading the voice right now. Press play again in a minute.');
+      }
+      throw new Error(sentence(raw, 'The read-aloud voice could not be prepared.'));
+    } finally {
+      stop();
+    }
+  });
+}
