@@ -201,6 +201,8 @@ interface EnzimeContextValue {
   billingLoading: boolean;
   billingError: string | null;
   isProActive: boolean;
+  /** Opens an article of a book the shell keeps, found by title search. */
+  openShellTitle: (zimId: string, articleKey: string) => void;
   /** True only when this build can sell: a store key is configured and the store answered. */
   purchasesAvailable: boolean;
   isGraceExpired: boolean;
@@ -1339,6 +1341,17 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, [hydrated, archives, articles, activeZimId, activeArticleId, showToast]);
 
+  const openShellTitle = useCallback(
+    (zimId: string, articleKey: string) => {
+      const book = archives.find((a) => a.id === zimId);
+      if (!book) return;
+      const stub = shellArticleStub(book, articleKey);
+      setArticles((prev) => (prev.some((a) => a.id === stub.id) ? prev : [stub, ...prev]));
+      navigate('R05', { zimId, articleId: stub.id });
+    },
+    [archives, navigate]
+  );
+
   // Real binary .zim import from local file picker (supports both small packs in IndexedDB and multi-GiB Wikipedia files via zero-copy Blob.slice())
   const importLocalZimFile = useCallback(
     async (file: File): Promise<{ ok: boolean; error?: string; zimId?: string }> => {
@@ -2340,6 +2353,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         billingError,
         isProActive,
         purchasesAvailable,
+        openShellTitle,
         isGraceExpired,
         richTasteTestUsed,
         canUseCapability,

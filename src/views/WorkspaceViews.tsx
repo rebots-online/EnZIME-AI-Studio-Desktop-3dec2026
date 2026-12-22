@@ -341,8 +341,35 @@ export const BookmarksView: React.FC = () => {
 
 /* R04 · Full-Text Local Search */
 export const SearchView: React.FC = () => {
-  const { articles, archives, notes, navigate } = useEnzime();
+  const { articles, archives, notes, navigate, openShellTitle } = useEnzime();
   const [query, setQuery] = useState('');
+  // Books the shell keeps are searched by title in the shell, including articles not opened yet.
+  const [titleHits, setTitleHits] = useState<Array<{ zimId: string; book: string; articleKey: string; title: string }>>([]);
+  useEffect(() => {
+    const q = query.trim();
+    const shellBooks = archives.filter((a) => a.keptBy === 'shell');
+    if (q.length < 2 || !platform.library.keepsBooks || shellBooks.length === 0) {
+      setTitleHits([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      const found: Array<{ zimId: string; book: string; articleKey: string; title: string }> = [];
+      for (const book of shellBooks) {
+        try {
+          const page = await platform.library.searchTitles(book.id, q.slice(0, 120), 0, 20);
+          for (const hit of page.items) found.push({ zimId: book.id, book: book.title, ...hit });
+        } catch {
+          // A book that cannot be searched right now is skipped; the others still answer.
+        }
+      }
+      if (!cancelled) setTitleHits(found);
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [query, archives]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -438,6 +465,23 @@ export const SearchView: React.FC = () => {
                 Open note
               </button>
             </div>
+          ))}
+        </div>
+      )}
+
+      {titleHits.length > 0 && (
+        <div className="flex flex-col gap-gutter-sm">
+          <h2 className="font-title text-title-sm text-on-surface">Titles in your downloaded books</h2>
+          {titleHits.map((hit) => (
+            <button
+              key={`${hit.zimId}::${hit.articleKey}`}
+              type="button"
+              onClick={() => openShellTitle(hit.zimId, hit.articleKey)}
+              className="text-left bg-surface-container-low border border-outline-variant rounded-lg px-gutter-lg py-gutter-md hover:border-primary"
+            >
+              <span className="font-mono text-mono-sm text-primary">{hit.book}</span>
+              <span className="block font-title text-title-sm text-on-surface">{hit.title}</span>
+            </button>
           ))}
         </div>
       )}
