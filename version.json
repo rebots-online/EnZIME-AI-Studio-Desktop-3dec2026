@@ -1,10 +1,10 @@
 {
-  "version": "1.35.66109",
-  "semver": "1.35.66109",
-  "versionBase": "1.35",
-  "buildNumber": "66109",
-  "versionCode": 100035,
-  "buildDate": "2026-12-22T19:09:36+00:00",
+  "version": "1.36.66267",
+  "semver": "1.36.66267",
+  "versionBase": "1.36",
+  "buildNumber": "66267",
+  "versionCode": 100036,
+  "buildDate": "2026-12-22T21:47:26+00:00",
   "productName": "EnZIME: Prepper Edition",
   "internalName": "enzimeprepperslite",
   "packageName": "mba.robin.enzimeprepperslite"
