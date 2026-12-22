@@ -50,6 +50,7 @@ android {
         applicationId = appEnv("VITE_APP_NAMESPACE").replace('-', '_')
         resValue("string", "app_name", appEnv("VITE_APP_SHORT_NAME"))
         resValue("string", "main_activity_title", appEnv("VITE_APP_NAME"))
+        resValue("color", "ic_launcher_background", appEnv("VITE_APP_THEME_COLOR"))
         minSdk = 24
         targetSdk = 36
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()

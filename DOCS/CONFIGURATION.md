@@ -19,6 +19,7 @@ every app (same convention as SanctissiMissa: `VITE_APP_*`, `VITE_REVENUECAT_*`)
 | `VITE_APP_NAME` | EnZIME: Prepper Edition |
 | `VITE_APP_NAMESPACE` | `mba.robin.enzime-preppers-lite` (Android: `mba.robin.enzime_preppers_lite`) |
 | `VITE_APP_COPYRIGHT` | Copyright ©2026 Robin L. M. Cheung, MBA. All Rights Reserved. |
+| `VITE_APP_THEME_COLOR` | `#12211d` (pine, from the brand sheet): browser bar, install splash, Android icon background |
 
 The Kotlin code package and Tauri's internal identifier stay `mba.robin.enzime`; the
 installable Android application id, desktop identifier, names and titles come from `.env`.
