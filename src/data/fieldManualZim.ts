@@ -10,6 +10,7 @@
  */
 import { buildZimBinary, ZimInputArticle } from '../lib/zimBinary';
 import { PICTORIALS } from './fieldManualPictorials';
+import { FIRST_AID_ARTICLES } from './fieldManualFirstAid';
 import { POWER_ARTICLES } from './fieldManualPower';
 
 export const FIELD_MANUAL_FILENAME = 'household_survival_manual_2026.zim';
@@ -428,6 +429,7 @@ const articles: ZimInputArticle[] = [
       ])}
     `,
   },
+  ...FIRST_AID_ARTICLES,
   {
     slug: 'hate-crime-and-threats',
     title: 'Hate crime and threats from extremist groups',
