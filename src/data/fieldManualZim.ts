@@ -258,9 +258,69 @@ const articles: ZimInputArticle[] = [
         <li>Read the battery's manual for its lowest charging temperature. Many lithium batteries must not be charged below freezing.</li>
         <li>Plug devices into the battery pack directly. Do not wire a pack into household sockets.</li>
       </ul>
+      <h2>A worked example</h2>
+      <p>Two phone charges at about 15 watt-hours each, a 10-watt lamp for 5 hours, a 5-watt radio for 4 hours and a 40-watt breathing machine for 8 hours come to about 420 watt-hours a day. A 100-watt panel with 2 hours of full winter sun gives about 170 watt-hours after losses. So this household needs roughly 250 to 300 watts of panel in winter, or it must run fewer things.</p>
+      <h2>In an apartment</h2>
+      <ul>
+        <li>A folding panel on a balcony or hung outside a sunny window works. Tie it down so wind cannot take it.</li>
+        <li>A panel behind window glass gives much less, often half or under. It is still better than nothing.</li>
+        <li>A battery pack can also be charged from a car's 12-volt socket with the engine running outdoors.</li>
+      </ul>
+      <h2>Fixed panels: angle and shade</h2>
+      <ul>
+        <li>Face panels toward the equator: south in the northern half of the world.</li>
+        <li>Tilt them at about your latitude. A steeper tilt, about 15 degrees more, gives more in winter and sheds snow.</li>
+        <li>Shade on one corner of a panel can cut the output of the whole panel. Choose the spot by its winter shadows.</li>
+      </ul>
+      <h2>Batteries, controllers and wiring</h2>
+      <ul>
+        <li>Lead-acid batteries last only if you use about half of their rated capacity. They give off hydrogen while charging, so keep them in moving air and away from sparks.</li>
+        <li>Lithium iron phosphate batteries let you use most of their capacity and last many more cycles. They cost more at the start.</li>
+        <li>Never wire a panel straight to a battery. A charge controller goes between them. The type marked MPPT gets more from the panel, most of all in cold weather; the type marked PWM is cheaper.</li>
+        <li>Low voltage means high current: 100 watts at 12 volts is more than 8 amps. Use short, thick wires and put a fuse on the positive wire close to the battery.</li>
+      </ul>
       ${sources([
         'Ready.gov, Power Outages, ready.gov/power-outages',
         'National Renewable Energy Laboratory, PVWatts Calculator, pvwatts.nrel.gov',
+      ])}
+    `,
+  },
+  {
+    slug: 'small-wind-and-improvised-generators',
+    title: 'Small wind and improvised generators: when they help',
+    domain: 'Power',
+    topic: 'Wind',
+    kicker: 'Power · Wind',
+    html: `
+      <p>Wind is harder to use than sun. Buy solar first. A small wind turbine earns its place where winter is dark but windy and the site is open, and it pairs well with solar because wind often blows when the sun does not shine.</p>
+      <h2>How much power is in the wind</h2>
+      <p>Power rises with the cube of wind speed: twice the wind gives about eight times the power. It also rises with the square of the blade span. A turbine with blades 1.2 metres (4 feet) across gives about 25 watts in an 11 mph (5 m/s) breeze and about 200 watts in a 22 mph (10 m/s) wind. Light winds give almost nothing, whatever the label on the box says.</p>
+      <h2>Where a turbine works</h2>
+      <ul>
+        <li>The US Department of Energy lists an average yearly wind speed of at least 10 mph (4.5 m/s) among the conditions for a small wind system.</li>
+        <li>Its rule of thumb for the tower: the bottom of the blades at least 30 feet (9 metres) above anything within 300 feet (90 metres).</li>
+        <li>Air near roofs, balconies and trees is rough and slow. A turbine fixed to a building gives little and shakes the building. In an apartment, put the money into solar.</li>
+      </ul>
+      <h2>What a wind system must have</h2>
+      <ul>
+        <li>A charge controller made for wind, with a dump load: a heater that takes the power when the battery is full.</li>
+        <li>A brake switch that stops the blades before a storm or before you work on it.</li>
+        <li>A fuse on the positive wire close to the battery.</li>
+        <li>Most small turbines make alternating current that changes with the wind. A rectifier turns it into direct current for the battery. Many controllers take a solar panel and a turbine together.</li>
+      </ul>
+      <div data-block-type="caution" data-label="Never let a turbine spin free">A turbine with nothing connected speeds up until it breaks. Do not unplug it from the battery or controller while the wind blows. Stop it with the brake first. Stay out of the line of the blades.</div>
+      <h2>A car alternator in a pinch</h2>
+      <p>A car alternator does make 12-volt power, but it suits a fast, strong drive and not a small wind rotor.</p>
+      <ul>
+        <li>It gives little until it turns at well over 1,000 turns a minute. A small wind rotor turns a few hundred. A belt or gears can step the speed up, and each costs power.</li>
+        <li>It needs a few amps from the battery to make its magnetic field, even when it is producing nothing. Wire that feed through a switch, or it will drain the battery in calm air.</li>
+        <li>It works better driven by a small engine, by a water wheel with a step-up belt, or by pedals for short spells. A fit adult can hold about 75 to 100 watts at the pedals; expect less at the battery.</li>
+      </ul>
+      <h2>Better things to scavenge</h2>
+      <p>Motors with permanent magnets make power at low speed and need no feed from the battery. Three common ones are a treadmill motor, the hub motor of an electric bicycle, and the motor of a direct-drive washing machine. Each still needs a rectifier or a blocking diode, a charge controller and a fuse.</p>
+      <p>No official household guidance covers alternators or scavenged motors. This part is general electrical practice. Treat it as a starting point and test at low power first.</p>
+      ${sources([
+        'US Department of Energy, WindExchange, Small Wind Guidebook, energy.gov',
       ])}
     `,
   },

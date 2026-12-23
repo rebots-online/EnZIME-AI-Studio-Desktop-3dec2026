@@ -13,7 +13,7 @@ test('the manual builds as a ZIM and every article opens', () => {
   const { filename, bytes } = buildFieldManualZimBytes(owner);
   assert.equal(filename, FIELD_MANUAL_FILENAME);
   const parsed = parseZimBinary(bytes);
-  assert.equal(parsed.articles.length, 15);
+  assert.equal(parsed.articles.length, 16);
   for (const article of parsed.articles) {
     assert.ok(article.title.length > 0);
     assert.ok(article.html.includes('<p>'), `${article.title} has body text`);
