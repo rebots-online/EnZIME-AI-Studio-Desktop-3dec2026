@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { buildFieldManualZimBytes } from '../data/fieldManualZim';
 import {
   COMMUNITY_PORTAL_ENABLED,
   COMMUNITY_PORTAL_URL,
@@ -571,14 +572,23 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       );
 
+      // The household survival manual ships beside the starter and is as free to annotate.
+      const manual = buildFieldManualZimBytes(APP);
+      await platform.books.save(manual.filename, manual.bytes);
+      const { archive: manualArchive, articles: manualArticles } = await importZimBytes(
+        manual.filename,
+        manual.bytes,
+        { sourceCatalog: 'bundled', isStarterPack: true, statusBadge: 'VERIFIED', retentionPercent: 100 }
+      );
+
       if (cancelled) return;
 
-      // A first run starts with the bundled book and nothing else: no notes, bookmarks or
+      // A first run starts with the bundled ZIMs and nothing else: no notes, bookmarks or
       // reading history exist until the person makes them.
       const firstArticle = parsedArticles[0];
 
-      setArchives([archive]);
-      setArticles(parsedArticles);
+      setArchives([archive, manualArchive]);
+      setArticles([...parsedArticles, ...manualArticles]);
       setNotes([]);
       setBookmarkedArticleIds([]);
       setHistoryArticleIds([]);

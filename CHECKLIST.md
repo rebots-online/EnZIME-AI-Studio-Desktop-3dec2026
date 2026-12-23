@@ -296,3 +296,9 @@ is `✅` until it is seen working in the app.
 - [X] **CB-13 · Configuration and documents.** New keys are generic, bare when missing, listed in `DOCS/CONFIGURATION.md` and the Admin-Manual. Rubric rows for CB-01 to CB-12.
   Proof: `DOCS/CONFIGURATION.md`, `ENTITLEMENTS.md`, `FRONTEND_CONNECTIONS.md`, `TEST_RUBRIC.md` rows CHAT-01 to CHAT-10, README, `revenuecat-blueprint.json`, and the Admin-Manual build instructions.
 - [ ] **CB-14 · Four-platform build,** after every line above.
+
+## Bundled prepper content
+
+- [X] **PC-01 · Household survival manual ZIM** ✅ observed 2026-12-22 in the web build at 390 px: a first launch lists it beside the starter and its first article opens with six passages. Fifteen original articles (nuclear first minutes, fallout, potassium iodide, short-warning threats, winter, generators, small solar, quick buys, water and food, epidemics, hate crime, cyberattack outages, account safety), each naming its sources as read 2026-12-22. Accept: `pnpm test` passes `tests/fieldManual.test.ts`; a fresh install shows two ZIMs in the Library.
+  Proof: `src/data/fieldManualZim.ts`, installed on first run in `src/context/EnzimeContext.tsx`. Not observed in a native build. Not reviewed by a medical or radiation professional; the first article says so.
+- [ ] **PC-02 · Give the manual to installs that already have a workspace.** Only a first launch installs it today.
