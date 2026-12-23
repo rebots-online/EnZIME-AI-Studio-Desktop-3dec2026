@@ -10,6 +10,7 @@
  */
 import { buildZimBinary, ZimInputArticle } from '../lib/zimBinary';
 import { PICTORIALS } from './fieldManualPictorials';
+import { POWER_ARTICLES } from './fieldManualPower';
 
 export const FIELD_MANUAL_FILENAME = 'household_survival_manual_2026.zim';
 const CHECKED = '2026-12-22';
@@ -324,6 +325,7 @@ const articles: ZimInputArticle[] = [
       ])}
     `,
   },
+  ...POWER_ARTICLES,
   {
     slug: 'quick-buys-on-a-small-budget',
     title: 'Quick buys on a small budget',
