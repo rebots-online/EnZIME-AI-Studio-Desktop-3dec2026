@@ -93,6 +93,8 @@ export interface ArticleBlock {
   content: string;
   citations?: ArticleCitationSpan[];
   diagramCaption?: string;
+  /** A pictorial's keyframes (see src/lib/pictorial.ts); each is a complete SVG still. */
+  pictorialFrames?: { name: string; svg: string }[];
 }
 
 export interface ZimArticle {

@@ -1,5 +1,6 @@
 import DOMPurify from 'dompurify';
 import { APP } from '../config/app';
+import { pictorialHtml } from './pictorial';
 import {
   ArticleBlock,
   ZimArchive,
@@ -38,7 +39,7 @@ export function formatBytes(bytes: number): string {
  */
 export function htmlToArticleBlocks(articleSlug: string, rawHtml: string): ArticleBlock[] {
   const cleanHtml = DOMPurify.sanitize(rawHtml, {
-    USE_PROFILES: { html: true },
+    USE_PROFILES: { html: true, svg: true },
     FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form'],
     FORBID_ATTR: ['onerror', 'onload', 'onclick', 'style'],
   });
@@ -49,7 +50,9 @@ export function htmlToArticleBlocks(articleSlug: string, rawHtml: string): Artic
   const blocks: ArticleBlock[] = [];
   let idx = 0;
 
-  const nodes = Array.from(root.querySelectorAll('h1, h2, h3, p, div[data-block-type="caution"], blockquote, li'));
+  const nodes = Array.from(
+    root.querySelectorAll('h1, h2, h3, p, div[data-block-type="caution"], blockquote, li, figure[data-block-type="pictorial"]')
+  );
   const effectiveNodes = nodes.length > 0 ? nodes : [root];
 
   for (const el of effectiveNodes) {
@@ -60,6 +63,27 @@ export function htmlToArticleBlocks(articleSlug: string, rawHtml: string): Artic
 
     idx += 1;
     const tag = el.tagName.toLowerCase();
+    if (tag === 'figure') {
+      const frames = Array.from(el.querySelectorAll('svg[data-keyframe]')).map((svg) => ({
+        name: svg.getAttribute('data-keyframe') ?? '',
+        svg: svg.outerHTML,
+      }));
+      const caption = (el.querySelector('figcaption')?.textContent ?? '').replace(/\s+/g, ' ').trim();
+      if (frames.length === 0 || !caption) continue;
+      const figureSlug = articleSlug.replace(/[^a-z0-9_-]+/gi, '-').toLowerCase();
+      const figureFp = computePassageFingerprint(caption);
+      blocks.push({
+        id: `${figureSlug}-blk-${idx}`,
+        type: 'diagram',
+        semanticAnchor: `${figureSlug}::${figureFp}`,
+        semanticLabel: caption.slice(0, 56),
+        anchorFingerprint: figureFp,
+        content: caption,
+        diagramCaption: caption,
+        pictorialFrames: frames,
+      });
+      continue;
+    }
     const isCaution =
       el.getAttribute('data-block-type') === 'caution' || tag === 'blockquote';
     const isHeading = tag === 'h1' || tag === 'h2' || tag === 'h3';
@@ -480,6 +504,7 @@ export function repackZimBySelection(params: {
 
     const htmlBlocks = depthBlocks
       .map((b) => {
+        if (b.type === 'diagram' && b.pictorialFrames) return pictorialHtml(b.content, b.pictorialFrames);
         if (b.type === 'heading') return `<h2>${b.content}</h2>`;
         if (b.type === 'caution') {
           return `<div data-block-type="caution" data-label="${b.semanticLabel.replace(/"/g, '&quot;')}">${b.content}</div>`;

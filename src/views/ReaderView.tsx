@@ -4,6 +4,7 @@ import { useEnzime } from '../context/EnzimeContext';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
 import { platform } from '../platform';
 import ZimEditor from '../components/ZimEditor';
+import Pictorial from '../components/Pictorial';
 import { tokenizeForKaraoke, useReadAloudKaraoke } from '../hooks/useReadAloudKaraoke';
 import { KOKORO_VOICES } from '../lib/kokoroClient';
 import {
@@ -1553,7 +1554,9 @@ export const ReaderView: React.FC = () => {
                   </span>
                 </button>
 
-                {block.type === 'heading' ? (
+                {block.type === 'diagram' && block.pictorialFrames ? (
+                  <Pictorial frames={block.pictorialFrames} caption={block.content} anchor={block.semanticAnchor} />
+                ) : block.type === 'heading' ? (
                   <h2
                     data-semantic-anchor={block.semanticAnchor}
                     className={`font-headline text-headline-sm text-on-surface pt-gutter-sm rounded px-gutter-sm -mx-gutter-sm ${
