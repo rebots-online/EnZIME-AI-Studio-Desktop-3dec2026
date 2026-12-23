@@ -295,6 +295,10 @@ is `✅` until it is seen working in the app.
   Proof: `scripts/app_env.py` gives each edition its own id and switches, and stops on an unknown edition. Both web builds still to run.
 - [X] **CB-13 · Configuration and documents.** New keys are generic, bare when missing, listed in `DOCS/CONFIGURATION.md` and the Admin-Manual. Rubric rows for CB-01 to CB-12.
   Proof: `DOCS/CONFIGURATION.md`, `ENTITLEMENTS.md`, `FRONTEND_CONNECTIONS.md`, `TEST_RUBRIC.md` rows CHAT-01 to CHAT-10, README, `revenuecat-blueprint.json`, and the Admin-Manual build instructions.
+- [/] **CB-15 · Quiz on the open article.** "Quiz me on this article" in the Reader's assistant: questions written from the article's passages alone, marked on the device, each with the passage it came from; choices survive a restart. Accept: with a hosted key and with the on-device model, a quiz appears, a wrong choice shows the right one, and "Open the passage" lands on it.
+  Written 2026-12-22, not yet observed with a model: `src/chat/quiz.ts`, `src/chat/ui/Quiz.tsx`, `quiz()` in `src/chat/conversation.ts`. Observed: `tests/assistantPage.test.ts` (unmarkable questions are dropped); both editions build and the lite bundle holds none of it.
+- [/] **CB-16 · Page access by configuration.** `VITE_ASSISTANT_PAGE_ACCESS` = `off`, `read`, `limited` or `full`; `VITE_ASSISTANT_PAGE_WRITE_SET` names where `limited` may write. The model asks with a last `PAGE:` line; each action and each refusal is listed under the answer. Accept: at each level, a model's read, a write inside the slot and a write outside it behave as the level says.
+  Observed 2026-12-22 in a browser with hand-written actions (no model): off refuses all; read reads and refuses writes; limited writes only inside `[data-assistant-slot]` and drops images, scripts and `javascript:` links; full writes anywhere and still runs no script. Not yet observed: a model producing the `PAGE:` line.
 - [ ] **CB-14 · Four-platform build,** after every line above.
 
 ## Bundled prepper content

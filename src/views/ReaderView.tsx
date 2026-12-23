@@ -1605,6 +1605,8 @@ export const ReaderView: React.FC = () => {
               </div>
             );
           })}
+          {/* A place the assistant may write in when the build lets it (VITE_ASSISTANT_PAGE_ACCESS). Emptied when the article changes. */}
+          {import.meta.env.VITE_ENABLE_SYNTHESIS_CHATBOT === 'true' && <div key={article.id} data-assistant-slot="article" />}
         </div>
 
         {/* Article Footer Controls */}

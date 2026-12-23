@@ -36,6 +36,8 @@ export function buildMessages(params: {
   earlier: ChatMessage[];
   charsPerSource: number;
   turnsKept: number;
+  /** Added to the rules, for what this build lets the assistant do besides answering. */
+  extraRules?: string;
 }): ModelMessage[] {
   const history = params.earlier
     .filter((m) => m.role === 'person' || (m.text && m.state !== 'failed' && m.state !== 'rejected'))
@@ -46,7 +48,7 @@ export function buildMessages(params: {
       content: clip(m.text.replace(/\s*\[\d+\]/g, ''), 600),
     }));
   return [
-    { role: 'system', content: RULES },
+    { role: 'system', content: params.extraRules ? `${RULES}\n\n${params.extraRules}` : RULES },
     ...history,
     {
       role: 'user',

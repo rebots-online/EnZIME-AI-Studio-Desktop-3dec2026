@@ -72,6 +72,11 @@ Set and ready to change: `APP_HOSTED_AI_SPEND_SHARE` (0.40 of each payment), `AP
 `APP_MODEL_BASE_URL`, `REVENUECAT_OFFERING_CREDITS`, `REVENUECAT_OFFERING_LOCAL_AI`,
 `REVENUECAT_ENTITLEMENT_LOCAL_AI_UPDATES`.
 
+Page access: `VITE_ASSISTANT_PAGE_ACCESS` says what the assistant may do to the page the reader has open: `off` (lite),
+`read`, `limited` (the chatbot edition: writes only inside `VITE_ASSISTANT_PAGE_WRITE_SET`, by default the
+`[data-assistant-slot]` place under each article) or `full` (any element). Scripts and event handlers are removed at
+every level; `limited` also drops anything that loads from the network.
+
 `APP_SHARED_STORAGE_ROOT`, `APP_SHARED_STORAGE_ROOT_ANDROID` and `APP_SHARED_SDCARD_ROOT`
 are empty on purpose: the platform defaults apply.
 

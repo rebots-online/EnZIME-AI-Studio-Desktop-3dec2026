@@ -1,4 +1,5 @@
 /** Shared shapes of the assistant. Pure types, so any screen may import them. */
+import type { Quiz } from './quiz';
 
 /** Who writes the answer: the provider with the customer's own key, the model on this device, or nobody (the passages themselves). */
 export type EngineId = 'hosted' | 'on_device' | 'passages';
@@ -39,6 +40,10 @@ export interface ChatMessage {
   /** The saved answer this draft would replace if the reader accepts it. */
   replacesNoteId?: string;
   savedNoteId?: string;
+  /** A quiz in place of an answer. */
+  quiz?: Quiz;
+  /** What the assistant read or changed on the page for this answer, one sentence each. */
+  pageLog?: string[];
 }
 
 /** What the reader accepted, with the evidence as it stood then. Lives inside the note that holds the accepted words. */

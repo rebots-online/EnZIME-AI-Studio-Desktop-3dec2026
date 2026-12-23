@@ -2,11 +2,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useEnzime } from '../../context/EnzimeContext';
 import { useOnlineStatus } from '../../hooks/usePWAInstall';
-import { ask, loadConversation, newConversation, refreshAccess, stopAnswer, useConversation } from '../conversation';
+import { ask, loadConversation, newConversation, quiz, refreshAccess, stopAnswer, useConversation } from '../conversation';
 import { modelFor } from '../localModels';
 import type { LoadStep } from '../onDevice';
 import { Draft } from './Draft';
 import { PRIMARY, QUIET } from './parts';
+import { QuizCard } from './Quiz';
 
 const mib = (bytes: number): string => `${Math.round(bytes / (1024 * 1024)).toLocaleString()} MB`;
 
@@ -112,8 +113,17 @@ const AssistantPanel: React.FC<{ currentArticleId?: string }> = ({ currentArticl
                   <p className="text-body-md text-on-surface leading-relaxed whitespace-pre-line">
                     {message.text || <span className="text-on-surface-variant tabular-nums">{stepText(step)}</span>}
                   </p>
+                ) : message.quiz ? (
+                  <QuizCard message={message} />
                 ) : (
                   <Draft message={message} />
+                )}
+                {message.pageLog && (
+                  <ul className="mt-gutter-sm pt-gutter-sm border-t border-outline-variant text-[12px] text-on-surface-variant list-disc pl-5">
+                    {message.pageLog.map((line, n) => (
+                      <li key={n}>{line}</li>
+                    ))}
+                  </ul>
                 )}
               </article>
             )}
@@ -144,6 +154,23 @@ const AssistantPanel: React.FC<{ currentArticleId?: string }> = ({ currentArticl
       <div className="flex flex-wrap items-center justify-between gap-gutter-xs text-[12px] text-on-surface-variant">
         <span>{standing}</span>
         <span className="flex gap-gutter-md">
+          {here && here.blocks.length > 0 && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void quiz({
+                  article: here,
+                  engine,
+                  appUserId: entitlement.appUserId,
+                  onModelBytes: (localModelBytes) => updatePreferences({ localModelBytes }),
+                })
+              }
+              className="text-primary hover:underline min-h-[28px] disabled:opacity-50"
+            >
+              Quiz me on this article
+            </button>
+          )}
           <button type="button" onClick={() => navigate('S01')} className="text-primary hover:underline min-h-[28px]">
             Assistant settings
           </button>
