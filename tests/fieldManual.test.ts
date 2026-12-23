@@ -27,3 +27,14 @@ test('every article but the introduction names its sources', () => {
     .map((article) => article.title);
   assert.deepEqual(unsourced, ['About this manual and its limits']);
 });
+
+test('three articles carry a pictorial of at least three keyframes, each a complete still', () => {
+  const parsed = parseZimBinary(buildFieldManualZimBytes(owner).bytes);
+  const withPictorial = parsed.articles.filter((article) => article.html.includes('data-block-type="pictorial"'));
+  assert.equal(withPictorial.length, 3);
+  for (const article of withPictorial) {
+    const stills = article.html.match(/<svg data-keyframe="[^"]+" viewBox="0 0 320 180"/g) ?? [];
+    assert.ok(stills.length >= 3, `${article.title} has ${stills.length} keyframes`);
+    assert.ok(article.html.includes('<figcaption>'), `${article.title} has a caption`);
+  }
+});

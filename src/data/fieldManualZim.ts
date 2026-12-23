@@ -9,6 +9,7 @@
  * Not reviewed by a medical or radiation professional; the first article says so to the reader.
  */
 import { buildZimBinary, ZimInputArticle } from '../lib/zimBinary';
+import { PICTORIALS } from './fieldManualPictorials';
 
 export const FIELD_MANUAL_FILENAME = 'household_survival_manual_2026.zim';
 const CHECKED = '2026-12-22';
@@ -40,6 +41,7 @@ const articles: ZimInputArticle[] = [
     kicker: 'Nuclear emergency · Immediate actions',
     html: `
       <p>The rule for every radiation emergency is: get inside, stay inside, stay tuned. Material between you and the radiation is what protects you.</p>
+      ${PICTORIALS.takeCover}
       <h2>If you have warning or see the flash</h2>
       <ul>
         <li>Take cover from the blast behind anything that might offer protection.</li>
@@ -64,6 +66,7 @@ const articles: ZimInputArticle[] = [
       <p>Fallout is sand-like radioactive particles lifted by a ground burst. Its radiation drops quickly, becoming much less dangerous during the first 24 hours.</p>
       <h2>Where in the building</h2>
       <p>Go to the basement or the centre of a large building. Move away from windows and put as many walls as you can between you and the outside.</p>
+      ${PICTORIALS.whereToShelter}
       <h2>How long</h2>
       <p>Stay in the most protective place for the first 24 hours, unless there is an immediate danger such as fire, a gas leak, collapse or serious injury, or officials say it is safe to leave. Federal planning guidance gives at least 12 to 24 hours.</p>
       <ul>
@@ -209,6 +212,7 @@ const articles: ZimInputArticle[] = [
     kicker: 'Power · Generators',
     html: `
       <p>Generator exhaust contains carbon monoxide, a gas you cannot see or smell. One generator makes as much as hundreds of cars, and it can kill within minutes.</p>
+      ${PICTORIALS.generatorPlacement}
       <h2>Do</h2>
       <ul>
         <li>Run it outdoors, at least 20 feet from windows, doors and attached garages.</li>
