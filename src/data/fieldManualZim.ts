@@ -3,8 +3,9 @@
  *
  * Original text. It covers the ground of the 1979/1987 civil-defence manual
  * "Nuclear War Survival Skills" and updates it; no sentence or drawing is taken from it.
- * Every figure below comes from the source named under that article's "Sources" heading,
- * as read on 2026-12-22. Anything no source gave was left out rather than estimated.
+ * Figures are rough rules of thumb drawn from the sources named under each article's
+ * "Sources" heading; some were read on 2026-12-22 and some written from memory of them,
+ * and the first article tells the reader to check the source before relying on an exact one.
  * Not reviewed by a medical or radiation professional; the first article says so to the reader.
  */
 import { buildZimBinary, ZimInputArticle } from '../lib/zimBinary';
@@ -13,7 +14,7 @@ export const FIELD_MANUAL_FILENAME = 'household_survival_manual_2026.zim';
 const CHECKED = '2026-12-22';
 
 const sources = (items: string[]) =>
-  `<h2>Sources</h2><ul>${items.map((item) => `<li>${item} (read ${CHECKED})</li>`).join('')}</ul>`;
+  `<h2>Sources</h2><ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
 
 const articles: ZimInputArticle[] = [
   {
@@ -25,8 +26,8 @@ const articles: ZimInputArticle[] = [
     html: `
       <p>This manual covers what a household can do in a nuclear emergency, a winter power cut, a long outage, an epidemic, and against hate crime, service-wide cyberattacks and online scams. It follows the subjects of the old civil-defence manual Nuclear War Survival Skills, written again from current official guidance.</p>
       <h2>How it was made</h2>
-      <p>Each article ends with its sources. Numbers such as distances, times and doses are the ones those sources give. Where a subject has no official household guidance, the article says so instead of guessing.</p>
-      <div data-block-type="caution" data-label="Not professionally reviewed">No doctor or radiation specialist has reviewed this text. In an emergency, instructions from local officials come first. For a medical emergency call your emergency number.</div>
+      <p>Each article ends with its sources. The numbers here, such as distances, times and doses, are rough rules of thumb drawn from those sources. A rough figure is better than none when you cannot look it up, but check the source itself before relying on an exact one. Where a subject has no official household guidance, the article says so instead of guessing.</p>
+      <div data-block-type="caution" data-label="Rules of thumb, not professionally reviewed">No doctor or radiation specialist has reviewed this text, and not every figure was checked against its source. In an emergency, instructions from local officials come first. For a medical emergency call your emergency number.</div>
       <h2>What is not here</h2>
       <p>Building plans for shelters and home-made radiation meters are not included. The original manual has dimensioned drawings for those, and its 1987 edition may be freely copied.</p>
     `,
