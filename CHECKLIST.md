@@ -310,3 +310,4 @@ is `✅` until it is seen working in the app.
   Proof: `src/lib/pictorial.ts`, `src/components/Pictorial.tsx`, `src/data/fieldManualPictorials.ts`, parsed in `src/lib/storageDb.ts`. Not observed in a native build. Printing was not observed: the app has no print command.
 - [ ] **PC-04 · Keep pictorials when an article is edited.** The ZIM editor leaves diagram blocks out, so a saved edited copy of an article loses its pictorial.
 - [ ] **PC-05 · Remaining pictorials:** removing contaminated clothing, stranded-car steps, bleach drops per gallon, warming a person with hypothermia.
+- [ ] **PC-06 · Interactive-first content and assistant presentation formats.** After launch; the items are in `ROADMAP.md` Phase 1b.

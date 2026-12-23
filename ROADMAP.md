@@ -197,6 +197,15 @@ Client persists updated `EntitlementState` + `offlineLease` to IndexedDB -> Pro 
 - [ ] Launch **Integrated EnZIME Creator Distribution** directly inside the **EnZIME Library** tab (`creator_packs` offering + Stripe Connect Express 75/25 revenue share + automated license & SHA-256 preflight validator) per `§6`
 - [ ] Persist server `webhookLedger` in durable DB (SQLite/PostgreSQL) for multi-instance Cloud Run high availability
 
+### Phase 1b — Interactive-First Content (after launch, by decision 2026-12-22)
+Launch does not wait for these. Media and interactive exercises are to be a headline selling point, shown on Home, in the Library, in the manual's first article and in the store description.
+- [ ] Interactive-first authored ZIMs: every ZIM we write is designed as something to do (step-through, checklist, quiz, calculator), with plain text as the fallback. Starts with the household survival manual. Which exercise suits which content is not decided.
+- [ ] Pictorials for every manual article that describes an action, animation first with stills for paper. Three exist; the rest are CHECKLIST PC-05.
+- [ ] Drills and the reward loop (designed in the prototype, absent from the app; see `DOCS/HANDOFF.md`).
+- [ ] Assistant answers are interactive, not plain text (chatbot edition). `src/chat/quiz.ts` is the start.
+- [ ] A setting for how the assistant presents new content: interactive exhibit (default), lecture, or programmed learning (small steps, each followed by a question that decides the next step). Where the setting lives is not decided.
+- [ ] Printing an animation or video we did not author, by having a model pick the stills. Parked.
+
 ### Phase 2 — Community Launch, Off-Grid Mesh & On-Device AI Add-On (v1.2, higher edition only)
 - [ ] Launch self-hosted User/Prepper Community Portal and flip `VITE_ENABLE_COMMUNITY_PORTAL="true"`
 - [ ] Implement **LoRa Mesh Support** (`VITE_ENABLE_LORA_MESH`): Web Bluetooth / Web Serial + Android BLE/USB bridge to Meshtastic / MeshCore radios for off-grid messenger/SMS routing and micro-ZIM emergency chunk transfer
