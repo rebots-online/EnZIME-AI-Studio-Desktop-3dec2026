@@ -205,6 +205,7 @@ Launch does not wait for these. Media and interactive exercises are to be a head
 - [ ] Assistant answers are interactive, not plain text (chatbot edition). `src/chat/quiz.ts` is the start.
 - [ ] A setting for how the assistant presents new content: interactive exhibit (default), lecture, or programmed learning (small steps, each followed by a question that decides the next step). Where the setting lives is not decided.
 - [ ] Printing an animation or video we did not author, by having a model pick the stills. Parked.
+- [ ] **Improvise mode** for the assistant (chatbot edition; working name, asked for 2026-12-22 as a "MacGyver mode"): the person photographs or lists what they have to hand, and an on-device multimodal model (a Gemma or Qwen vision build) suggests how to make or fix what they need from it, drawing on the installed ZIMs. Not decided: the shipped name ("MacGyver" is a registered trademark, and a respelling does not get round that), which model, and how unsafe suggestions are kept out.
 
 ### Phase 2 — Community Launch, Off-Grid Mesh & On-Device AI Add-On (v1.2, higher edition only)
 - [ ] Launch self-hosted User/Prepper Community Portal and flip `VITE_ENABLE_COMMUNITY_PORTAL="true"`
