@@ -179,7 +179,7 @@ Markers: `[ ]` not started, `[X]` written, `✅` observed working by running it.
 - [ ] **A1-09 · `build_all.sh` and the run that certifies** — build set in place 2026-12-10 (architecture §7.11). Observed in the cloud session: preparation phase completes and writes the source and web archives; the native lanes need `cargo tauri`, `cargo cyclonedx` and the signing keystore on the build host. The certifying run on Linux and on a phone has not happened.
   - **Do:** Root `build_all.sh` (from v4's, paths adjusted) builds the interface, the Linux bundle and the Android APK and is the only place the version changes.
   - **Accept:** On Linux and on an Android phone in airplane mode from first launch: open a book, read an article, attach a note, close, reopen, tap the note, land on the passage.
-- [ ] **A1-10 · Re-attest the documents**
+- [x] **A1-10 · Re-attest the documents** ✅ acceptance checked 2026-12-24 at 207b006: the 106 commands registered in `src-tauri/src/lib.rs` were listed and compared with every command-shaped name in `DOCS/FRONTEND_CONNECTIONS.md`, `DOCS/UI_BACKEND_SEAMS.md`, `DOCS/HANDOFF.md` and architecture §1 to §3. Ten names had no registration and each was read in place: seven are paywall placement ids, `zim_blobs` is the browser's storage name, `zim_passage` is a field value and `reader_resources` is a source file. None is a command. Every command the Tauri adapter invokes is registered. The two §7.5 rows never written are marked superseded in §7.9. Not checked: the prose of those documents line by line against the built app.
   - **Do:** Bring `DOCS/FRONTEND_CONNECTIONS.md`, `DOCS/UI_BACKEND_SEAMS.md`, `DOCS/HANDOFF.md` and §1–§3 of the architecture into agreement with the built end state. Additive: superseded text is marked superseded, not removed.
   - **Accept:** Every command named in the documents is registered in `src-tauri/src/lib.rs`.
 
@@ -344,7 +344,7 @@ takes ticks and notes from the owner. A step is ticked here only when it has bee
 - [ ] **C2 · Windows: the same round trip** (Robin; A1-09)
 - [ ] **C3 · Android phone in airplane mode from first launch** (Robin; REL-LITE, A1-05)
 - [ ] **C4 · Fix what the device runs find, then rebuild** (Claude; A1-07) The two commands once listed as missing are superseded, see A1-07; what stays open is running the commands from an installed app.
-- [ ] **C5 · Bring the connection documents into line with the built app** (Claude; A1-10)
+- [x] **C5 · Bring the connection documents into line with the built app** (Claude; A1-10) Observed 2026-12-24: every command the documents name is registered; see A1-10.
 
 **D · Store and site inputs.** Values and accounts only you can supply. Everything in E and F waits on these, so they are worth starting now.
 
