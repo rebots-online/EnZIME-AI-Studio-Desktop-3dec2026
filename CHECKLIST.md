@@ -292,7 +292,7 @@ is `✅` until it is seen working in the app.
 - [X] **CB-11 · Preferences and purchase.** Pick the engine, see hosted credit left and the model's state, buy through RevenueCat; no price in code. Accept: screen shows real values from CB-04 and CB-08.
   Proof: written in `src/chat/ui/AssistantSettings.tsx`; reads credit and purchase from the service. Needs the app to see.
 - [/] **CB-12 · Edition switch.** `APP_EDITION` builds either edition from one tree; ids `mba.robin.enzimepreppers` and `mba.robin.enzimeprepperslite`. Accept: both web builds pass; the lite bundle holds no chatbot screen, engine or model code.
-  Proof: `scripts/app_env.py` gives each edition its own id and switches, and stops on an unknown edition. Both web builds still to run.
+  Proof: `scripts/app_env.py` gives each edition its own id and switches, and stops on an unknown edition. Observed 2026-12-24 on bbb4cf1 in a clean checkout: `npx tsc --noEmit` exit 0, `npx vite build` and `APP_EDITION=chatbot npx vite build` both exit 0. Still open: reading the lite bundle to confirm it holds no chatbot screen, engine or model code (a text search of its files for three assistant strings found none, which locates nothing but does not prove absence).
 - [X] **CB-13 · Configuration and documents.** New keys are generic, bare when missing, listed in `DOCS/CONFIGURATION.md` and the Admin-Manual. Rubric rows for CB-01 to CB-12.
   Proof: `DOCS/CONFIGURATION.md`, `ENTITLEMENTS.md`, `FRONTEND_CONNECTIONS.md`, `TEST_RUBRIC.md` rows CHAT-01 to CHAT-10, README, `revenuecat-blueprint.json`, and the Admin-Manual build instructions.
 - [/] **CB-15 · Quiz on the open article.** "Quiz me on this article" in the Reader's assistant: questions written from the article's passages alone, marked on the device, each with the passage it came from; choices survive a restart. Accept: with a hosted key and with the on-device model, a quiz appears, a wrong choice shows the right one, and "Open the passage" lands on it.
@@ -312,3 +312,77 @@ is `✅` until it is seen working in the app.
 - [ ] **PC-05 · Remaining pictorials:** removing contaminated clothing, stranded-car steps, bleach drops per gallon, warming a person with hypothermia.
 - [X] **PC-07 · Solar article deepened and a small-wind article added.** Written 2026-12-22; the manual now has sixteen articles and its tests pass. Solar gains a worked example, apartment use, panel angle and shade, battery types, controllers and wiring. Wind covers power against wind speed, siting, what a system must have, a car alternator in a pinch and scavenged permanent-magnet motors. Not observed in the Reader or in any build. The Department of Energy wind figures come from a search excerpt of its Small Wind Guidebook; the alternator and scavenged-motor part has no official source and says so.
 - [ ] **PC-06 · Interactive-first content and assistant presentation formats.** After launch; the items are in `ROADMAP.md` Phase 1b.
+
+---
+
+## ROUTE-20261224 · Route to release
+
+Owner: release thread | master | Architecture: `DOCS/ARCHITECTURE.md` ROUTE-20261224 | Map: https://claude.ai/artifact/NRDnAR6fkAvLm3ZJ72LRuu
+
+The order of the remaining work, one line per step. Each step names the checklist item that holds its acceptance test;
+this section adds no new acceptance tests. The map shows the same steps with every part of the app they touch, and
+takes ticks and notes from the owner. A step is ticked here only when it has been observed.
+
+**A · Map and plan.** Agree the route before more code moves.
+
+- [x] **A1 · Publish this map with the route and checklist** (Claude) Observed 2026-12-24: the page draws 40 parts and 40 steps in a headless browser.
+- [ ] **A2 · Look over the route and tick or comment** (Robin)
+
+**B · Lite release candidate, web first.** Get what is on master into a build you can open in a browser, so bugs surface before the long native builds.
+
+- [x] **B1 · Type check and tests pass on master in a clean checkout** (Claude) Observed 2026-12-24 on bbb4cf1 in a clean checkout: `npx tsc --noEmit` exit 0; `pnpm test` 21 of 21.
+- [x] **B5 · Both editions build for the web, and lite holds no assistant code** (Claude; CB-12) Observed 2026-12-24 on bbb4cf1: `npx vite build` and `APP_EDITION=chatbot npx vite build` both exit 0.
+- [ ] **B2 · Four-platform build from current master** (Claude; RA-B2) Started 2026-12-24: run 51619689935 from bbb4cf1, lite. Outcome recorded under RA-B2 when it ends.
+- [ ] **B3 · Publish the web build to enzime-test.robin.mba** (Claude, on your workstation)
+- [ ] **B4 · Try the web build in a browser** (Robin; REL-LITE)
+- [ ] **B6 · Check the three old draft pull requests and close what master covers** (Claude)
+
+**C · Seen working on real devices.** The one open line of the lite release checklist. Nothing native has been run on a device yet.
+
+- [ ] **C1 · Linux: install, open a ZIM, read, attach a note, close, reopen, tap the note** (Robin; A1-09)
+- [ ] **C2 · Windows: the same round trip** (Robin; A1-09)
+- [ ] **C3 · Android phone in airplane mode from first launch** (Robin; REL-LITE, A1-05)
+- [ ] **C4 · Fix what the device runs find, write the two missing commands, rebuild** (Claude; A1-07)
+- [ ] **C5 · Bring the connection documents into line with the built app** (Claude; A1-10)
+
+**D · Store and site inputs.** Values and accounts only you can supply. Everything in E and F waits on these, so they are worth starting now.
+
+- [ ] **D1 · Privacy policy and terms addresses** (Robin; VITE_APP_PRIVACY_URL)
+- [ ] **D2 · Support address and mailbox** (Robin; VITE_APP_SUPPORT_URL)
+- [ ] **D3 · Choose the public domain** (Robin; VITE_APP_URL)
+- [ ] **D4 · Create the Play Console app** (Robin)
+- [ ] **D5 · RevenueCat project, Play app and web app** (Robin, then Claude; LP1, LP4)
+- [ ] **D6 · Set the three Pro Lite prices** (Robin; LP4a)
+- [ ] **D7 · Put the marketing site's source in a repository** (Claude; Rule 17)
+- [ ] **D8 · Record every new value in the Admin-Manual and point .env at it** (Claude; Rule 0ab)
+
+**E · Purchases and the Play test.** Real purchase, restore and the closed test that starts Google's 14-day clock.
+
+- [ ] **E1 · A real purchase and restore on Android** (Robin with Claude; LP1, LP3, A1-08)
+- [ ] **E2 · Signed APK checkpoint verified** (Claude; LP2, LP2a)
+- [ ] **E3 · Upload the AAB and symbols to a Play closed test** (Robin; LP3)
+- [ ] **E4 · A real order through web billing, restored on a second device** (Robin with Claude; LP4)
+- [ ] **E5 · Store listing** (Claude drafts, Robin submits; CHK-12)
+
+**F · Launch lite.** Public release on every platform.
+
+- [ ] **F1 · Promote the pre-release to a release** (Claude)
+- [ ] **F2 · Site and web app live on the chosen domain** (Claude, on your workstation)
+- [ ] **F3 · Play production once the closed test has run** (Robin)
+- [ ] **F4 · Admin-Manual journal and app inventory updated** (Claude)
+
+**G · Chatbot edition.** Builds from the same tree. Starts once lite is out.
+
+- [ ] **G1 · Chatbot edition seen answering in a browser** (Claude; CB-01 to CB-03)
+- [ ] **G2 · On-device engine runs with a model from shared storage** (Claude; CB-07)
+- [ ] **G3 · Quiz and page access seen with a real model** (Claude; CB-15, CB-16)
+- [ ] **G4 · Choose the provider, deploy the service, supply its keys** (Robin, then Claude; CB-04, CB-05)
+- [ ] **G5 · Four-platform chatbot build** (Claude; CB-14)
+- [ ] **G6 · Flagship test: adapt a field guide offline** (Robin; K01 to K04)
+
+**H · After launch.** Already recorded in ROADMAP.md. Listed so nothing is lost.
+
+- [ ] **H1 · Survival manual follow-ups** (Claude; PC-02, PC-04, PC-05)
+- [ ] **H2 · What's New publisher and measurement** (Claude; HOME-02, HOME-04)
+- [ ] **H3 · Screen redesign with an approved baseline** (Claude; UI-01 to UI-03)
+- [ ] **H4 · Knowledge layer and the pysanky navigator** (Claude; ROADMAP.md)

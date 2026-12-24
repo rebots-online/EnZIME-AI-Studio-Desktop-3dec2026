@@ -475,3 +475,21 @@ engine cannot run, the matching passages are shown with one line saying why.
 
 **Editions.** `APP_EDITION` picks a tracked file `.env.<edition>` layered between `.env` and `.env.example`; every
 configuration reader applies the same order. `.env.example` alone is lite, unchanged.
+
+---
+
+## ROUTE-20261224 · Architecture map and route to release
+
+Date 2026-12-24 | Branch master | Checklist section ROUTE-20261224 | No change to the app's design.
+
+The whole app is drawn as one map, kept beside this document: https://claude.ai/artifact/NRDnAR6fkAvLm3ZJ72LRuu.
+It shows 40 parts in 8 areas (screens, app core, browser and PWA, native shell, assistant, services, release, distribution),
+the connections between them from §2 and CHATBOT-20261222, and for each part whether it was seen working, is written but
+not yet seen on a device, has open work, or waits until after launch. A part is marked seen working only where
+`CHECKLIST.md` records the observation.
+
+The same page holds the route to release as a checklist, phases A to H: map and plan; lite release candidate, web
+first; seen working on real devices; store and site inputs; purchases and the Play test; launch lite; chatbot edition;
+after launch. Each step points at the checklist item that holds its acceptance test. The owner ticks steps and leaves
+notes on the page; those are read back before each working session and the outcome is recorded in `CHECKLIST.md`,
+which stays the record. The map is redrawn when a part or a connection in this document changes.
