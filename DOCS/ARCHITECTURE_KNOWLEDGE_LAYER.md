@@ -653,3 +653,113 @@ tests/
 Still open from the roadmap and not answered here: the shipped name of Improvise mode, its models, how unsafe
 suggestions are kept out, where the "find my sh*" project lives, the corrected charge curve and the Fabergé variant
 from the v4 ledger.
+
+---
+
+## 10. brAInstormer: the board that is the architecture
+
+Owner, 2026-12-24: the architecture should be both a visual representation and a functional one, a board whose
+modules are "filled in" with the actual code "like a christmas tree adorned in code modules", using brAInstormer
+(`github.com/rebots-online/brAInstormer`), and picking up useful features of its predecessors that were lost on the
+way.
+
+### 10.1 What was read
+
+`rebots-online/brAInstormer` at its `master` head (last push 2026-11-16): `README.md`, `app/graph.ts`,
+`app/scene-sync.ts`, `app/studio.tsx`, `app/canvas.tsx`, `public/docs/lineage-audit.md` and the headings, module table
+and host-integration sections of `public/docs/brAInstormer-PRD-Architecture-Launch.md`. The predecessor repositories
+(excallmdraw, tljustdraw, branstormer, barnstormer, the two tauri2 continuations) were not opened; what is said about
+them below comes from that repository's own lineage audit.
+
+### 10.2 The board for this architecture
+
+`DOCS/boards/knowledge-layer.brainstormer.json` holds sections 2 to 9 of this document as a brAInstormer graph
+(`schemaVersion: 1`): 38 nodes and 47 wires. It passes brAInstormer's own `validateGraph`.
+
+- Each **component** node is one module of the AST in section 5, and its `refs` are the files that make it up. That
+  list is where the code hangs on the tree.
+- **Status** uses brAInstormer's existing words: `Live demo` for code that exists in this repository, `Planned` for
+  what is not built. Every file under a `Live demo` node exists; no file under a `Planned` node does.
+- **Requirement** nodes are the owner's decisions, **decision** nodes are the proposals in section 9, and
+  **evidence** nodes are the experiments in section 8.
+
+brAInstormer cannot open this file yet. Its boards are the four samples compiled into `app/graph.ts`; there is no
+"open a graph file" control.
+
+### 10.3 How the two fit
+
+```mermaid
+flowchart LR
+  subgraph B["brAInstormer"]
+    AG["AppGraph: nodes, wires, state"]
+    TX["Transaction dispatcher: validate, apply, undo"]
+    CA["Canvas adapter (Excalidraw)"]
+    SB["Source bridge: AST import, source anchors, patch preview (planned, M-09)"]
+    HA["Host adapters (planned, M-11)"]
+  end
+  subgraph E["EnZIME"]
+    TC["Thinkspace canvas in the Creator Studio"]
+    TR["Triples in the knowledge bundle"]
+    PS["Passages and notes"]
+    RD["Reader"]
+    NV["Knowledge Pysanky navigator"]
+  end
+  subgraph R["A code repository"]
+    AR["Architecture board (.brainstormer.json)"]
+    SRC["Source files"]
+  end
+  CA --> AG --> TX
+  HA --> TC
+  TC -- "a drawn link is a triple" --> TR
+  HA -- "EntityReferenceAdapter: passage ids" --> PS
+  HA -- "open source" --> RD
+  HA -- "SelectionAdapter: shared selection" --> NV
+  AR --> AG
+  SB -- "node.refs to files and exports" --> SRC
+  SRC -- "exists, exports present, tests pass" --> AR
+```
+
+- **In EnZIME** (proposed). The thinkspace canvas of section 4.4 is brAInstormer embedded through the host contract
+  its PRD already defines in its section 9: EnZIME keeps ownership of ZIM content, passages, notes and search; the
+  board shows them by reference and sends typed commands back. A wire drawn between two passages becomes a `Triple`
+  with `by: "author"`. The 2D board and the 6-DOF navigator share selection, as that PRD's "2D and 6DoF" paragraph
+  says. This replaces writing a new canvas in `src/studio/ThinkspaceCanvas.tsx`; that file becomes the adapter.
+- **For architecture** (the owner's request). A board is the architecture, and each node knows its files. The board
+  shows at a glance which modules are empty and which are filled, and filling one is done from the board.
+
+### 10.4 What brAInstormer needs before the tree can be adorned
+
+| # | Needed | Today |
+| :--- | :--- | :--- |
+| 1 | Open and save a graph file | Samples are compiled in; `/api/export` writes only |
+| 2 | A node kind and statuses for code: empty, written, tested, drifted | Seven kinds; four statuses made for the product plan |
+| 3 | Source anchors on a node: file, exported names, revision | `refs` is a list of free strings |
+| 4 | Status worked out from the repository, not typed by hand: file exists, exports present, tests pass | Status is typed |
+| 5 | Two-way: open the file from the node; change the node when the code changes; a reviewable patch when the node changes | Not built (README: "source AST actualization" is not implemented; `Decompose` shows the JSON graph) |
+| 6 | More than 100 nodes, with containers so a module can hold its functions | `validateGraph` stops at 100 nodes and 200 wires; no containment |
+| 7 | An agent that proposes transactions through the same dispatcher | Planned (M-08) |
+| 8 | Host adapters for EnZIME | Planned (M-11) |
+
+### 10.5 Features of the predecessors worth picking back up
+
+From brAInstormer's lineage audit. Each is present in an older repository and absent from the current proof.
+
+| Feature | Where it was | Why it matters here |
+| :--- | :--- | :--- |
+| Typed mutation union of 11 operations with one dispatcher and event subscription | `brAInstormer-tauri2-master`, `mutations/` | The current proof has only `connect` and `runButton`; filling a node with code is a new mutation, and every actor should go through one door |
+| Timed replay of mutations (play, pause, resume, stop) | same, `animation/AnimationScheduler.ts` | Replaying how an architecture was built; the audit lists clock defects to repair |
+| Agent runtime, tool registry, context composer, barge-in, OpenAI-compatible streaming adapter, model router | same, `agent/` | The agent that fills nodes; the audit lists six defects to repair, not inherit |
+| Real scene import and export (`serializeAsJSON`, `getFiles`, `addFiles`, `updateScene`), `CanvasAPI` and snapshot boundaries | `tljustdraw` | Opening and saving boards, item 1 above |
+| Model catalogue with remote, static and bundled fallback | `tljustdraw`, `useModelCatalog.ts` | Works offline, which EnZIME needs |
+| Floating, movable panels; horizontal, vertical and floating chat dock; persisted font sizing | `branstormer`, `workspaceLayout.ts` | The studio's layout on phone and desktop |
+| Library import by URL or file with attribution; `.excalidrawlib` items made into working components with licence data | `barnstormer` PRD; current PRD BR-12 | Pictorial and diagram stencils for authored ZIMs |
+| Roles: summariser, grouper, critic, scribe; operations queue with undo; provenance-linked chat; replay | `branstormer/PRD_Barnstormer.md` | Triple suggestion and review in the knowledge panel are the same pattern |
+| Specialisation profiles: `prompt.md`, `tools.json`, shapes, templates, `config.json` (brainstorm, ops, flow, docs) | `excallmdraw`, `PRODUCT-FAMILY-VISION.md` | An "architecture" profile and an "EnZIME thinkspace" profile are two such profiles |
+| Live status overlays and tool bindings on shapes; two-way interaction with real services | `excallmdraw`, `DEVOPS-DASHBOARD-SPECIALIZATION.md` | This is the adorned tree: a shape that shows a module's real state and acts on it |
+| Document objects, cross-reference, hypergraph and vector relationships on the canvas | `excallmdraw`, CanvasDocs use cases | The same relations this document stores as embeddings and triples |
+| Export to hKG (JSON-LD, Neo4j, Qdrant) | `barnstormer` PRD | A second home for triples and vectors |
+| Eight wordmark variants, mascot, light and dark palettes | `Robin-s-AI-World/brAInstormer`, `brand/` | Visual identity |
+
+The audit also records what not to carry over: simulated sign-in and purchases, agent replies that echo text,
+recording functions that are returned but not defined, and an embedding call that returns a fixed value.
+

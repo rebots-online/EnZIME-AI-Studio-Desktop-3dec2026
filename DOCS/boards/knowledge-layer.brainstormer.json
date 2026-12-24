@@ -1,0 +1,900 @@
+{
+ "schemaVersion": 1,
+ "id": "enzime-knowledge-layer",
+ "title": "EnZIME · Knowledge layer",
+ "description": "Proposed architecture, 2026-12-24. Live demo marks code that exists in the repository; Planned marks what is not built. Each component lists its files in refs.",
+ "nodes": [
+  {
+   "id": "r-optional",
+   "kind": "requirement",
+   "title": "Optional\nby design",
+   "summary": "No bundle, no change.",
+   "detail": "Decided 2026-12-22. A ZIM with no knowledge bundle opens and works exactly as it does today. No release depends on bundles.",
+   "status": "Planned",
+   "x": 30,
+   "y": 65,
+   "width": 320,
+   "height": 180,
+   "refs": []
+  },
+  {
+   "id": "r-place",
+   "kind": "requirement",
+   "title": "Inside, sidecar\nor both",
+   "summary": "The author chooses.",
+   "detail": "Decided 2026-12-24. Embeddings and triples sit inside the ZIM, in a sidecar beside it, or both. The author picks in the creator studio.",
+   "status": "Planned",
+   "x": 430,
+   "y": 65,
+   "width": 320,
+   "height": 180,
+   "refs": []
+  },
+  {
+   "id": "r-rewrite",
+   "kind": "requirement",
+   "title": "Rewrite ZIMs\nfrom elsewhere",
+   "summary": "Take in, enrich, edit later.",
+   "detail": "Decided 2026-12-24. A ZIM made elsewhere (for example a reduced-size Wikipedia) can be rewritten with a bundle inside and edited further. The result is a new file; the source licence applies.",
+   "status": "Planned",
+   "x": 830,
+   "y": 65,
+   "width": 320,
+   "height": 180,
+   "refs": []
+  },
+  {
+   "id": "r-usp",
+   "kind": "requirement",
+   "title": "Cross-library\ndiscovery",
+   "summary": "Latent and analogous relations.",
+   "detail": "Decided 2026-12-22. Vectors surface relations and parallel implementations that keyword search hides. Key selling point of full EnZIME for researchers, students and academics.",
+   "status": "Planned",
+   "x": 1230,
+   "y": 65,
+   "width": 320,
+   "height": 180,
+   "refs": []
+  },
+  {
+   "id": "r-hud",
+   "kind": "requirement",
+   "title": "HUD shows the\ntrue figures",
+   "summary": "Numbers, not screen distance.",
+   "detail": "Decided 2026-12-24. The navigator HUD shows quantitative relatedness from the vectors, because three dimensions distort the real distances.",
+   "status": "Planned",
+   "x": 1630,
+   "y": 65,
+   "width": 320,
+   "height": 180,
+   "refs": []
+  },
+  {
+   "id": "r-egg",
+   "kind": "requirement",
+   "title": "The egg is\nthe signature",
+   "summary": "Reticle, launcher, overcharge glitch.",
+   "detail": "Decided 2026-12-24. The pysanky egg launcher is the navigator personality and signature. Reticle and overcharge glitch are carried over faithfully from the ThinkSpace Navigator.",
+   "status": "Planned",
+   "x": 2030,
+   "y": 65,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "VENDORED/rebots-online/EnZIME-v4/VENDOR/knowledge-pysanky/thinkspace-navigatorv1107.tsx",
+    "VENDORED/rebots-online/EnZIME-v4/VENDOR/knowledge-pysanky/knowledgepysanky-v102.tsx"
+   ]
+  },
+  {
+   "id": "ui-studio",
+   "kind": "component",
+   "title": "Creator Studio",
+   "summary": "Articles, canvas, pictorials, knowledge.",
+   "detail": "Hosts article editing, the thinkspace canvas, pictorials and the knowledge panel. Owner: think Inkscape, but for thinkspaces.",
+   "status": "Planned",
+   "x": 30,
+   "y": 365,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/studio/StudioView.tsx"
+   ]
+  },
+  {
+   "id": "ui-canvas",
+   "kind": "component",
+   "title": "Thinkspace canvas\n(brAInstormer)",
+   "summary": "A drawn link is a triple.",
+   "detail": "The brAInstormer surface embedded through its host adapters. Concepts and links drawn here are written as triples by the author.",
+   "status": "Planned",
+   "x": 430,
+   "y": 365,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/studio/ThinkspaceCanvas.tsx"
+   ]
+  },
+  {
+   "id": "ui-kpanel",
+   "kind": "component",
+   "title": "Knowledge panel",
+   "summary": "Models, triples, placement.",
+   "detail": "Pick embedding models, review model-suggested triples, choose inside, sidecar or both, then build.",
+   "status": "Planned",
+   "x": 830,
+   "y": 365,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/studio/KnowledgePanel.tsx",
+    "src/studio/buildKnowledge.ts",
+    "src/studio/suggestTriples.ts"
+   ]
+  },
+  {
+   "id": "ui-editor",
+   "kind": "component",
+   "title": "ZimEditor",
+   "summary": "Article editing.",
+   "detail": "Exists. Becomes the article-editing part of the studio.",
+   "status": "Live demo",
+   "x": 1230,
+   "y": 365,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/components/ZimEditor.tsx"
+   ]
+  },
+  {
+   "id": "ui-reader",
+   "kind": "component",
+   "title": "Reader",
+   "summary": "Viewer-mode toggle added.",
+   "detail": "Exists. Gains the toggle between reading and the navigator, and the related passages panel.",
+   "status": "Live demo",
+   "x": 1630,
+   "y": 365,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/views/ReaderView.tsx"
+   ]
+  },
+  {
+   "id": "ui-related",
+   "kind": "component",
+   "title": "Related passages",
+   "summary": "Side by side, with the figure.",
+   "detail": "Shows the two passages, the similarity figure and the triple that links them. Safety content is labelled see also.",
+   "status": "Planned",
+   "x": 2030,
+   "y": 365,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/components/RelatedPassages.tsx"
+   ]
+  },
+  {
+   "id": "ui-nav",
+   "kind": "component",
+   "title": "Knowledge Pysanky\nnavigator",
+   "summary": "6-DOF flight, HUD, eggs.",
+   "detail": "Scene of passages at projected positions, triples as links, flight with wheel as forward thrust, reticle and egg launcher, HUD readings.",
+   "status": "Planned",
+   "x": 2430,
+   "y": 365,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/navigator/NavigatorView.tsx",
+    "src/navigator/layout.ts",
+    "src/navigator/hud.ts",
+    "src/navigator/flight.ts",
+    "src/navigator/reticle.ts",
+    "src/navigator/eggs.ts"
+   ]
+  },
+  {
+   "id": "ui-improvise",
+   "kind": "component",
+   "title": "Improvise mode",
+   "summary": "Scan, list, plan.",
+   "detail": "Camera scan with boxes, a correctable found-items list, and steps that use only listed items. Chatbot edition only.",
+   "status": "Planned",
+   "x": 2830,
+   "y": 365,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/improvise/ImproviseView.tsx",
+    "src/improvise/detector.ts",
+    "src/improvise/foundItems.ts",
+    "src/improvise/plan.ts",
+    "src/improvise/types.ts"
+   ]
+  },
+  {
+   "id": "k-types",
+   "kind": "component",
+   "title": "knowledge/types",
+   "summary": "Passage, set, triple, bundle.",
+   "detail": "Passage, EmbeddingSetInfo, EmbeddingSet, Triple, Predicate, KnowledgeManifest, KnowledgeBundle, Placement, Neighbour.",
+   "status": "Planned",
+   "x": 30,
+   "y": 665,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/knowledge/types.ts"
+   ]
+  },
+  {
+   "id": "k-passages",
+   "kind": "component",
+   "title": "knowledge/passages",
+   "summary": "Blocks to passages.",
+   "detail": "passagesOf and passageText. A passage id equals the block semanticAnchor that notes already use.",
+   "status": "Planned",
+   "x": 430,
+   "y": 665,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/knowledge/passages.ts"
+   ]
+  },
+  {
+   "id": "k-codec",
+   "kind": "component",
+   "title": "knowledge/codec",
+   "summary": "Bundle to entries and back.",
+   "detail": "encodeBundle, decodeBundle, quantize, sidecarFilename. One codec for inside and sidecar.",
+   "status": "Planned",
+   "x": 830,
+   "y": 665,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/knowledge/codec.ts",
+    "tests/knowledgeCodec.test.ts"
+   ]
+  },
+  {
+   "id": "k-resolver",
+   "kind": "component",
+   "title": "knowledge/resolver",
+   "summary": "Open, merge, drop stale.",
+   "detail": "openBundle, mergeBundles, dropStale, usableSets. Ignores a sidecar whose ZIM UUID differs.",
+   "status": "Planned",
+   "x": 1230,
+   "y": 665,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/knowledge/resolver.ts",
+    "tests/knowledgeResolver.test.ts"
+   ]
+  },
+  {
+   "id": "k-sim",
+   "kind": "component",
+   "title": "knowledge/similarity",
+   "summary": "Dot products.",
+   "detail": "similarity, nearest, nearestToVector, relatedAcross. Compares across ZIMs only within one model.",
+   "status": "Planned",
+   "x": 1630,
+   "y": 665,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/knowledge/similarity.ts",
+    "tests/knowledgeSimilarity.test.ts"
+   ]
+  },
+  {
+   "id": "k-graph",
+   "kind": "component",
+   "title": "knowledge/graph",
+   "summary": "Walk the triples.",
+   "detail": "edgesOf, linking, pathBetween.",
+   "status": "Planned",
+   "x": 2030,
+   "y": 665,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/knowledge/graph.ts"
+   ]
+  },
+  {
+   "id": "k-parallax",
+   "kind": "component",
+   "title": "knowledge/parallax",
+   "summary": "Unproven.",
+   "detail": "anchorProfile, parallaxSimilarity, pickAnchors. Owner: it is just the tension using intersecting vectors from the embedding. Used by nothing until experiment E1 is run.",
+   "status": "Planned",
+   "x": 2430,
+   "y": 665,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/knowledge/parallax.ts"
+   ]
+  },
+  {
+   "id": "k-embedder",
+   "kind": "component",
+   "title": "knowledge/embedder",
+   "summary": "Runs the embedding model.",
+   "detail": "listEmbeddingModels, ensureEmbeddingModel, embed. Loaded only when used.",
+   "status": "Planned",
+   "x": 2830,
+   "y": 665,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/knowledge/embedder.ts"
+   ]
+  },
+  {
+   "id": "l-zimbin",
+   "kind": "component",
+   "title": "zimBinary",
+   "summary": "Build and parse a ZIM.",
+   "detail": "Exists. Gains extraEntries on build and parse, and the header UUID. Without extra entries its output is unchanged.",
+   "status": "Live demo",
+   "x": 30,
+   "y": 965,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/lib/zimBinary.ts",
+    "tests/zimExtraEntries.test.ts"
+   ]
+  },
+  {
+   "id": "l-store",
+   "kind": "component",
+   "title": "storageDb",
+   "summary": "HTML to anchored blocks.",
+   "detail": "Exists. htmlToArticleBlocks makes the stable anchors. Its 60-block cap is to be lifted.",
+   "status": "Live demo",
+   "x": 430,
+   "y": 965,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/lib/storageDb.ts"
+   ]
+  },
+  {
+   "id": "l-zimedit",
+   "kind": "component",
+   "title": "zimEdit",
+   "summary": "Edited and derived ZIMs.",
+   "detail": "Exists. EditedZimRequest gains the knowledge bundle and its placement.",
+   "status": "Live demo",
+   "x": 830,
+   "y": 965,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/lib/zimEdit.ts"
+   ]
+  },
+  {
+   "id": "l-license",
+   "kind": "component",
+   "title": "zimLicense",
+   "summary": "Licence check.",
+   "detail": "Exists. Gains the check shown before rewriting a ZIM from elsewhere.",
+   "status": "Live demo",
+   "x": 1230,
+   "y": 965,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/lib/zimLicense.ts"
+   ]
+  },
+  {
+   "id": "l-retrieval",
+   "kind": "component",
+   "title": "chat/retrieval",
+   "summary": "Sources for the assistant.",
+   "detail": "Exists. gatherSources keeps its signature and adds vector candidates when a usable set exists.",
+   "status": "Live demo",
+   "x": 1630,
+   "y": 965,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/chat/retrieval.ts"
+   ]
+  },
+  {
+   "id": "p-kport",
+   "kind": "component",
+   "title": "KnowledgePort",
+   "summary": "Sidecar and inside reads.",
+   "detail": "readInside, readSidecar, writeSidecar, removeSidecar. Optional on EnzimePlatform.",
+   "status": "Planned",
+   "x": 2030,
+   "y": 965,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/platform/ports.ts"
+   ]
+  },
+  {
+   "id": "p-browser",
+   "kind": "component",
+   "title": "Browser shell",
+   "summary": "IndexedDB.",
+   "detail": "Exists. Gains KnowledgePort over IndexedDB.",
+   "status": "Live demo",
+   "x": 2430,
+   "y": 965,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/platform/browser/index.ts"
+   ]
+  },
+  {
+   "id": "p-tauri",
+   "kind": "component",
+   "title": "Tauri shell",
+   "summary": "Android, Windows, Linux.",
+   "detail": "Exists. Gains KnowledgePort over four new commands.",
+   "status": "Live demo",
+   "x": 2830,
+   "y": 965,
+   "width": 320,
+   "height": 180,
+   "refs": [
+    "src/platform/tauri/index.ts",
+    "src-tauri/src/ipc/knowledge.rs"
+   ]
+  },
+  {
+   "id": "s-inside",
+   "kind": "component",
+   "title": "Bundle inside\nthe ZIM",
+   "summary": "X namespace, enzime/ prefix.",
+   "detail": "knowledge.json, passages.json, vec/<setId>.i8, triples.jsonl as entries of the ZIM.",
+   "status": "Planned",
+   "x": 30,
+   "y": 1265,
+   "width": 320,
+   "height": 180,
+   "refs": []
+  },
+  {
+   "id": "s-sidecar",
+   "kind": "component",
+   "title": "Sidecar file",
+   "summary": "<zim>.knowledge.zim",
+   "detail": "A small ZIM beside the source, bound to it by UUID and SHA-256, holding the same four entry kinds.",
+   "status": "Planned",
+   "x": 430,
+   "y": 1265,
+   "width": 320,
+   "height": 180,
+   "refs": []
+  },
+  {
+   "id": "d-wins",
+   "kind": "decision",
+   "title": "Sidecar wins\nfor the same model",
+   "summary": "Proposed.",
+   "detail": "Sets merge by model; the sidecar set replaces the inside one. Alternative: inside wins, or newest wins. Owner to confirm.",
+   "status": "Planned",
+   "x": 830,
+   "y": 1265,
+   "width": 320,
+   "height": 180,
+   "refs": []
+  },
+  {
+   "id": "d-vec",
+   "kind": "decision",
+   "title": "256 numbers,\none byte each",
+   "summary": "Proposed.",
+   "detail": "Normalised int8 vectors so similarity is a dot product. Alternative: half floats, or 384 or 768 numbers. Owner to confirm.",
+   "status": "Planned",
+   "x": 1230,
+   "y": 1265,
+   "width": 320,
+   "height": 180,
+   "refs": []
+  },
+  {
+   "id": "d-lite",
+   "kind": "decision",
+   "title": "Lite reads,\nchatbot builds",
+   "summary": "Proposed.",
+   "detail": "Lite can use bundles for related passages and the navigator. Building needs the chatbot edition or the studio. Owner to confirm.",
+   "status": "Planned",
+   "x": 1630,
+   "y": 1265,
+   "width": 320,
+   "height": 180,
+   "refs": []
+  },
+  {
+   "id": "e1",
+   "kind": "evidence",
+   "title": "E1 parallax",
+   "summary": "Does it track human judgement?",
+   "detail": "Compare similarity with parallaxSimilarity over 8, 16 and 32 anchors on passages with human-rated relatedness.",
+   "status": "Planned",
+   "x": 2030,
+   "y": 1265,
+   "width": 320,
+   "height": 180,
+   "refs": []
+  },
+  {
+   "id": "e2",
+   "kind": "evidence",
+   "title": "E2 quantising",
+   "summary": "What does int8 lose?",
+   "detail": "Compare rankings from float vectors and int8 rows.",
+   "status": "Planned",
+   "x": 2430,
+   "y": 1265,
+   "width": 320,
+   "height": 180,
+   "refs": []
+  },
+  {
+   "id": "e5",
+   "kind": "evidence",
+   "title": "E5 other readers",
+   "summary": "Do they ignore our entries?",
+   "detail": "Open a ZIM with a bundle inside in Kiwix desktop and Android.",
+   "status": "Planned",
+   "x": 2830,
+   "y": 1265,
+   "width": 320,
+   "height": 180,
+   "refs": []
+  }
+ ],
+ "wires": [
+  {
+   "id": "w00",
+   "from": "r-optional",
+   "to": "k-resolver",
+   "kind": "trace",
+   "label": "defines"
+  },
+  {
+   "id": "w01",
+   "from": "r-place",
+   "to": "ui-kpanel",
+   "kind": "trace",
+   "label": "defines"
+  },
+  {
+   "id": "w02",
+   "from": "r-place",
+   "to": "k-codec",
+   "kind": "trace",
+   "label": "defines"
+  },
+  {
+   "id": "w03",
+   "from": "r-rewrite",
+   "to": "ui-studio",
+   "kind": "trace",
+   "label": "defines"
+  },
+  {
+   "id": "w04",
+   "from": "r-rewrite",
+   "to": "l-license",
+   "kind": "trace",
+   "label": "defines"
+  },
+  {
+   "id": "w05",
+   "from": "r-usp",
+   "to": "ui-related",
+   "kind": "trace",
+   "label": "defines"
+  },
+  {
+   "id": "w06",
+   "from": "r-usp",
+   "to": "k-sim",
+   "kind": "trace",
+   "label": "defines"
+  },
+  {
+   "id": "w07",
+   "from": "r-hud",
+   "to": "ui-nav",
+   "kind": "trace",
+   "label": "defines"
+  },
+  {
+   "id": "w08",
+   "from": "r-egg",
+   "to": "ui-nav",
+   "kind": "trace",
+   "label": "defines"
+  },
+  {
+   "id": "w09",
+   "from": "ui-studio",
+   "to": "ui-editor",
+   "kind": "trace",
+   "label": "hosts"
+  },
+  {
+   "id": "w10",
+   "from": "ui-studio",
+   "to": "ui-canvas",
+   "kind": "trace",
+   "label": "hosts"
+  },
+  {
+   "id": "w11",
+   "from": "ui-studio",
+   "to": "ui-kpanel",
+   "kind": "trace",
+   "label": "hosts"
+  },
+  {
+   "id": "w12",
+   "from": "ui-canvas",
+   "to": "k-graph",
+   "kind": "trace",
+   "label": "writes triples"
+  },
+  {
+   "id": "w13",
+   "from": "ui-kpanel",
+   "to": "k-embedder",
+   "kind": "trace",
+   "label": "runs"
+  },
+  {
+   "id": "w14",
+   "from": "ui-kpanel",
+   "to": "k-codec",
+   "kind": "trace",
+   "label": "writes"
+  },
+  {
+   "id": "w15",
+   "from": "ui-kpanel",
+   "to": "l-zimedit",
+   "kind": "trace",
+   "label": "writes"
+  },
+  {
+   "id": "w16",
+   "from": "ui-reader",
+   "to": "ui-related",
+   "kind": "trace",
+   "label": "shows"
+  },
+  {
+   "id": "w17",
+   "from": "ui-reader",
+   "to": "ui-nav",
+   "kind": "trace",
+   "label": "toggles to"
+  },
+  {
+   "id": "w18",
+   "from": "ui-related",
+   "to": "k-sim",
+   "kind": "trace",
+   "label": "reads"
+  },
+  {
+   "id": "w19",
+   "from": "ui-related",
+   "to": "k-graph",
+   "kind": "trace",
+   "label": "reads"
+  },
+  {
+   "id": "w20",
+   "from": "ui-nav",
+   "to": "k-sim",
+   "kind": "trace",
+   "label": "reads"
+  },
+  {
+   "id": "w21",
+   "from": "ui-nav",
+   "to": "k-graph",
+   "kind": "trace",
+   "label": "reads"
+  },
+  {
+   "id": "w22",
+   "from": "ui-nav",
+   "to": "k-parallax",
+   "kind": "trace",
+   "label": "after E1"
+  },
+  {
+   "id": "w23",
+   "from": "ui-improvise",
+   "to": "l-retrieval",
+   "kind": "trace",
+   "label": "asks"
+  },
+  {
+   "id": "w24",
+   "from": "k-passages",
+   "to": "l-store",
+   "kind": "trace",
+   "label": "uses anchors"
+  },
+  {
+   "id": "w25",
+   "from": "k-passages",
+   "to": "k-types",
+   "kind": "trace",
+   "label": "uses"
+  },
+  {
+   "id": "w26",
+   "from": "k-codec",
+   "to": "k-types",
+   "kind": "trace",
+   "label": "uses"
+  },
+  {
+   "id": "w27",
+   "from": "k-codec",
+   "to": "l-zimbin",
+   "kind": "trace",
+   "label": "entries"
+  },
+  {
+   "id": "w28",
+   "from": "k-resolver",
+   "to": "k-codec",
+   "kind": "trace",
+   "label": "decodes"
+  },
+  {
+   "id": "w29",
+   "from": "k-resolver",
+   "to": "p-kport",
+   "kind": "trace",
+   "label": "reads"
+  },
+  {
+   "id": "w30",
+   "from": "k-sim",
+   "to": "k-resolver",
+   "kind": "trace",
+   "label": "bundles"
+  },
+  {
+   "id": "w31",
+   "from": "k-graph",
+   "to": "k-resolver",
+   "kind": "trace",
+   "label": "bundles"
+  },
+  {
+   "id": "w32",
+   "from": "k-parallax",
+   "to": "k-sim",
+   "kind": "trace",
+   "label": "uses"
+  },
+  {
+   "id": "w33",
+   "from": "l-retrieval",
+   "to": "k-sim",
+   "kind": "trace",
+   "label": "vector candidates"
+  },
+  {
+   "id": "w34",
+   "from": "l-zimedit",
+   "to": "l-zimbin",
+   "kind": "trace",
+   "label": "builds"
+  },
+  {
+   "id": "w35",
+   "from": "p-kport",
+   "to": "p-browser",
+   "kind": "trace",
+   "label": "implemented by"
+  },
+  {
+   "id": "w36",
+   "from": "p-kport",
+   "to": "p-tauri",
+   "kind": "trace",
+   "label": "implemented by"
+  },
+  {
+   "id": "w37",
+   "from": "l-zimbin",
+   "to": "s-inside",
+   "kind": "trace",
+   "label": "writes"
+  },
+  {
+   "id": "w38",
+   "from": "l-zimbin",
+   "to": "s-sidecar",
+   "kind": "trace",
+   "label": "writes"
+  },
+  {
+   "id": "w39",
+   "from": "p-kport",
+   "to": "s-sidecar",
+   "kind": "trace",
+   "label": "reads"
+  },
+  {
+   "id": "w40",
+   "from": "p-kport",
+   "to": "s-inside",
+   "kind": "trace",
+   "label": "reads"
+  },
+  {
+   "id": "w41",
+   "from": "d-wins",
+   "to": "k-resolver",
+   "kind": "trace",
+   "label": "rule"
+  },
+  {
+   "id": "w42",
+   "from": "d-vec",
+   "to": "k-codec",
+   "kind": "trace",
+   "label": "format"
+  },
+  {
+   "id": "w43",
+   "from": "d-lite",
+   "to": "k-embedder",
+   "kind": "trace",
+   "label": "edition"
+  },
+  {
+   "id": "w44",
+   "from": "e1",
+   "to": "k-parallax",
+   "kind": "trace",
+   "label": "decides"
+  },
+  {
+   "id": "w45",
+   "from": "e2",
+   "to": "d-vec",
+   "kind": "trace",
+   "label": "decides"
+  },
+  {
+   "id": "w46",
+   "from": "e5",
+   "to": "s-inside",
+   "kind": "trace",
+   "label": "decides"
+  }
+ ]
+}
