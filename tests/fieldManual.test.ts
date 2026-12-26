@@ -13,19 +13,34 @@ test('the manual builds as a ZIM and every article opens', () => {
   const { filename, bytes } = buildFieldManualZimBytes(owner);
   assert.equal(filename, FIELD_MANUAL_FILENAME);
   const parsed = parseZimBinary(bytes);
-  assert.equal(parsed.articles.length, 20);
+  // Twenty articles and the contents page the ZIM opens on.
+  assert.equal(parsed.articles.length, 21);
   for (const article of parsed.articles) {
     assert.ok(article.title.length > 0);
     assert.ok(article.html.includes('<p>'), `${article.title} has body text`);
   }
 });
 
-test('every article but the introduction names its sources', () => {
+test('the ZIM names its contents page as the main page, and that page links every article', () => {
+  const parsed = parseZimBinary(buildFieldManualZimBytes(owner).bytes);
+  const main = parsed.entries.find((entry) => entry.index === parsed.header.mainPage);
+  assert.equal(main?.url, 'start');
+  const start = parsed.articles.find((article) => article.url === 'start');
+  assert.ok(start);
+  for (const article of parsed.articles) {
+    if (article.url === 'start') continue;
+    assert.ok(start.html.includes(`href="${encodeURIComponent(article.url)}"`), `${article.title} is on the contents page`);
+  }
+  // Urgency first: the nuclear emergency subject comes before digital safety.
+  assert.ok(start.html.indexOf('Nuclear emergency') < start.html.indexOf('Digital safety'));
+});
+
+test('every article but the introduction and the contents page names its sources', () => {
   const parsed = parseZimBinary(buildFieldManualZimBytes(owner).bytes);
   const unsourced = parsed.articles
     .filter((article) => !article.html.includes('<h2>Sources</h2>'))
     .map((article) => article.title);
-  assert.deepEqual(unsourced, ['About this manual and its limits']);
+  assert.deepEqual(unsourced.sort(), ['About this manual and its limits', 'Where do I begin?']);
 });
 
 test('three articles carry a pictorial of at least three keyframes, each a complete still', () => {

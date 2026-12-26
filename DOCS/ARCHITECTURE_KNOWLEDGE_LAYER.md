@@ -763,3 +763,76 @@ From brAInstormer's lineage audit. Each is present in an older repository and ab
 The audit also records what not to carry over: simulated sign-in and purchases, agent replies that echo text,
 recording functions that are returned but not defined, and an embedding call that returns a fixed value.
 
+
+---
+
+## 11. Three views of one ZIM, and what was checked on 2026-12-26
+
+Status as for the rest of this document: proposed, not in force, on branch `claude/project-thread-1u2l49` only.
+
+### 11.1 The three views (decided 2026-12-26)
+
+The owner's hKG triplet, as in Admin-Manual `hkg/README.md`, applied to a ZIM: each passage has one id and three
+forms, and the Reader's control switches among one view per form, keeping the current passage selected.
+
+| View | Form it shows | Needs |
+| :--- | :--- | :--- |
+| Reader | The verbatim text | Nothing more than today |
+| Graph | The explicit structure | Nothing stored: it is derived on the device from the ZIM's own articles |
+| Thinking pysanky | Meaning: a space flown through with six degrees of freedom, positions from the vectors | Vectors, from the bundle of section 3 or derived at import when the source has none |
+
+Also decided 2026-12-26 for the pysanky view: a mini map with heading, a way to know which way to go, long moves shown
+as one continuous pull-out and close-in ("hyperspace jump"), an inset jump map in the Reader when a link is followed,
+and highlighting of regions that may run parallel to what the reader is interested in. The last is an experiment (add
+to section 8) and is shown as dismissible suggestions with the reason given.
+
+### 11.2 Graph with nothing stored (exists as a preview)
+
+`design/thinking-pysanky-preview/graph.ts` derives nodes and edges from parsed articles: hyperlinks between articles,
+the section each article declares, publishers that two or more articles cite, and distinctive terms that two to six
+articles share. It also computes wording nearness (TF-IDF cosine) between articles. Measured on the Prepper Edition
+manual: 20 articles, **no hyperlinks between them**, 50 nodes and 93 connections, built in about 40 ms in a phone-sized
+browser. A links-only graph of that ZIM would be 20 unconnected dots, so structure other than links is required.
+
+The preview's pysanky view is positioned by that wording nearness, because no embedding model could be fetched where
+it was built. It stands in for the vectors and is not the semantic view of 11.1.
+
+### 11.3 Storing the bundle so other readers do not see it (E5, checked with libzim 9.8.2)
+
+Checked by writing the manual with four `X/enzime/*` entries (`buildZimBinary`'s new `extraEntries`) and opening it
+with the reference reader, libzim 9.8.2. Kiwix desktop and Android were not run; they are built on libzim.
+
+| ZIM written as | What libzim shows |
+| :--- | :--- |
+| Minor version 0, as `buildZimBinary` writes today | Old namespace scheme. Every entry is listed with its namespace letter, `X/enzime/*` included. It also reports 0 articles and cannot pick a random entry, with or without a bundle, because under that scheme it looks for articles in namespace `A` and ours are in `C`. |
+| Minor version 1, no title listing | Listing and lookup by path show the 20 articles only. A random pick still returns bundle and metadata entries, because it falls back to the list of all titles. |
+| Minor version 1 with `X/listing/titleOrdered/v1` naming the articles | Listing, lookup, random pick and title suggestions show the 20 articles only. The bundle is invisible. |
+
+So the rule for section 3.2 is: bundle entries go in `X` under `enzime/`, the ZIM declares minor version 1 or later,
+and it carries the `X/listing/titleOrdered/v1` listing. The specification also requires index entries to be in an
+uncompressed cluster, which suits the vector files, since they are read at random.
+
+Separate from this feature: the first row means ZIMs we write today show no articles in libzim-based readers.
+
+### 11.4 Very large ZIMs (proposed)
+
+Rewriting a ZIM of tens of gigabytes on a phone is not practical, so a large ZIM gets a sidecar (3.2), bound by the
+UUID in the ZIM's header, and is never rewritten on the device. Two more entry kinds keep a phone from doing vector
+arithmetic over millions of rows: `enzime/knn/<setId>.bin` (each passage's nearest neighbours with their similarity)
+and `enzime/layout/<setId>.i16` (each passage's position in the space). The views then read a neighbourhood around
+the open passage and never load the whole set. The Graph view does the same with links: it grows outward from the
+open article by connection depth.
+
+### 11.5 A ZIM with no bundle (proposed)
+
+The control is always there. Reader and Graph always work. Thinking pysanky works when vectors exist; without them it
+says so and offers what the device can do: derive vectors on the device when the ZIM is small enough and a model is
+installed, or show the Graph view. It never shows wording nearness under the name of meaning.
+
+### 11.6 Importing content that has neither graph nor vectors (proposed)
+
+A folder of plain documents, such as a Markdown export, becomes a ZIM in four steps: read each file into the one
+normal form (title, text, source, tags, links); **leave out credentials before anything is indexed, embedded or
+written**; derive the graph from structure with no model (links, tags, folders, headings, source site); compute
+vectors with a model on the importing machine. Test data taken from a person's own library stays out of the
+repository; fixtures are invented.

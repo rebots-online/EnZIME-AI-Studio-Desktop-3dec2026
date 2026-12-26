@@ -575,6 +575,8 @@ export interface ShellArticle {
   html: string;
   /** Keys of the articles this one links to, in reading order. */
   links: string[];
+  /** The same links by the address written in the page, where the shell supplies it. */
+  linkByHref?: Record<string, string>;
 }
 
 export interface TitleHit {

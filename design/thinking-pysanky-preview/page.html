@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnZIME thinking pysanky preview</title>
+<meta name="claude:search" content="A working preview of three views of one offline ZIM library file: read an article, see a graph of how its articles connect, or fly through them in three dimensions and launch a decorated egg at a node to open it. The graph is worked out in the page from the articles' sections, shared sources and shared wording, with no embeddings. Dark page with a canvas, a depth slider and an article panel; a knowledge graph explorer.">
+<style>
+  :root { color-scheme: dark; --bg:#07090f; --panel:#10141d; --line:#232a3a; --text:#e6eaf4; --dim:#98a2b8; --accent:#ff5a36; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header strong { font-size: 14px; }
+  .modes { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .modes button { border: 0; background: none; color: var(--dim); padding: 7px 14px; font: inherit; cursor: pointer; }
+  .modes button[aria-pressed="true"] { background: var(--text); color: #07090f; font-weight: 600; }
+  #search { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 6px 10px; font: inherit; min-width: 0; width: 170px; }
+  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); min-height: 0; }
+  .stage { position: relative; min-height: 0; min-width: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  #article { overflow: auto; padding: 18px 22px 60px; border-left: 1px solid var(--line); background: var(--panel); min-height: 0; overflow-wrap: anywhere; }
+  #article h1 { font-size: 1.45rem; line-height: 1.25; margin: 4px 0 14px; }
+  #article h2 { font-size: 1.05rem; margin: 22px 0 8px; }
+  #article svg, #article img { max-width: 100%; height: auto; }
+  #article [data-block-type="caution"] { border-left: 3px solid var(--accent); background: rgba(255,90,54,.08); padding: 10px 12px; border-radius: 6px; margin: 12px 0; }
+  .kicker { color: var(--dim); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; margin: 0; }
+  .near { list-style: none; padding: 0; margin: 0; }
+  .near li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .near button { background: none; border: 0; color: #8fd3ff; font: inherit; text-align: left; padding: 0; cursor: pointer; }
+  .near span { color: var(--dim); font-variant-numeric: tabular-nums; }
+  .controls { position: absolute; left: 10px; bottom: 10px; background: rgba(16,20,29,.92); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; max-width: calc(100% - 20px); }
+  .controls label { display: inline-flex; align-items: center; gap: 5px; margin-right: 10px; white-space: nowrap; }
+  .controls .row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .controls input[type=range] { flex: 1; min-width: 90px; accent-color: #6aa8ff; }
+  #count { color: var(--dim); font-size: 12px; margin-top: 6px; }
+  #hud { position: absolute; left: 10px; top: 10px; right: 160px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: #c9f5d5; text-shadow: 0 0 6px #000; pointer-events: none; }
+  .pads { position: absolute; right: 12px; bottom: 12px; display: none; gap: 10px; }
+  .pads button { width: 68px; height: 68px; border-radius: 50%; border: 1px solid var(--line); background: rgba(16,20,29,.9); color: var(--text); font: 600 12px system-ui; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  #egg { border-color: var(--accent); }
+  .pads { align-items: flex-end; }
+  .pads button.small { width: 52px; height: 52px; font-weight: 500; }
+  body[data-mode="read"] main { grid-template-columns: 1fr; }
+  body[data-mode="read"] .stage { display: none; }
+  body[data-mode="read"] #article { border-left: 0; max-width: 760px; margin: 0 auto; width: 100%; background: none; }
+  body[data-mode="fly"] main { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); }
+  body[data-mode="fly"] .pads { display: flex; }
+  body[data-mode="fly"] .controls { display: none; }
+  body[data-mode="fly"] #hud { top: auto; bottom: 96px; }
+  @media (max-width: 760px) {
+    main, body[data-mode="fly"] main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr); }
+    body[data-mode="read"] main { grid-template-rows: 1fr; }
+    #article { border-left: 0; border-top: 1px solid var(--line); padding: 14px 16px 40px; }
+    #search { width: 120px; }
+    body[data-mode="fly"] .controls { display: none; }
+  }
+</style>
+</head>
+<body data-mode="graph">
+<header>
+  <strong>Household Survival Manual</strong>
+  <div class="modes" role="group" aria-label="View">
+    <button data-mode-button="read" aria-pressed="false">Read</button>
+    <button data-mode-button="graph" aria-pressed="true">Graph</button>
+    <button data-mode-button="fly" aria-pressed="false">Thinking pysanky</button>
+  </div>
+  <input id="search" type="search" placeholder="Search by title" aria-label="Search by title">
+</header>
+<main>
+  <div class="stage">
+    <canvas id="scene" aria-label="Graph of the articles"></canvas>
+    <div id="hud"></div>
+    <div class="controls">
+      <div class="row"><span>Connection depth</span><input id="depth" type="range" min="1" max="5" value="3" aria-label="Connection depth"><b id="depth-value">3</b></div>
+      <div>
+        <label><input type="checkbox" data-kind="section" checked> Sections</label>
+        <label><input type="checkbox" data-kind="term" checked> Shared terms</label>
+        <label><input type="checkbox" data-kind="source" checked> Shared sources</label>
+        <label><input type="checkbox" data-kind="link" checked> Links <span id="link-count"></span></label>
+      </div>
+      <div id="count"></div>
+    </div>
+    <div class="pads">
+      <button id="back" class="small" aria-label="Go back to where you came from">Back</button>
+      <button id="level" class="small" aria-label="Level out">Level</button>
+      <button id="thrust" aria-label="Thrust forward">Thrust</button>
+      <button id="egg" aria-label="Hold to charge the egg, let go to launch">Egg</button>
+    </div>
+  </div>
+  <article id="article"></article>
+</main>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
