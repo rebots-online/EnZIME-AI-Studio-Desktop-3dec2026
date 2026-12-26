@@ -1426,10 +1426,10 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           // A link that is only `?query` or `#part` stays on this page.
           if (!href.trim().replace(/[#?].*$/, '')) return null;
           const exact = got.linkByHref && Object.hasOwn(got.linkByHref, href) ? got.linkByHref[href] : undefined;
-          // The shell reads every link from the top of the ZIM. On a main page kept in a folder, a
-          // link with no namespace is read from that folder instead, as a browser would.
+          // The shell reads every link as written, from the top of namespace A. A link with no
+          // namespace is read from this page's own namespace and folder instead, with %20 and the
+          // like turned back into the characters they stand for, as a browser would.
           const fromFolder =
-            got.articleKey.split('/').length > 2 &&
             !/^(?:[A-Z]\/|\/)/.test(href.trim()) &&
             target === zimLinkTarget(href, got.articleKey)
               ? target
