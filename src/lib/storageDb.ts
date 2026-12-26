@@ -63,7 +63,9 @@ export function zimLinkTarget(href: string, fromSlug?: string): string | null {
       if (piece === '..') parts.pop();
       else parts.push(piece);
     }
-    return parts.join('/') || null;
+    // A ZIM can hold both `guide` and `guide/`: the closing slash is part of the address.
+    const joined = parts.join('/');
+    return (joined && path.endsWith('/') ? `${joined}/` : joined) || null;
   }
   while (path.startsWith('./') || path.startsWith('../')) path = path.slice(path.indexOf('/') + 1);
   return path.replace(/^\/+/, '') || null;
