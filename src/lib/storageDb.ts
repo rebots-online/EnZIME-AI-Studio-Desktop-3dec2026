@@ -58,11 +58,14 @@ export function zimLinkTarget(href: string, fromSlug?: string): string | null {
   if (fromSlug !== undefined && !path.startsWith('/')) {
     // A relative link is read from the folder of the page it is written in.
     const parts = fromSlug.split('/').slice(0, -1);
-    for (const piece of path.split('/')) {
-      if (piece === '.' || piece === '') continue;
+    const pieces = path.split('/');
+    pieces.forEach((piece, i) => {
+      // An empty piece inside the path is part of the entry's name (`docs//guide`); the one a
+      // closing slash leaves at the end is put back below.
+      if (piece === '.' || (piece === '' && i === pieces.length - 1)) return;
       if (piece === '..') parts.pop();
       else parts.push(piece);
-    }
+    });
     // A ZIM can hold both `guide` and `guide/`: the closing slash is part of the address.
     const joined = parts.join('/');
     return (joined && path.endsWith('/') ? `${joined}/` : joined) || null;
