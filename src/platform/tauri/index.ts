@@ -301,7 +301,7 @@ const library: LibraryPort = {
       const linkByHref: Record<string, string> = Object.create(null);
       for (const link of article.internalLinks) {
         const key = link.articleKey?.replace(/[#?].*$/, '');
-        if (key && !key.endsWith('/')) linkByHref[link.href] = key;
+        if (key && key !== 'A/') linkByHref[link.href] = key;
       }
       return {
         articleKey,

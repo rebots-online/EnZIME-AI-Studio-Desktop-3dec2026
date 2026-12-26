@@ -671,6 +671,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setBookmarkedArticleIds([]);
       setHistoryArticleIds([]);
       setActiveZimId(archive.id);
+      setReaderStartZimId('');
       setActiveArticleId(firstArticle?.id ?? '');
       setDyndonSourceZims([archive.id]);
       setHydrated(true);
@@ -1751,6 +1752,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setArticles((prev) => [...newArticles, ...prev.filter((a) => a.zimId !== newArchive.id)]);
         const opened = newArticles.find((a) => a.slug === params.article.slug) ?? newArticles[0];
         setActiveZimId(newArchive.id);
+        setReaderStartZimId('');
         if (opened) setActiveArticleId(opened.id);
         showToast(`Saved as a new ZIM: ${newArchive.title}.`);
         return { ok: true, zimId: newArchive.id, articleId: opened?.id };
@@ -1901,6 +1903,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setArchives(nextArchives);
       setArticles(nextArticles);
       setActiveZimId(newArchive.id);
+      setReaderStartZimId('');
       if (newArticles[0]) setActiveArticleId(newArticles[0].id);
       setDyndonSourceZims([newArchive.id]);
 

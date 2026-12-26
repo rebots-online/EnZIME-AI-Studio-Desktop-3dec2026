@@ -60,6 +60,8 @@ export interface ZimArchive {
   sizeBytes: number;
   originalSizeBytes: number;
   articleCount: number;
+  /** Articles a reader can open, when the ZIM says so or all of it was read. `articleCount` also counts other entries. */
+  readableArticleCount?: number;
   language: string;
   statusBadge: 'VERIFIED' | 'INSTALLED' | '68% SCALED' | 'DYNDON SCALED' | 'CUSTOM EXCERPT' | 'STITCHED' | 'EDITED';
   description: string;
