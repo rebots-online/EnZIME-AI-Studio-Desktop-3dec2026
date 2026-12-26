@@ -419,3 +419,12 @@ Review findings on the pull request, 2026-12-26, all four read against the code 
 - [ ] **OPEN-18 · A main page whose heading is itself a link keeps the heading and its links.** Written, not observed.
 - [ ] **OPEN-19 · Links on a main page inside a folder (`docs/index.html`) resolve from that folder.** Written, not observed.
 - [x] **OPEN-20 · A ZIM written by EnZIME shows its articles in libzim, which Kiwix is built on.** Before: libzim 9.8.2 reported 0 articles and a failed checksum for the survival manual. Observed 2026-12-26 after the change: 21 articles, main page `start` ("Where do I begin?"), lookup by path, random pick, checksum valid. The Kiwix apps themselves were not run. EnZIME's own reader opens both the old and the new layout (observed, 21 articles each).
+- [x] **OPEN-21 · A main page past the first 2,000 entries of a ZIM kept whole is still found.** Observed 2026-12-26: a 2,501-article ZIM whose main page sorts last opens with that page among the 250 read.
+- [x] **OPEN-22 · An article chosen from the drop-down, or reached by Previous, Next or reading on aloud, becomes the one to carry on reading.** Drop-down observed in Chromium 2026-12-26; the other three written, not observed.
+- [ ] **OPEN-23 · Going back to the Reader with nothing named keeps a ZIM's listed start page.** Written, not observed.
+- [ ] **OPEN-24 · A ZIM opened from a file, from Get ZIMs or after DynDon starts on its main page.** Written, not observed.
+- [ ] **OPEN-25 · The drop-down is offered by the ZIM's own size, not by the part of it held in memory.** Written, not observed with a large ZIM.
+- [ ] **OPEN-26 · After an upgrade that leaves the older bundled ZIM in the shared folder, "Check the file is whole" still passes.** Written, not observed (needs a native build).
+- [ ] **OPEN-27 · Natively, a main-page link with `#part` or `?query` opens the page it names, and a link named like `__proto__` does not stop the main page loading.** Written, not observed (needs a native build).
+- [x] **OPEN-28 · A plain "Search your ZIMs" after a search inside one ZIM searches everything again.** Observed in Chromium 2026-12-26: the query and the ZIM scope are cleared.
+- [ ] **OPEN-29 · A main-page link that names a redirect opens the article the redirect ends at.** Written, not observed (EnZIME's own writer makes no redirects; needs a Kiwix ZIM).

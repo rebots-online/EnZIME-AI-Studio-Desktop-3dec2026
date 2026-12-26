@@ -523,22 +523,22 @@ export function parseZimBinary(
   const scanCount = Math.min(header.entryCount, maxParsedEntries);
   const entries: ParsedZimEntry[] = [];
 
-  for (let i = 0; i < scanCount; i++) {
+  const readEntry = (i: number): ParsedZimEntry | undefined => {
+    if (i < 0 || i >= header.entryCount) return undefined;
     const ptrOffset = header.urlPtrPos + i * 8;
-    if (ptrOffset + 8 > bytes.length) break;
+    if (ptrOffset + 8 > bytes.length) return undefined;
     const entryOffset = readUint64AsNumber(dv, ptrOffset);
-    if (entryOffset + 12 > bytes.length) continue;
+    if (entryOffset + 12 > bytes.length) return undefined;
 
     // AnZimmermanLib c73245e: uint16 mimetype + uint8 parameterLen
     const mimeIndex = dv.getUint16(entryOffset, true);
-    const parameterLen = dv.getUint8(entryOffset + 2);
     const namespace = String.fromCharCode(dv.getUint8(entryOffset + 3));
 
     if (mimeIndex === 0xffff) {
       const redirectIndex = dv.getUint32(entryOffset + 8, true);
       const urlRes = readCString(bytes, entryOffset + 12);
       const titleRes = readCString(bytes, urlRes.nextOffset);
-      entries.push({
+      return {
         index: i,
         namespace,
         mimeType: 'redirect',
@@ -546,26 +546,57 @@ export function parseZimBinary(
         title: titleRes.value || urlRes.value,
         isRedirect: true,
         redirectIndex,
-      });
-    } else if (entryOffset + 16 <= bytes.length) {
-      const clusterNumber = dv.getUint32(entryOffset + 8, true);
-      const blobNumber = dv.getUint32(entryOffset + 12, true);
-      const urlRes = readCString(bytes, entryOffset + 16);
-      const titleRes = readCString(bytes, urlRes.nextOffset);
-      // Skip parameterLen bytes cleanly
-      void parameterLen;
-      entries.push({
-        index: i,
-        namespace,
-        mimeType: mimeTypes[mimeIndex] ?? 'application/octet-stream',
-        url: urlRes.value,
-        title: titleRes.value || urlRes.value,
-        isRedirect: false,
-        clusterNumber,
-        blobNumber,
-      });
+      };
     }
+    if (entryOffset + 16 > bytes.length) return undefined;
+    const clusterNumber = dv.getUint32(entryOffset + 8, true);
+    const blobNumber = dv.getUint32(entryOffset + 12, true);
+    const urlRes = readCString(bytes, entryOffset + 16);
+    const titleRes = readCString(bytes, urlRes.nextOffset);
+    return {
+      index: i,
+      namespace,
+      mimeType: mimeTypes[mimeIndex] ?? 'application/octet-stream',
+      url: urlRes.value,
+      title: titleRes.value || urlRes.value,
+      isRedirect: false,
+      clusterNumber,
+      blobNumber,
+    };
+  };
+
+  for (let i = 0; i < scanCount; i++) {
+    const entry = readEntry(i);
+    if (entry) entries.push(entry);
   }
+
+  // Past the entries listed above, one is read only when the main page leads to it.
+  const listed = new Map(entries.map((e) => [e.index, e] as const));
+  const entryAt = (i: number): ParsedZimEntry | undefined => {
+    const known = listed.get(i);
+    if (known) return known;
+    const read = readEntry(i);
+    if (read) {
+      listed.set(i, read);
+      entries.push(read);
+    }
+    return read;
+  };
+  // Entries are in order of namespace then name, so W/mainPage is found by halving.
+  const findWMainPage = (): ParsedZimEntry | undefined => {
+    let lo = scanCount;
+    let hi = header.entryCount - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >>> 1;
+      const at = readEntry(mid);
+      if (!at) return undefined;
+      const here = `${at.namespace}/${at.url}`;
+      if (here === 'W/mainPage') return entryAt(mid);
+      if (here < 'W/mainPage') lo = mid + 1;
+      else hi = mid - 1;
+    }
+    return undefined;
+  };
 
   const getClusterOffset = (clusterNum: number): number => {
     const pos = header.clusterPtrPos + clusterNum * 8;
@@ -580,15 +611,23 @@ export function parseZimBinary(
   // The main page keeps a place among the articles read, wherever it sorts. The header names it,
   // or the newer W/mainPage entry does; either may be a redirect to the real page.
   let mainIdx =
-    entries.find((e) => e.index === header.mainPage)?.index ??
+    entryAt(header.mainPage)?.index ??
     entries.find((e) => e.namespace === 'W' && e.url === 'mainPage')?.index ??
+    findWMainPage()?.index ??
     -1;
   for (let hop = 0; hop < 4; hop++) {
-    const at = entries.find((e) => e.index === mainIdx);
+    const at = entryAt(mainIdx);
     if (!at?.isRedirect || at.redirectIndex === undefined) break;
     mainIdx = at.redirectIndex;
   }
-  const mainWaits = entries.some((e) => e.index === mainIdx && !e.isRedirect);
+  entryAt(mainIdx);
+  const mainWaits = entries.some(
+    (e) =>
+      e.index === mainIdx &&
+      !e.isRedirect &&
+      (e.namespace === 'C' || e.namespace === 'A') &&
+      e.mimeType.toLowerCase().includes('text/html')
+  );
   let mainRead = false;
 
   for (const entry of entries) {

@@ -352,6 +352,16 @@ export const SearchView: React.FC = () => {
     searchPreset ?? { query: '', zimId: '', titlesOnly: false, includeNotes: true }
   );
   const [optionsOpen, setOptionsOpen] = useState(Boolean(searchPreset && (searchPreset.zimId || searchPreset.titlesOnly || !searchPreset.includeNotes)));
+  // The screen stays mounted, so a search handed over later, or a plain "search everything",
+  // replaces what the last one left here.
+  const presetSeen = React.useRef(searchPreset);
+  useEffect(() => {
+    if (presetSeen.current === searchPreset) return;
+    presetSeen.current = searchPreset;
+    setQuery(searchPreset?.query ?? '');
+    setOptions(searchPreset ?? { query: '', zimId: '', titlesOnly: false, includeNotes: true });
+    setOptionsOpen(Boolean(searchPreset && (searchPreset.zimId || searchPreset.titlesOnly || !searchPreset.includeNotes)));
+  }, [searchPreset]);
   // ZIMs the shell keeps are searched in the shell, by title and by the words
   // in every article, including articles not opened yet.
   const [titleHits, setTitleHits] = useState<
@@ -608,7 +618,7 @@ export const ArchiveImportView: React.FC = () => {
     const res = await importLocalZimFile(file);
     setImporting(false);
     if (res.ok && res.zimId) {
-      navigate('R05', { zimId: res.zimId });
+      navigate('R05', { zimId: res.zimId, articleId: res.mainArticleId, start: true });
     } else if (res.error) {
       setImportError(res.error);
     }
@@ -1528,7 +1538,7 @@ export const CatalogsView: React.FC = () => {
                     {installed ? (
                       <button
                         type="button"
-                        onClick={() => navigate('R05', { zimId: item.filename })}
+                        onClick={() => navigate('R05', { zimId: item.filename, start: true })}
                         className="flex-1 min-h-[40px] px-gutter-md rounded bg-success-container text-primary border border-primary font-label text-label-md font-semibold"
                       >
                         Open
@@ -1657,7 +1667,7 @@ export const CatalogsView: React.FC = () => {
                     {installed ? (
                       <button
                         type="button"
-                        onClick={() => navigate('R05', { zimId: item.filename })}
+                        onClick={() => navigate('R05', { zimId: item.filename, start: true })}
                         className="w-full min-h-[44px] px-gutter-lg rounded bg-success-container text-primary border border-primary font-label text-label-lg font-semibold"
                       >
                         Read it

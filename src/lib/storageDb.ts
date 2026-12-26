@@ -77,7 +77,7 @@ export function zimLinkTarget(href: string, fromSlug?: string): string | null {
  */
 export function extractArticleLinks(
   rawHtml: string,
-  resolve: (target: string) => { articleId: string; title: string } | null,
+  resolve: (target: string, href: string) => { articleId: string; title: string } | null,
   fromSlug?: string
 ): ArticleLink[] {
   const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
@@ -92,7 +92,7 @@ export function extractArticleLinks(
     const href = el.getAttribute('href') ?? '';
     const target = zimLinkTarget(href);
     const fromHere = fromSlug !== undefined ? zimLinkTarget(href, fromSlug) : null;
-    const hit = (fromHere ? resolve(fromHere) : null) ?? (target ? resolve(target) : null);
+    const hit = (fromHere ? resolve(fromHere, href) : null) ?? (target ? resolve(target, href) : null);
     if (!hit || seen.has(hit.articleId)) continue;
     seen.add(hit.articleId);
     const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -283,13 +283,25 @@ function buildWorkspaceModelsFromParsedZim(
   const namedMain =
     parsed.entries.find((e) => e.index === parsed.header.mainPage) ??
     parsed.entries.find((e) => e.namespace === 'W' && e.url === 'mainPage');
-  const mainEntry =
-    namedMain?.isRedirect && namedMain.redirectIndex !== undefined
-      ? parsed.entries.find((e) => e.index === namedMain.redirectIndex)
-      : namedMain;
+  let mainEntry = namedMain;
+  for (let hop = 0; hop < 4 && mainEntry?.isRedirect && mainEntry.redirectIndex !== undefined; hop++) {
+    const next = mainEntry.redirectIndex;
+    mainEntry = parsed.entries.find((e) => e.index === next);
+  }
   const mainArticle = mainEntry ? articles.find((a) => a.slug === mainEntry.url) : undefined;
   if (mainArticle) {
     const bySlug = new Map(articles.map((a) => [a.slug ?? '', a] as const));
+    // A link may name a redirect; it leads to the article the redirect ends at.
+    const byIndex = new Map(parsed.entries.map((e) => [e.index, e] as const));
+    for (const alias of parsed.entries) {
+      if (!alias.isRedirect || (alias.namespace !== 'C' && alias.namespace !== 'A') || bySlug.has(alias.url)) continue;
+      let end: (typeof parsed.entries)[number] | undefined = alias;
+      for (let hop = 0; hop < 4 && end?.isRedirect && end.redirectIndex !== undefined; hop++) {
+        end = byIndex.get(end.redirectIndex);
+      }
+      const dest = end && !end.isRedirect ? bySlug.get(end.url) : undefined;
+      if (dest) bySlug.set(alias.url, dest);
+    }
     const mainHtml = parsed.articles.find((a) => a.url === mainArticle.slug)?.html ?? '';
     mainArticle.links = extractArticleLinks(mainHtml, (target) => {
       const hit = bySlug.get(target) ?? bySlug.get(target.replace(/^[AC]\//, ''));
