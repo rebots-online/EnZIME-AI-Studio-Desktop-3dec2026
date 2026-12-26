@@ -1445,7 +1445,12 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           setArchives((prev) => prev.map((a) => (a.id === book.id ? { ...a, mainArticleId: loaded.id } : a)));
         }
       }
-      const stubs = got.links.slice(0, 400).map((k) => shellArticleStub(book, k));
+      // Every button on the main page needs an entry to open, under the very key the button uses.
+      const prefix = `${book.id}::`;
+      const buttonKeys = (loaded.links ?? [])
+        .filter((l) => l.articleId.startsWith(prefix))
+        .map((l) => l.articleId.slice(prefix.length));
+      const stubs = [...new Set([...buttonKeys, ...got.links])].slice(0, 400).map((k) => shellArticleStub(book, k));
       setArticles((prev) => {
         const have = new Set(prev.map((a) => a.id));
         const kept = have.has(loaded.id)
