@@ -646,7 +646,7 @@ export const ReaderView: React.FC = () => {
           <p className="text-body-md text-on-surface-variant">
             This ZIM names no first page. Search for an article to begin.
           </p>
-        ) : Math.max(listed.length, startArchive.articleCount) > SHORT_LIST ? (
+        ) : Math.max(listed.length, startArchive.readableArticleCount ?? startArchive.articleCount) > SHORT_LIST ? (
           <p className="text-body-md text-on-surface-variant">
             This ZIM names no first page and is too large to list. Search for an article to begin.
           </p>
@@ -1155,7 +1155,7 @@ export const ReaderView: React.FC = () => {
                 Start page
               </button>
             )}
-            {Math.max(zimArticles.length, currentArchive?.articleCount ?? 0) <= SHORT_LIST ? (
+            {Math.max(zimArticles.length, currentArchive?.readableArticleCount ?? currentArchive?.articleCount ?? 0) <= SHORT_LIST ? (
               <select
                 aria-label="Choose article"
                 value={article.id}

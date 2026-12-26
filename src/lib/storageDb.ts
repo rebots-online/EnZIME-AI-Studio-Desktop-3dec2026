@@ -318,6 +318,16 @@ function buildWorkspaceModelsFromParsedZim(
     parsed.metadata.Title ||
     cleanName.replace(/\.zim$/i, '').replace(/[_-]+/g, ' ');
 
+  // How many articles there are to choose from: the ZIM's own count of its pages, or what was
+  // read when every entry was looked at and the limit on articles read was not reached.
+  const counted = Number(/(?:^|;)text\/html(?:;[^=;]*)*=(\d+)/.exec(parsed.metadata.Counter ?? '')?.[1]);
+  const readable =
+    Number.isFinite(counted) && counted > 0
+      ? Math.max(counted, articles.length)
+      : parsed.entries.length >= parsed.header.entryCount && articles.length < 250
+        ? articles.length
+        : undefined;
+
   const archive: ZimArchive = {
     id: zimId,
     mainArticleId: mainArticle?.id,
@@ -329,6 +339,7 @@ function buildWorkspaceModelsFromParsedZim(
     sizeBytes: totalBytes,
     originalSizeBytes: origBytes,
     articleCount: Math.max(articles.length, parsed.header.entryCount),
+    readableArticleCount: readable,
     language: (parsed.metadata.Language || 'en').slice(0, 2).toLowerCase(),
     statusBadge: opts?.statusBadge ?? 'VERIFIED',
     description:

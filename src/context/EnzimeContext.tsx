@@ -671,6 +671,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setBookmarkedArticleIds([]);
       setHistoryArticleIds([]);
       setActiveZimId(archive.id);
+      setReaderStartZimId('');
       setActiveArticleId(firstArticle?.id ?? '');
       setDyndonSourceZims([archive.id]);
       setHydrated(true);
@@ -1423,7 +1424,16 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         loaded.links = extractArticleLinks(got.html, (target, href) => {
           // The key the shell gave for this very link comes first; the rest are fallbacks.
           const exact = got.linkByHref && Object.hasOwn(got.linkByHref, href) ? got.linkByHref[href] : undefined;
+          // The shell reads every link from the top of the ZIM. On a main page kept in a folder, a
+          // link with no namespace is read from that folder instead, as a browser would.
+          const fromFolder =
+            got.articleKey.split('/').length > 2 &&
+            !/^(?:[A-Z]\/|\/)/.test(href.trim()) &&
+            target === zimLinkTarget(href, got.articleKey)
+              ? target
+              : undefined;
           const k =
+            fromFolder ??
             (typeof exact === 'string' ? exact : undefined) ??
             byHere.get(target) ??
             byName.get(target) ??
@@ -1751,6 +1761,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setArticles((prev) => [...newArticles, ...prev.filter((a) => a.zimId !== newArchive.id)]);
         const opened = newArticles.find((a) => a.slug === params.article.slug) ?? newArticles[0];
         setActiveZimId(newArchive.id);
+        setReaderStartZimId('');
         if (opened) setActiveArticleId(opened.id);
         showToast(`Saved as a new ZIM: ${newArchive.title}.`);
         return { ok: true, zimId: newArchive.id, articleId: opened?.id };
@@ -1901,6 +1912,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setArchives(nextArchives);
       setArticles(nextArticles);
       setActiveZimId(newArchive.id);
+      setReaderStartZimId('');
       if (newArticles[0]) setActiveArticleId(newArticles[0].id);
       setDyndonSourceZims([newArchive.id]);
 
