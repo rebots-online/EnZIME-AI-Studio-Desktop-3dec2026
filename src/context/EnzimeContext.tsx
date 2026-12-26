@@ -11,6 +11,7 @@ import {
 import { resolveDerivativeLicense } from '../lib/zimLicense';
 import {
   extractArticleLinks,
+  zimLinkTarget,
   buildBundledStarterZimBytes,
   computePassageFingerprint,
   computeSha256Hex,
@@ -549,7 +550,13 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         for (const fresh of [buildBundledStarterZimBytes(), buildFieldManualZimBytes(APP)]) {
           const at = saved.archives.findIndex((a) => a.id === fresh.filename && a.sourceCatalog === 'bundled');
           if (at < 0 || saved.archives[at].mainArticleId) continue;
-          await platform.books.save(fresh.filename, fresh.bytes);
+          try {
+            await platform.books.save(fresh.filename, fresh.bytes);
+          } catch (err) {
+            // The shared folder never replaces a ZIM under the same name. The stored file stays as it
+            // was; the contents page is still shown, from the copy built into this app.
+            console.warn(`Kept the stored copy of ${fresh.filename}:`, err);
+          }
           const rebuilt = await importZimBytes(fresh.filename, fresh.bytes, {
             sourceCatalog: 'bundled',
             isStarterPack: true,
@@ -1352,6 +1359,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (!key) {
         // The ZIM names no main page: show the start page, which has search.
         if (!cancelled) setReaderStartZimId(book.id);
+        // Asked again the next time this ZIM is opened from its start.
+        shellLoadAttempt.current = '';
         return;
       }
       const got = await platform.library.article(book.id, key);
@@ -1361,10 +1370,18 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (isMain) {
         // Match each link on the main page to the key the shell resolved for it.
         const byName = new Map<string, string>();
+        for (const [href, k] of Object.entries(got.linkByHref ?? {})) {
+          const written = zimLinkTarget(href);
+          if (written) byName.set(written, k);
+        }
+        // Where the shell gave no address for a link, fall back to matching on the key's own name.
+        const byKeyName = (name: string, k: string) => {
+          if (!byName.has(name)) byName.set(name, k);
+        };
         for (const k of got.links) {
-          byName.set(k, k);
-          byName.set(k.replace(/^[AC]\//, ''), k);
-          byName.set(k.slice(k.lastIndexOf('/') + 1), k);
+          byKeyName(k, k);
+          byKeyName(k.replace(/^[AC]\//, ''), k);
+          byKeyName(k.slice(k.lastIndexOf('/') + 1), k);
         }
         loaded.links = extractArticleLinks(got.html, (target) => {
           const k = byName.get(target) ?? byName.get(target.replace(/^[AC]\//, '')) ?? byName.get(target.slice(target.lastIndexOf('/') + 1));

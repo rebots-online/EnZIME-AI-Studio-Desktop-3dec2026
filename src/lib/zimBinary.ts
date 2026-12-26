@@ -743,8 +743,30 @@ export async function parseZimBlob(
 
   // 2. Sample HTML entries from C/ (ZIM v6) or A/ (ZIM v5) plus mainPage if present
   const candidateIndices = new Set<number>();
-  if (header.mainPage < header.entryCount) {
-    candidateIndices.add(header.mainPage);
+  // The main page goes first so the sample limit can never leave it out. The header names it;
+  // newer ZIMs also carry a W/mainPage redirect. Either may be a redirect to the real page.
+  let mainIdx = header.mainPage < header.entryCount ? header.mainPage : -1;
+  if (mainIdx < 0) {
+    const wStart = await findNamespaceStart('W');
+    for (let i = wStart; i < Math.min(header.entryCount, wStart + 16); i++) {
+      const entry = await readEntryAt(i);
+      if (!entry || entry.namespace !== 'W') break;
+      if (entry.url === 'mainPage') {
+        entries.push(entry);
+        mainIdx = i;
+        break;
+      }
+    }
+  }
+  for (let hop = 0; mainIdx >= 0 && hop < 4; hop++) {
+    const entry = await readEntryAt(mainIdx);
+    if (!entry) break;
+    if (!entry.isRedirect || entry.redirectIndex === undefined) {
+      candidateIndices.add(mainIdx);
+      break;
+    }
+    if (!entries.some((e) => e.index === entry.index)) entries.push(entry);
+    mainIdx = entry.redirectIndex < header.entryCount ? entry.redirectIndex : -1;
   }
   const cStart = await findNamespaceStart('C');
   const aStart = await findNamespaceStart('A');

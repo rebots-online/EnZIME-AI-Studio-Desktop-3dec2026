@@ -118,7 +118,13 @@ export interface ArticleResponse {
   readonly title: string;
   readonly rawHtml: string;
   readonly mimeType: string;
-  readonly internalLinks: readonly string[];
+  /** One per link in the page. `articleKey` is set only when the link leads to an article in this ZIM. */
+  readonly internalLinks: readonly {
+    readonly href: string;
+    readonly articleKey: string | null;
+    readonly entryKey: string | null;
+    readonly unsupportedReason: string | null;
+  }[];
 }
 
 export interface ReaderTitleSearchPage {

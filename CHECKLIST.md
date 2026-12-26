@@ -409,3 +409,10 @@ Observed means seen in Chromium on the web build served by `server.ts`, 2026-12-
 - [x] **OPEN-13 · `npm start` runs.** Observed: `node server.ts` listens.
 
 Route step B4 (web build tried against the rubric), browser part, 2026-12-26: reader, highlight, bookmark, note, Notes screen, search, Library, Fit to storage, Offline check and Themes render and work; no purchase or assistant prompts on any screen. Not checkable in this environment: a Kiwix download and the read-aloud voice (both hosts blocked here).
+
+Review findings on the pull request, 2026-12-26, all four read against the code and fixed. None is observed on a device yet.
+
+- [ ] **OPEN-14 · A downloaded ZIM's article with links opens in the native apps.** The shell sends one record per link (`InternalLinkDto`); the adapter read them as plain keys, on master as well. The wire type now matches and only links that lead to an article are kept.
+- [ ] **OPEN-15 · Upgrading keeps the workspace when the shared folder refuses the new bundled ZIM.** The shared folder never replaces a ZIM under the same name; the refusal is now caught, the stored file is left as it was, and the contents page comes from the copy built into the app.
+- [ ] **OPEN-16 · The start page of a ZIM with no main page shows on every open, not only the first.**
+- [x] **OPEN-17 · A large ZIM read by sampling keeps its main page.** Observed with a sample limit of 3: the main page is the first article read. Redirects from the header's main page or `W/mainPage` are followed (written, not observed: no such file here).
