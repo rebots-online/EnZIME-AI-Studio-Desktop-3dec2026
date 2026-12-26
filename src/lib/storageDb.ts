@@ -291,6 +291,17 @@ function buildWorkspaceModelsFromParsedZim(
   const mainArticle = mainEntry ? articles.find((a) => a.slug === mainEntry.url) : undefined;
   if (mainArticle) {
     const bySlug = new Map(articles.map((a) => [a.slug ?? '', a] as const));
+    // A link may name a redirect; it leads to the article the redirect ends at.
+    const byIndex = new Map(parsed.entries.map((e) => [e.index, e] as const));
+    for (const alias of parsed.entries) {
+      if (!alias.isRedirect || (alias.namespace !== 'C' && alias.namespace !== 'A') || bySlug.has(alias.url)) continue;
+      let end: (typeof parsed.entries)[number] | undefined = alias;
+      for (let hop = 0; hop < 4 && end?.isRedirect && end.redirectIndex !== undefined; hop++) {
+        end = byIndex.get(end.redirectIndex);
+      }
+      const dest = end && !end.isRedirect ? bySlug.get(end.url) : undefined;
+      if (dest) bySlug.set(alias.url, dest);
+    }
     const mainHtml = parsed.articles.find((a) => a.url === mainArticle.slug)?.html ?? '';
     mainArticle.links = extractArticleLinks(mainHtml, (target) => {
       const hit = bySlug.get(target) ?? bySlug.get(target.replace(/^[AC]\//, ''));

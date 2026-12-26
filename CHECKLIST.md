@@ -426,3 +426,5 @@ Review findings on the pull request, 2026-12-26, all four read against the code 
 - [ ] **OPEN-25 · The drop-down is offered by the ZIM's own size, not by the part of it held in memory.** Written, not observed with a large ZIM.
 - [ ] **OPEN-26 · After an upgrade that leaves the older bundled ZIM in the shared folder, "Check the file is whole" still passes.** Written, not observed (needs a native build).
 - [ ] **OPEN-27 · Natively, a main-page link with `#part` or `?query` opens the page it names, and a link named like `__proto__` does not stop the main page loading.** Written, not observed (needs a native build).
+- [x] **OPEN-28 · A plain "Search your ZIMs" after a search inside one ZIM searches everything again.** Observed in Chromium 2026-12-26: the query and the ZIM scope are cleared.
+- [ ] **OPEN-29 · A main-page link that names a redirect opens the article the redirect ends at.** Written, not observed (EnZIME's own writer makes no redirects; needs a Kiwix ZIM).

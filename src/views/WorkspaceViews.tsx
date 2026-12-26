@@ -352,6 +352,16 @@ export const SearchView: React.FC = () => {
     searchPreset ?? { query: '', zimId: '', titlesOnly: false, includeNotes: true }
   );
   const [optionsOpen, setOptionsOpen] = useState(Boolean(searchPreset && (searchPreset.zimId || searchPreset.titlesOnly || !searchPreset.includeNotes)));
+  // The screen stays mounted, so a search handed over later, or a plain "search everything",
+  // replaces what the last one left here.
+  const presetSeen = React.useRef(searchPreset);
+  useEffect(() => {
+    if (presetSeen.current === searchPreset) return;
+    presetSeen.current = searchPreset;
+    setQuery(searchPreset?.query ?? '');
+    setOptions(searchPreset ?? { query: '', zimId: '', titlesOnly: false, includeNotes: true });
+    setOptionsOpen(Boolean(searchPreset && (searchPreset.zimId || searchPreset.titlesOnly || !searchPreset.includeNotes)));
+  }, [searchPreset]);
   // ZIMs the shell keeps are searched in the shell, by title and by the words
   // in every article, including articles not opened yet.
   const [titleHits, setTitleHits] = useState<
