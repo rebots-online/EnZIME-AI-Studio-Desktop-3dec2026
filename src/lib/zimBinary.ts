@@ -30,6 +30,19 @@ export interface ZimBuildSpec {
   /** ISO date (YYYY-MM-DD) written as M/Date; today when absent. */
   date?: string;
   articles: ZimInputArticle[];
+  /**
+   * Entries that are neither metadata nor articles, such as a knowledge bundle under
+   * `X/enzime/`. Other readers look up `X` entries by exact path, so they never see these.
+   */
+  extraEntries?: ZimExtraEntry[];
+}
+
+export interface ZimExtraEntry {
+  /** One letter. `X` is the namespace the ZIM format keeps for indexes. */
+  namespace: string;
+  url: string;
+  mimeType: string;
+  data: Uint8Array;
 }
 
 export interface ParsedZimHeader {
@@ -122,6 +135,9 @@ function concatBytes(parts: Uint8Array[]): Uint8Array {
  */
 export function buildZimBinary(spec: ZimBuildSpec): Uint8Array {
   const mimeTypes = ['text/html; charset=utf-8', 'text/plain; charset=utf-8'];
+  for (const extra of spec.extraEntries ?? []) {
+    if (!mimeTypes.includes(extra.mimeType)) mimeTypes.push(extra.mimeType);
+  }
   const mimeChunks = [
     ...mimeTypes.map((m) => concatBytes([encoder.encode(m), new Uint8Array([0])])),
     new Uint8Array([0]),
@@ -174,6 +190,16 @@ export function buildZimBinary(spec: ZimBuildSpec): Uint8Array {
       url: art.slug,
       title: art.title,
       payload: encoder.encode(wrappedHtml),
+    });
+  }
+
+  for (const extra of spec.extraEntries ?? []) {
+    rawEntries.push({
+      namespace: extra.namespace,
+      mimeIndex: mimeTypes.indexOf(extra.mimeType),
+      url: extra.url,
+      title: extra.url,
+      payload: extra.data,
     });
   }
 

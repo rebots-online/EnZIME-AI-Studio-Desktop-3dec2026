@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnZIME thinking pysanky preview</title>
+<meta name="claude:search" content="A working preview of three views of one offline ZIM library file: read an article, see a graph of how its articles connect, or fly through them in three dimensions and launch a decorated egg at a node to open it. The graph is worked out in the page from the articles' sections, shared sources and shared wording, with no embeddings. Dark page with a canvas, a depth slider and an article panel; a knowledge graph explorer.">
+<style>
+  :root { color-scheme: dark; --bg:#07090f; --panel:#10141d; --line:#232a3a; --text:#e6eaf4; --dim:#98a2b8; --accent:#ff5a36; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header strong { font-size: 14px; }
+  .modes { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .modes button { border: 0; background: none; color: var(--dim); padding: 7px 14px; font: inherit; cursor: pointer; }
+  .modes button[aria-pressed="true"] { background: var(--text); color: #07090f; font-weight: 600; }
+  #search { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 6px 10px; font: inherit; min-width: 0; width: 170px; }
+  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); min-height: 0; }
+  .stage { position: relative; min-height: 0; min-width: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  #article { overflow: auto; padding: 18px 22px 60px; border-left: 1px solid var(--line); background: var(--panel); min-height: 0; overflow-wrap: anywhere; }
+  #article h1 { font-size: 1.45rem; line-height: 1.25; margin: 4px 0 14px; }
+  #article h2 { font-size: 1.05rem; margin: 22px 0 8px; }
+  #article svg, #article img { max-width: 100%; height: auto; }
+  #article [data-block-type="caution"] { border-left: 3px solid var(--accent); background: rgba(255,90,54,.08); padding: 10px 12px; border-radius: 6px; margin: 12px 0; }
+  .kicker { color: var(--dim); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; margin: 0; }
+  .near { list-style: none; padding: 0; margin: 0; }
+  .near li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .near button { background: none; border: 0; color: #8fd3ff; font: inherit; text-align: left; padding: 0; cursor: pointer; }
+  .near span { color: var(--dim); font-variant-numeric: tabular-nums; }
+  .controls { position: absolute; left: 10px; bottom: 10px; background: rgba(16,20,29,.92); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; max-width: calc(100% - 20px); }
+  .controls label { display: inline-flex; align-items: center; gap: 5px; margin-right: 10px; white-space: nowrap; }
+  .controls .row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .controls input[type=range] { flex: 1; min-width: 90px; accent-color: #6aa8ff; }
+  #count { color: var(--dim); font-size: 12px; margin-top: 6px; }
+  #hud { position: absolute; left: 10px; top: 10px; right: 160px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: #c9f5d5; text-shadow: 0 0 6px #000; pointer-events: none; }
+  .pads { position: absolute; right: 12px; bottom: 12px; display: none; gap: 10px; }
+  .pads button { width: 68px; height: 68px; border-radius: 50%; border: 1px solid var(--line); background: rgba(16,20,29,.9); color: var(--text); font: 600 12px system-ui; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  #egg { border-color: var(--accent); }
+  .pads { align-items: flex-end; }
+  .pads button.small { width: 52px; height: 52px; font-weight: 500; }
+  body[data-mode="read"] main { grid-template-columns: 1fr; }
+  body[data-mode="read"] .stage { display: none; }
+  body[data-mode="read"] #article { border-left: 0; max-width: 760px; margin: 0 auto; width: 100%; background: none; }
+  body[data-mode="fly"] main { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); }
+  body[data-mode="fly"] .pads { display: flex; }
+  body[data-mode="fly"] .controls { display: none; }
+  body[data-mode="fly"] #hud { top: auto; bottom: 96px; }
+  @media (max-width: 760px) {
+    main, body[data-mode="fly"] main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr); }
+    body[data-mode="read"] main { grid-template-rows: 1fr; }
+    #article { border-left: 0; border-top: 1px solid var(--line); padding: 14px 16px 40px; }
+    #search { width: 120px; }
+    body[data-mode="fly"] .controls { display: none; }
+  }
+</style>
+</head>
+<body data-mode="graph">
+<header>
+  <strong>Household Survival Manual</strong>
+  <div class="modes" role="group" aria-label="View">
+    <button data-mode-button="read" aria-pressed="false">Read</button>
+    <button data-mode-button="graph" aria-pressed="true">Graph</button>
+    <button data-mode-button="fly" aria-pressed="false">Thinking pysanky</button>
+  </div>
+  <input id="search" type="search" placeholder="Search by title" aria-label="Search by title">
+</header>
+<main>
+  <div class="stage">
+    <canvas id="scene" aria-label="Graph of the articles"></canvas>
+    <div id="hud"></div>
+    <div class="controls">
+      <div class="row"><span>Connection depth</span><input id="depth" type="range" min="1" max="5" value="3" aria-label="Connection depth"><b id="depth-value">3</b></div>
+      <div>
+        <label><input type="checkbox" data-kind="section" checked> Sections</label>
+        <label><input type="checkbox" data-kind="term" checked> Shared terms</label>
+        <label><input type="checkbox" data-kind="source" checked> Shared sources</label>
+        <label><input type="checkbox" data-kind="link" checked> Links <span id="link-count"></span></label>
+      </div>
+      <div id="count"></div>
+    </div>
+    <div class="pads">
+      <button id="back" class="small" aria-label="Go back to where you came from">Back</button>
+      <button id="level" class="small" aria-label="Level out">Level</button>
+      <button id="thrust" aria-label="Thrust forward">Thrust</button>
+      <button id="egg" aria-label="Hold to charge the egg, let go to launch">Egg</button>
+    </div>
+  </div>
+  <article id="article"></article>
+</main>
+<script>(() => {
+  // ../../src/lib/zimBinary.ts
+  var ZIM_MAGIC = 72173914;
+  var encoder = new TextEncoder();
+  var decoder = new TextDecoder("utf-8", { fatal: false });
+  function readUint64AsNumber(view, offset) {
+    const lo = view.getUint32(offset, true);
+    const hi = view.getUint32(offset + 4, true);
+    return hi * 4294967296 + lo;
+  }
+  function writeUint64FromNumber(view, offset, value) {
+    const lo = value >>> 0;
+    const hi = Math.floor(value / 4294967296) >>> 0;
+    view.setUint32(offset, lo, true);
+    view.setUint32(offset + 4, hi, true);
+  }
+  function readCString(bytes, start) {
+    let end = start;
+    while (end < bytes.length && bytes[end] !== 0) {
+      end++;
+    }
+    const value = decoder.decode(bytes.subarray(start, end));
+    return { value, nextOffset: Math.min(bytes.length, end + 1) };
+  }
+  function concatBytes(parts) {
+    const total = parts.reduce((sum, p) => sum + p.length, 0);
+    const out = new Uint8Array(total);
+    let pos2 = 0;
+    for (const p of parts) {
+      out.set(p, pos2);
+      pos2 += p.length;
+    }
+    return out;
+  }
+  function buildZimBinary(spec) {
+    const mimeTypes = ["text/html; charset=utf-8", "text/plain; charset=utf-8"];
+    for (const extra of spec.extraEntries ?? []) {
+      if (!mimeTypes.includes(extra.mimeType)) mimeTypes.push(extra.mimeType);
+    }
+    const mimeChunks = [
+      ...mimeTypes.map((m) => concatBytes([encoder.encode(m), new Uint8Array([0])])),
+      new Uint8Array([0])
+    ];
+    const mimeTable = concatBytes(mimeChunks);
+    const rawEntries = [];
+    const metaPairs = [
+      ["Name", spec.name],
+      ["Title", spec.title],
+      ["Description", spec.description],
+      ["Language", spec.language],
+      ["Creator", spec.creator],
+      ["Date", spec.date ?? (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)],
+      ...spec.license ? [["License", spec.license]] : [],
+      ...spec.attribution ? [["Attribution", spec.attribution]] : [],
+      ...spec.derivedFrom ? [["DerivedFrom", spec.derivedFrom]] : []
+    ];
+    for (const [key, val] of metaPairs) {
+      rawEntries.push({
+        namespace: "M",
+        mimeIndex: 1,
+        url: key,
+        title: key,
+        payload: encoder.encode(val)
+      });
+    }
+    for (const art of spec.articles) {
+      const wrappedHtml = [
+        `<!-- enzime-domain:${art.domain} | enzime-topic:${art.topic} | enzime-kicker:${art.kicker ?? `${art.domain} · ${art.topic}`} -->`,
+        `<article data-domain="${art.domain.replace(/"/g, "&quot;")}" data-topic="${art.topic.replace(/"/g, "&quot;")}" data-kicker="${(art.kicker ?? `${art.domain} · ${art.topic}`).replace(/"/g, "&quot;")}">`,
+        art.html,
+        `</article>`
+      ].join("\n");
+      rawEntries.push({
+        namespace: "C",
+        mimeIndex: 0,
+        url: art.slug,
+        title: art.title,
+        payload: encoder.encode(wrappedHtml)
+      });
+    }
+    for (const extra of spec.extraEntries ?? []) {
+      rawEntries.push({
+        namespace: extra.namespace,
+        mimeIndex: mimeTypes.indexOf(extra.mimeType),
+        url: extra.url,
+        title: extra.url,
+        payload: extra.data
+      });
+    }
+    rawEntries.sort((a, b) => {
+      const ka = `${a.namespace}/${a.url}`;
+      const kb = `${b.namespace}/${b.url}`;
+      return ka.localeCompare(kb);
+    });
+    const entryCount = rawEntries.length;
+    const mainPageIdx = Math.max(
+      0,
+      rawEntries.findIndex((e) => e.namespace === "C")
+    );
+    const blobCount = rawEntries.length;
+    const offsetTableSize = (blobCount + 1) * 4;
+    let runningBlobOffset = offsetTableSize;
+    const blobOffsets = new Uint32Array(blobCount + 1);
+    for (let i = 0; i < blobCount; i++) {
+      blobOffsets[i] = runningBlobOffset;
+      runningBlobOffset += rawEntries[i].payload.length;
+    }
+    blobOffsets[blobCount] = runningBlobOffset;
+    const clusterHeaderAndOffsets = new Uint8Array(1 + offsetTableSize);
+    clusterHeaderAndOffsets[0] = 1;
+    const offsetView = new DataView(
+      clusterHeaderAndOffsets.buffer,
+      clusterHeaderAndOffsets.byteOffset + 1,
+      offsetTableSize
+    );
+    for (let i = 0; i <= blobCount; i++) {
+      offsetView.setUint32(i * 4, blobOffsets[i], true);
+    }
+    const clusterBytes = concatBytes([
+      clusterHeaderAndOffsets,
+      ...rawEntries.map((e) => e.payload)
+    ]);
+    const dirEntryBuffers = rawEntries.map((entry, idx) => {
+      const urlBytes = encoder.encode(entry.url);
+      const titleBytes = encoder.encode(entry.title);
+      const fixed = new Uint8Array(16);
+      const dv = new DataView(fixed.buffer);
+      dv.setUint16(0, entry.mimeIndex, true);
+      dv.setUint8(2, 0);
+      dv.setUint8(3, entry.namespace.charCodeAt(0));
+      dv.setUint32(4, 0, true);
+      dv.setUint32(8, 0, true);
+      dv.setUint32(12, idx, true);
+      return concatBytes([
+        fixed,
+        urlBytes,
+        new Uint8Array([0]),
+        titleBytes,
+        new Uint8Array([0])
+      ]);
+    });
+    const headerSize = 80;
+    const mimeListPos = headerSize;
+    const urlPtrPos = mimeListPos + mimeTable.length;
+    const urlPtrTableSize = entryCount * 8;
+    const titlePtrPos = urlPtrPos + urlPtrTableSize;
+    const titlePtrTableSize = entryCount * 4;
+    const dirEntriesPos = titlePtrPos + titlePtrTableSize;
+    const urlPtrBytes = new Uint8Array(urlPtrTableSize);
+    const urlPtrView = new DataView(urlPtrBytes.buffer);
+    let cursor = dirEntriesPos;
+    for (let i = 0; i < entryCount; i++) {
+      writeUint64FromNumber(urlPtrView, i * 8, cursor);
+      cursor += dirEntryBuffers[i].length;
+    }
+    const titlePtrBytes = new Uint8Array(titlePtrTableSize);
+    const titlePtrView = new DataView(titlePtrBytes.buffer);
+    const titleOrder = rawEntries.map((e, i) => ({ idx: i, key: `${e.namespace}/${e.title.toLowerCase()}` })).sort((a, b) => a.key.localeCompare(b.key));
+    titleOrder.forEach((item, pos2) => {
+      titlePtrView.setUint32(pos2 * 4, item.idx, true);
+    });
+    const clusterPtrPos = cursor;
+    const clusterPtrBytes = new Uint8Array(8);
+    const clusterPtrView = new DataView(clusterPtrBytes.buffer);
+    const clusterDataPos = clusterPtrPos + 8;
+    writeUint64FromNumber(clusterPtrView, 0, clusterDataPos);
+    const checksumPos = clusterDataPos + clusterBytes.length;
+    const footerPlaceholder = new Uint8Array(16);
+    const header = new Uint8Array(headerSize);
+    const hv = new DataView(header.buffer);
+    hv.setUint32(0, ZIM_MAGIC, true);
+    hv.setUint16(4, 6, true);
+    hv.setUint16(6, 0, true);
+    for (let i = 0; i < 16; i++) {
+      hv.setUint8(8 + i, i * 19 + entryCount & 255);
+    }
+    hv.setUint32(24, entryCount, true);
+    hv.setUint32(28, 1, true);
+    writeUint64FromNumber(hv, 32, urlPtrPos);
+    writeUint64FromNumber(hv, 40, titlePtrPos);
+    writeUint64FromNumber(hv, 48, clusterPtrPos);
+    writeUint64FromNumber(hv, 56, mimeListPos);
+    hv.setUint32(64, mainPageIdx, true);
+    hv.setUint32(68, 4294967295, true);
+    writeUint64FromNumber(hv, 72, checksumPos);
+    return concatBytes([
+      header,
+      mimeTable,
+      urlPtrBytes,
+      titlePtrBytes,
+      ...dirEntryBuffers,
+      clusterPtrBytes,
+      clusterBytes,
+      footerPlaceholder
+    ]);
+  }
+  function readUncompressedBlob(bytes, clusterOffset, blobNumber) {
+    if (clusterOffset < 0 || clusterOffset >= bytes.length) {
+      return { compressionCode: -1 };
+    }
+    const info = bytes[clusterOffset];
+    const compressionCode = info & 15;
+    const isExtended = (info & 16) !== 0;
+    if (compressionCode !== 0 && compressionCode !== 1) {
+      return { compressionCode };
+    }
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const tableStart = clusterOffset + 1;
+    const entryWidth = isExtended ? 8 : 4;
+    const ptrPos = tableStart + blobNumber * entryWidth;
+    if (ptrPos + entryWidth * 2 > bytes.length) {
+      return { compressionCode };
+    }
+    const startRel = isExtended ? readUint64AsNumber(dv, ptrPos) : dv.getUint32(ptrPos, true);
+    const endRel = isExtended ? readUint64AsNumber(dv, ptrPos + entryWidth) : dv.getUint32(ptrPos + entryWidth, true);
+    const absStart = tableStart + startRel;
+    const absEnd = tableStart + endRel;
+    if (absStart < tableStart || absEnd < absStart || absEnd > bytes.length) {
+      return { compressionCode };
+    }
+    return { data: bytes.subarray(absStart, absEnd), compressionCode };
+  }
+  function parseZimBinary(bytes, maxParsedEntries = 2e3) {
+    if (bytes.length < 80) {
+      throw new Error("File is too small to be a valid ZIM archive (< 80 bytes).");
+    }
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const magic = dv.getUint32(0, true);
+    if (magic !== ZIM_MAGIC) {
+      throw new Error(
+        `Invalid ZIM magic header (expected 0x044d495a, got 0x${magic.toString(16)}).`
+      );
+    }
+    const header = {
+      magic,
+      majorVersion: dv.getUint16(4, true),
+      minorVersion: dv.getUint16(6, true),
+      entryCount: dv.getUint32(24, true),
+      clusterCount: dv.getUint32(28, true),
+      urlPtrPos: readUint64AsNumber(dv, 32),
+      titlePtrPos: readUint64AsNumber(dv, 40),
+      clusterPtrPos: readUint64AsNumber(dv, 48),
+      mimeListPos: readUint64AsNumber(dv, 56),
+      mainPage: dv.getUint32(64, true),
+      checksumPos: readUint64AsNumber(dv, 72)
+    };
+    const mimeTypes = [];
+    let mimeCursor = header.mimeListPos;
+    while (mimeCursor < bytes.length && mimeTypes.length < 256) {
+      if (bytes[mimeCursor] === 0) break;
+      const { value, nextOffset } = readCString(bytes, mimeCursor);
+      mimeTypes.push(value);
+      mimeCursor = nextOffset;
+    }
+    const scanCount = Math.min(header.entryCount, maxParsedEntries);
+    const entries = [];
+    for (let i = 0; i < scanCount; i++) {
+      const ptrOffset = header.urlPtrPos + i * 8;
+      if (ptrOffset + 8 > bytes.length) break;
+      const entryOffset = readUint64AsNumber(dv, ptrOffset);
+      if (entryOffset + 12 > bytes.length) continue;
+      const mimeIndex = dv.getUint16(entryOffset, true);
+      const parameterLen = dv.getUint8(entryOffset + 2);
+      const namespace = String.fromCharCode(dv.getUint8(entryOffset + 3));
+      if (mimeIndex === 65535) {
+        const redirectIndex = dv.getUint32(entryOffset + 8, true);
+        const urlRes = readCString(bytes, entryOffset + 12);
+        const titleRes = readCString(bytes, urlRes.nextOffset);
+        entries.push({
+          index: i,
+          namespace,
+          mimeType: "redirect",
+          url: urlRes.value,
+          title: titleRes.value || urlRes.value,
+          isRedirect: true,
+          redirectIndex
+        });
+      } else if (entryOffset + 16 <= bytes.length) {
+        const clusterNumber = dv.getUint32(entryOffset + 8, true);
+        const blobNumber = dv.getUint32(entryOffset + 12, true);
+        const urlRes = readCString(bytes, entryOffset + 16);
+        const titleRes = readCString(bytes, urlRes.nextOffset);
+        void parameterLen;
+        entries.push({
+          index: i,
+          namespace,
+          mimeType: mimeTypes[mimeIndex] ?? "application/octet-stream",
+          url: urlRes.value,
+          title: titleRes.value || urlRes.value,
+          isRedirect: false,
+          clusterNumber,
+          blobNumber
+        });
+      }
+    }
+    const getClusterOffset = (clusterNum) => {
+      const pos2 = header.clusterPtrPos + clusterNum * 8;
+      if (pos2 + 8 > bytes.length) return -1;
+      return readUint64AsNumber(dv, pos2);
+    };
+    const metadata = {};
+    const articles3 = [];
+    const compressionCodes = /* @__PURE__ */ new Set();
+    for (const entry of entries) {
+      if (entry.isRedirect || entry.clusterNumber === void 0 || entry.blobNumber === void 0) {
+        continue;
+      }
+      const cOff = getClusterOffset(entry.clusterNumber);
+      const blobRes = readUncompressedBlob(bytes, cOff, entry.blobNumber);
+      if (blobRes.compressionCode >= 0) {
+        compressionCodes.add(blobRes.compressionCode);
+      }
+      if (entry.namespace === "M" && blobRes.data) {
+        metadata[entry.url] = decoder.decode(blobRes.data);
+        continue;
+      }
+      const isHtmlEntry = (entry.namespace === "C" || entry.namespace === "A") && entry.mimeType.toLowerCase().includes("text/html");
+      if (isHtmlEntry && articles3.length < 250) {
+        if (blobRes.data) {
+          const html = decoder.decode(blobRes.data);
+          const domainMatch = html.match(/data-domain="([^"]+)"/);
+          const topicMatch = html.match(/data-topic="([^"]+)"/);
+          const kickerMatch = html.match(/data-kicker="([^"]+)"/);
+          articles3.push({
+            id: entry.url.replace(/[^a-zA-Z0-9_-]+/g, "-"),
+            url: entry.url,
+            title: entry.title || entry.url,
+            domain: domainMatch?.[1] ?? metadata.Title ?? "General Reference",
+            topic: topicMatch?.[1] ?? "Core Entries",
+            kicker: kickerMatch?.[1] ?? `${metadata.Title || "ZIM Archive"} · ${entry.namespace}/${entry.url}`,
+            html,
+            byteLength: blobRes.data.length
+          });
+        } else {
+          const codecName = blobRes.compressionCode === 5 ? "Zstandard (zstd)" : blobRes.compressionCode === 4 ? "LZMA2 (xz)" : `codec #${blobRes.compressionCode}`;
+          articles3.push({
+            id: entry.url.replace(/[^a-zA-Z0-9_-]+/g, "-"),
+            url: entry.url,
+            title: entry.title || entry.url,
+            domain: metadata.Title ?? "External ZIM Archive",
+            topic: "Compressed Cluster Entries",
+            kicker: `${metadata.Title || "ZIM Archive"} · ${codecName}`,
+            html: `<p>This external ZIM archive's directory entry <strong>${entry.title}</strong> (${entry.namespace}/${entry.url}) was verified via the clean-room AnZimmermanLib header and directory table. Cluster #${entry.clusterNumber} uses <strong>${codecName}</strong> compression—open inside the Tauri v2 desktop/Android build (powered by Rust <code>AnZimmermanLib</code>) for full zero-copy ${codecName} decompression.</p>`,
+            byteLength: 0,
+            compressionNote: codecName
+          });
+        }
+      }
+    }
+    const compressionSummary = compressionCodes.has(5) ? "Zstd compressed clusters (AnZimmermanLib native decode)" : compressionCodes.has(4) ? "LZMA2 compressed clusters (AnZimmermanLib native decode)" : "Uncompressed ZIM v6 clusters (clean-room browser + AnZimmermanLib decode)";
+    return {
+      header,
+      mimeTypes,
+      metadata,
+      entries,
+      articles: articles3,
+      byteLength: bytes.length,
+      compressionSummary
+    };
+  }
+
+  // ../../src/lib/pictorial.ts
+  var escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  function pictorialHtml(caption, frames) {
+    const stills = frames.map(
+      (frame3) => frame3.svg.replace(/^<svg\b(?![^>]*data-keyframe)/, `<svg data-keyframe="${escape(frame3.name)}"`)
+    ).join("");
+    return `<figure data-block-type="pictorial">${stills}<figcaption>${escape(caption)}</figcaption></figure>`;
+  }
+
+  // ../../src/data/fieldManualPictorials.ts
+  var DANGER = "#dc2626";
+  var SAFE = "#16a34a";
+  var FLASH = "#f59e0b";
+  var frame = (name, body) => ({
+    name,
+    svg: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" role="img" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`
+  });
+  var line = (id, x1, y1, x2, y2) => `<line id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  function standing(x, ground, s = 1) {
+    const u = (n) => Math.round(n * s * 10) / 10;
+    return [
+      `<circle id="p-head" cx="${x}" cy="${ground - u(34)}" r="${u(5)}"/>`,
+      line("p-body", x, ground - u(29), x, ground - u(12)),
+      line("p-arms", x - u(6), ground - u(22), x + u(6), ground - u(22)),
+      line("p-leg1", x, ground - u(12), x - u(5), ground),
+      line("p-leg2", x, ground - u(12), x + u(5), ground)
+    ].join("");
+  }
+  function lying(x, ground) {
+    return [
+      `<circle id="p-head" cx="${x - 16}" cy="${ground - 5}" r="5"/>`,
+      line("p-body", x - 11, ground - 4, x + 6, ground - 4),
+      line("p-arms", x - 20, ground - 11, x - 10, ground - 9),
+      line("p-leg1", x + 6, ground - 4, x + 19, ground - 5),
+      line("p-leg2", x + 6, ground - 4, x + 19, ground - 2)
+    ].join("");
+  }
+  var street = [
+    line("ground", 10, 150, 310, 150),
+    '<rect x="72" y="130" width="9" height="20" fill="currentColor"/>',
+    '<rect x="220" y="62" width="82" height="88"/>',
+    '<rect x="228" y="124" width="16" height="26"/>',
+    '<rect x="232" y="74" width="14" height="14"/><rect x="276" y="74" width="14" height="14"/>'
+  ].join("");
+  var flash = (r, opacity) => `<circle id="flash" cx="30" cy="34" r="${r}" opacity="${opacity}" fill="${FLASH}" stroke="none"/>`;
+  var shelterSpot = (opacity) => `<rect id="spot" x="250" y="100" width="34" height="50" opacity="${opacity}" fill="${SAFE}" stroke="none"/>`;
+  var takeCover = pictorialHtml("Take cover from the blast, wait for the shockwave to pass, then get inside a building within minutes.", [
+    frame("Flash: drop face down behind cover", street + flash(24, 1) + shelterSpot(0) + lying(106, 150)),
+    frame(
+      "Stay down until the shockwave has passed",
+      street + flash(8, 0.3) + shelterSpot(0) + lying(106, 150) + '<path d="M128 146 Q142 110 128 74"/><path d="M152 146 Q166 110 152 74"/><path d="M176 146 Q190 110 176 74"/>'
+    ),
+    frame("Go to the nearest building at once", street + flash(0, 0) + shelterSpot(0) + standing(206, 150)),
+    frame("Move to the middle of the building or the basement", street + flash(0, 0) + shelterSpot(0.25) + standing(267, 150))
+  ]);
+  var fallout = [
+    [24, 22],
+    [58, 40],
+    [92, 18],
+    [44, 70],
+    [80, 88],
+    [20, 104],
+    [272, 26],
+    [296, 60],
+    [266, 92],
+    [300, 110],
+    [150, 12],
+    [214, 16]
+  ].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="${DANGER}" stroke="none"/>`).join("");
+  var block = [
+    line("ground-l", 10, 135, 110, 135),
+    line("ground-r", 250, 135, 310, 135),
+    '<rect x="110" y="30" width="140" height="105"/>',
+    '<line x1="110" y1="65" x2="250" y2="65"/><line x1="110" y1="100" x2="250" y2="100"/>',
+    '<rect x="110" y="135" width="140" height="37" stroke-dasharray="5 4"/>',
+    '<rect x="28" y="120" width="44" height="13" rx="4"/><circle cx="38" cy="135" r="4"/><circle cx="62" cy="135" r="4"/>',
+    fallout
+  ].join("");
+  var zone = (x, y, width, height, opacity) => `<rect id="zone" x="${x}" y="${y}" width="${width}" height="${height}" opacity="${opacity}" fill="${SAFE}" stroke="none"/>`;
+  var whereToShelter = pictorialHtml("The deeper inside a building you are, the more of it stands between you and the fallout outside.", [
+    frame("Outdoors or in a car: not safe", block + zone(110, 30, 140, 105, 0) + standing(90, 135, 0.7)),
+    frame("Indoors is safer. Keep away from windows and outside walls", block + zone(110, 30, 140, 105, 0.15) + standing(128, 135, 0.7)),
+    frame("The middle of the building is better", block + zone(152, 30, 56, 105, 0.3) + standing(180, 100, 0.7)),
+    frame("A basement is best", block + zone(110, 135, 140, 37, 0.3) + standing(180, 170, 0.7))
+  ]);
+  var yard = [
+    line("ground", 10, 150, 310, 150),
+    '<rect x="20" y="72" width="80" height="78"/><path d="M14 72 L60 44 L106 72"/>',
+    '<rect x="40" y="92" width="20" height="20"/>',
+    '<path d="M100 96 H150 V150"/>'
+  ].join("");
+  var generator = (x) => `<rect id="gen" x="${x}" y="134" width="24" height="16" fill="currentColor"/>` + line("gen-handle", x + 4, 128, x + 20, 128);
+  var measure = (x2, opacity) => `<line id="measure" x1="150" y1="166" x2="${x2}" y2="166" opacity="${opacity}" stroke-dasharray="3 4"/>`;
+  var label = (x, y, text) => `<text x="${x}" y="${y}" font-size="11" text-anchor="middle" fill="currentColor" stroke="none">${text}</text>`;
+  var generatorPlacement = pictorialHtml("A generator runs outdoors only, at least 20 feet from windows, doors and attached garages.", [
+    frame(
+      "Never in a house, garage, basement or shed, even with the door open",
+      yard + measure(150, 0) + generator(113) + `<path d="M106 122 L144 156 M144 122 L106 156" stroke="${DANGER}" stroke-width="3"/>`
+    ),
+    frame("Take it outside", yard + measure(178, 0) + generator(178)),
+    frame(
+      "At least 20 feet from windows, doors and attached garages",
+      yard + measure(270, 1) + generator(270) + label(210, 178, "20 ft")
+    ),
+    frame(
+      "Run a heavy-duty cord in, and keep a carbon monoxide alarm on every level",
+      yard + measure(270, 1) + generator(270) + label(210, 178, "20 ft") + `<path d="M270 140 Q210 128 150 142" stroke-width="1.5"/><circle cx="50" cy="82" r="5" fill="${SAFE}" stroke="none"/>` + label(60, 128, "CO alarm")
+    )
+  ]);
+  var PICTORIALS = { takeCover, whereToShelter, generatorPlacement };
+
+  // ../../src/data/fieldManualFirstAid.ts
+  var FIRST_AID_ARTICLES = [
+    {
+      slug: "hot-and-cold-packs",
+      title: "Hot and cold packs: how they work and how to make one",
+      domain: "Health",
+      topic: "First Aid",
+      kicker: "Health · First aid",
+      html: `
+      <p>A cold pack eases pain and swelling in a fresh sprain, strain or bruise. A warm pack eases stiff muscles and helps warm a chilled person. Shop-bought packs make their heat or cold by chemistry, and each kind can be replaced with something from the house.</p>
+      <h2>How the shop-bought ones work</h2>
+      <ul>
+        <li>Instant cold pack: a pouch of water inside a bag of salt crystals, usually urea or ammonium nitrate. Squeeze to burst the pouch; the crystals take in heat as they dissolve, so the bag turns cold. One use.</li>
+        <li>Click heat pack: a strong solution of sodium acetate that stays liquid below its freezing point. Clicking the metal disc starts it turning solid, and it gives out heat as it does. Boil it to reset it; it works many times.</li>
+        <li>Air-activated hand warmer: iron powder, salt, water and charcoal. Opened to the air, the iron rusts quickly and gives out heat for hours. One use.</li>
+      </ul>
+      <h2>What the click does</h2>
+      <p>The salt in a click pack is sodium acetate trihydrate, which melts at about 58 °C (136 °F). Melted and left to cool without being disturbed, it stays liquid far below that temperature. It needs a first crystal to start from. Flexing the metal disc supplies one, and the whole pack then turns solid in seconds, giving back the heat it took in when it melted and warming to about 54 °C (130 °F). Boiling melts every crystal and makes the pack ready again.</p>
+      <h2>Why the cold pack gets cold</h2>
+      <p>Some salts take in heat as they dissolve. Ammonium nitrate is the usual one in shop-bought packs. Urea and ammonium chloride do the same a little less strongly, and many makers now use urea because ammonium nitrate is a fire and explosion hazard in bulk and its sale is restricted in many places. For a home-made pack, urea is the one to use.</p>
+      <h2>Cold packs to make</h2>
+      <ul>
+        <li>Ice or snow in a bag with a little water, wrapped in a cloth.</li>
+        <li>A bag of frozen peas, or a wet sponge frozen in a bag.</li>
+        <li>A slush pack that stays soft: 1 part rubbing alcohol to 2 or 3 parts water in a sealed freezer bag, inside a second bag, frozen.</li>
+        <li>With no freezer: stir urea garden fertiliser into about the same weight of water in a sealed bag. It turns cold within a minute and lasts 10 to 20 minutes.</li>
+        <li>With nothing else: a cloth soaked in the coldest water you have, wrung out and changed often.</li>
+      </ul>
+      <h2>Warm packs to make</h2>
+      <ul>
+        <li>A bottle filled with hot tap water, cap tight, wrapped in a cloth.</li>
+        <li>A sock filled with dry rice or beans and tied off, warmed in a microwave for a minute or two, or beside a stove.</li>
+        <li>A stone or brick warmed near a fire, not in it, and wrapped in a towel. Wet stones from a stream can burst when heated.</li>
+        <li>Calcium chloride ice-melt pellets get hot when water is added. Use a small amount in a strong sealed bag, add water slowly, and wrap it well: it can get hot enough to scald, and the liquid irritates skin and eyes.</li>
+      </ul>
+      <h2>Making a click heat pack</h2>
+      <ul>
+        <li>Make the salt: add baking soda to white vinegar a little at a time until it stops fizzing. This gives sodium acetate in water.</li>
+        <li>Boil most of the water away, until a skin starts to form on top. Scrape a few dry crystals from the rim of the pan and keep them aside.</li>
+        <li>Pour the hot liquid into a clean heat-proof jar or strong bag, cover it and let it cool without shaking it.</li>
+        <li>To set it off, drop in one of the crystals you kept. This is the surest trigger.</li>
+        <li>In a sealed bag, a metal snap hair clip or the disc from a worn-out shop pack can serve as the clicker. Home-made triggers do not always work.</li>
+        <li>Home-made batches are impure. They often turn solid on their own, and they give less heat than a shop pack.</li>
+      </ul>
+      <h2>Using them</h2>
+      <ul>
+        <li>Always put a cloth between the pack and the skin.</li>
+        <li>Cold: about 20 minutes on, then at least 20 minutes off.</li>
+        <li>Use cold, not heat, on a fresh injury for the first two days.</li>
+        <li>Check the skin often on children, older people and anyone with poor feeling in the area.</li>
+        <li>To warm a chilled person, put wrapped warm packs on the chest, armpits and groin.</li>
+      </ul>
+      <div data-block-type="caution" data-label="Never on frostbite or numb skin">Do not put a heat pack on frostbitten or numb skin: the person cannot feel it burning. Warm frostbite in water that is warm to the touch instead.</div>
+      <div data-block-type="caution" data-label="What is in the bag">The contents of a chemical pack are not for eating or for bare skin. If one leaks, wash the skin with water and throw the pack away. Do not cut packs open to reuse the contents.</div>
+      <h2>Sources</h2><ul><li>Common first-aid practice and household chemistry, with no single published source. Follow a doctor's advice over anything here.</li></ul>
+    `
+    }
+  ];
+
+  // ../../src/data/fieldManualPower.ts
+  var RULES_OF_THUMB = `<h2>Sources</h2><ul><li>Common installer rules of thumb, with no single published source. The manual for your own panel, controller, battery and inverter overrides anything here.</li></ul>`;
+  var POWER_ARTICLES = [
+    {
+      slug: "solar-sizing-a-system",
+      title: "Solar: sizing panels, battery, inverter and voltage",
+      domain: "Power",
+      topic: "Solar",
+      kicker: "Power · Solar systems",
+      html: `
+      <p>A fixed solar system has four parts to size: the loads, the battery, the panels and the inverter. Work them out in that order.</p>
+      <h2>1. Loads</h2>
+      <p>For each thing you will run, multiply its watts by the hours it runs in a day. Add them up. The total is your daily watt-hours.</p>
+      <h2>2. Battery</h2>
+      <p>Battery watt-hours = daily watt-hours × days you want to last without sun ÷ the usable part of the battery.</p>
+      <ul>
+        <li>Lead-acid, flooded or AGM: use about 0.5.</li>
+        <li>Lithium iron phosphate (LiFePO4): use about 0.8 to 0.9.</li>
+        <li>A battery marked in amp-hours holds amp-hours × its voltage in watt-hours. 100 amp-hours at 12 volts is about 1,200 watt-hours.</li>
+      </ul>
+      <h2>3. Panels</h2>
+      <p>Panel watts = daily watt-hours ÷ hours of full sun in your worst month ÷ about 0.7 for losses. Size for winter, when sun hours are fewest.</p>
+      <h2>4. Inverter</h2>
+      <ul>
+        <li>Add the watts of everything that may run at the same moment. The inverter's continuous rating must be above that.</li>
+        <li>Motors, pumps and fridges draw several times their running watts for a second as they start. Check the inverter's surge rating covers it.</li>
+        <li>Choose a pure sine wave inverter for electronics and motors.</li>
+      </ul>
+      <h2>System voltage</h2>
+      <p>The same power at a higher voltage needs less current, so wires and fuses can be smaller.</p>
+      <ul>
+        <li>12 volts: small systems, up to roughly 1,000 watts.</li>
+        <li>24 volts: roughly 1,000 to 3,000 watts.</li>
+        <li>48 volts: larger than that.</li>
+      </ul>
+      <h2>A worked example</h2>
+      <p>A fridge, lights and a radio use 1,200 watt-hours a day. For two days without sun on lead-acid: 1,200 × 2 ÷ 0.5 = 4,800 watt-hours, which is 400 amp-hours at 12 volts. With 3 hours of winter sun: 1,200 ÷ 3 ÷ 0.7 is about 570 watts of panel.</p>
+      <div data-block-type="caution" data-label="Fuse every battery connection">A battery can deliver enough current to melt a wire and start a fire. Put a fuse or breaker on the positive wire close to the battery, and use wire thick enough for the current.</div>
+      ${RULES_OF_THUMB}
+    `
+    },
+    {
+      slug: "solar-controllers-and-batteries",
+      title: "Solar: charge controllers and battery types",
+      domain: "Power",
+      topic: "Solar",
+      kicker: "Power · Solar systems",
+      html: `
+      <p>The charge controller sits between the panels and the battery. It stops overcharging and stops the battery draining back through the panels at night.</p>
+      <h2>PWM controllers</h2>
+      <ul>
+        <li>Cheap and simple.</li>
+        <li>The panel's voltage must match the battery: a "12-volt" panel for a 12-volt battery.</li>
+        <li>Any panel voltage above what the battery needs is wasted.</li>
+      </ul>
+      <h2>MPPT controllers</h2>
+      <ul>
+        <li>Turn extra panel voltage into extra charging current.</li>
+        <li>Typically collect 10 to 30 percent more than PWM, most of all in cold weather.</li>
+        <li>Let you wire panels in a higher-voltage string, which loses less in long cables.</li>
+      </ul>
+      <h2>Sizing a controller</h2>
+      <ul>
+        <li>Amps: panel watts ÷ battery voltage. 600 watts into a 12-volt battery needs a 50-amp controller.</li>
+        <li>Voltage: panels give their highest voltage on a cold, bright morning. Add up the open-circuit voltage (marked Voc) of the panels in a string, add a quarter for cold, and keep the total under the controller's input limit.</li>
+      </ul>
+      <h2>Flooded lead-acid batteries</h2>
+      <ul>
+        <li>Cheapest to buy.</li>
+        <li>Need topping up with distilled water and must stay upright.</li>
+        <li>Give off hydrogen while charging: keep them in moving air, away from sparks and flame.</li>
+        <li>Last a few hundred cycles if you use only half their capacity.</li>
+      </ul>
+      <h2>AGM batteries</h2>
+      <ul>
+        <li>Sealed lead-acid: no watering, can sit on their side.</li>
+        <li>Cost more than flooded, and still only about half the capacity is usable.</li>
+      </ul>
+      <h2>Lithium iron phosphate (LiFePO4)</h2>
+      <ul>
+        <li>Most of the capacity is usable, and they last thousands of cycles.</li>
+        <li>Much lighter, with a built-in protection board.</li>
+        <li>Cost more at the start.</li>
+        <li>Must not be charged below freezing. Keep them indoors or choose one with a low-temperature cut-off.</li>
+      </ul>
+      <div data-block-type="caution" data-label="Match the charger to the battery">Each battery type needs its own charging voltages. Set the controller to the battery type you have, and do not mix types or old and new batteries in one bank.</div>
+      ${RULES_OF_THUMB}
+    `
+    },
+    {
+      slug: "solar-shade-reverse-current-distance",
+      title: "Solar: shade, reverse current and long cable runs",
+      domain: "Power",
+      topic: "Solar",
+      kicker: "Power · Solar systems",
+      html: `
+      <p>Three things catch people out once the panels are up: a little shade, current flowing the wrong way, and losses in long cables.</p>
+      <div data-block-type="caution" data-label="One leaf can stop a string">The cells in a panel are wired in a chain, and the chain carries only as much current as its weakest cell. A leaf, a pipe's shadow or a strip of snow on one cell can cut the output of the whole panel, or of every panel wired in series with it, far more than the area it covers.</div>
+      <h2>What shade does</h2>
+      <ul>
+        <li>Most panels have bypass diodes that switch off the shaded third of the panel, so output falls in steps of a third.</li>
+        <li>On old or cheap panels without working diodes, output can fall to almost nothing.</li>
+        <li>A cell shaded for a long time while the rest push current through it runs hot and can be damaged for good.</li>
+        <li>This applies to every common panel type, monocrystalline included.</li>
+      </ul>
+      <h2>What to do about shade</h2>
+      <ul>
+        <li>Site panels where nothing shades them from mid-morning to mid-afternoon. Check again in winter, when shadows are long.</li>
+        <li>Clear leaves, bird droppings and snow promptly, the bottom edge first.</li>
+        <li>If some shade cannot be avoided, wire those panels in parallel or give them their own controller, so they cannot drag the others down.</li>
+        <li>Panels with half-cut cells cope with shade better.</li>
+      </ul>
+      <h2>Reverse current</h2>
+      <ul>
+        <li>At night, a panel wired straight to a battery lets current leak back through it and slowly drains the battery. A charge controller stops this.</li>
+        <li>With panels wired in parallel, sunlit panels can push current backwards through a shaded one. Give each parallel string its own fuse or blocking diode.</li>
+      </ul>
+      <h2>Long cable runs</h2>
+      <p>Low-voltage direct current loses a lot of power in a long cable unless the copper is very thick. There are two ways round it.</p>
+      <ul>
+        <li>Wire the panels in a higher-voltage string and put an MPPT controller close to the battery. The long run then carries high voltage and low current.</li>
+        <li>Fit microinverters at the panels. They turn each panel's output into household alternating current, which travels far on ordinary cable.</li>
+      </ul>
+      <div data-block-type="caution" data-label="Microinverters stop in a power cut">Microinverters are made to feed the grid and switch off when the grid goes down. Off-grid, or in an outage, they work only with a battery inverter built to keep them running. On their own they are a poor choice for an outage system.</div>
+      ${RULES_OF_THUMB}
+    `
+    }
+  ];
+
+  // ../../src/data/fieldManualZim.ts
+  var FIELD_MANUAL_FILENAME = "household_survival_manual_2026.zim";
+  var CHECKED = "2026-12-22";
+  var sources = (items) => `<h2>Sources</h2><ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul>`;
+  var articles = [
+    {
+      slug: "about-this-manual",
+      title: "About this manual and its limits",
+      domain: "Start Here",
+      topic: "About",
+      kicker: "Start here",
+      html: `
+      <p>This manual covers what a household can do in a nuclear emergency, a winter power cut, a long outage, an epidemic, and against hate crime, service-wide cyberattacks and online scams. It follows the subjects of the old civil-defence manual Nuclear War Survival Skills, written again from current official guidance.</p>
+      <h2>How it was made</h2>
+      <p>Each article ends with its sources. The numbers here, such as distances, times and doses, are rough rules of thumb drawn from those sources. A rough figure is better than none when you cannot look it up, but check the source itself before relying on an exact one. Where a subject has no official household guidance, the article says so instead of guessing.</p>
+      <div data-block-type="caution" data-label="Rules of thumb, not professionally reviewed">No doctor or radiation specialist has reviewed this text, and not every figure was checked against its source. In an emergency, instructions from local officials come first. For a medical emergency call your emergency number.</div>
+      <h2>What is not here</h2>
+      <p>Building plans for shelters and home-made radiation meters are not included. The original manual has dimensioned drawings for those, and its 1987 edition may be freely copied.</p>
+    `
+    },
+    {
+      slug: "nuclear-first-minutes",
+      title: "Nuclear explosion: the first minutes",
+      domain: "Nuclear Emergency",
+      topic: "Immediate Actions",
+      kicker: "Nuclear emergency · Immediate actions",
+      html: `
+      <p>The rule for every radiation emergency is: get inside, stay inside, stay tuned. Material between you and the radiation is what protects you.</p>
+      ${PICTORIALS.takeCover}
+      <h2>If you have warning or see the flash</h2>
+      <ul>
+        <li>Take cover from the blast behind anything that might offer protection.</li>
+        <li>If you are outside, lie face down to protect exposed skin from heat and flying debris.</li>
+        <li>After the shockwave passes, go inside the nearest building as quickly as you can.</li>
+      </ul>
+      <h2>You have about ten minutes before fallout</h2>
+      <p>After a detonation there are 10 minutes or more before fallout arrives. If a multi-storey building or a basement can be reached safely within a few minutes, go there at once. Brick and concrete buildings are safest. Underground car parks and subways also give good shelter.</p>
+      <div data-block-type="caution" data-label="A car is not shelter">Being outdoors or inside a vehicle does not protect you from fallout. Get into a building.</div>
+      <h2>What changed since "duck and cover"</h2>
+      <p>The cover step is the same. What is new is the order after it: indoors within minutes, to the basement or the centre of the building, and stay put for the first day instead of trying to leave the area.</p>
+      ${sources(["Ready.gov, Radiation Emergencies, ready.gov/radiation"])}
+    `
+    },
+    {
+      slug: "fallout-shelter-and-cleanup",
+      title: "Fallout: where to stay, how long, and getting clean",
+      domain: "Nuclear Emergency",
+      topic: "Sheltering",
+      kicker: "Nuclear emergency · Sheltering",
+      html: `
+      <p>Fallout is sand-like radioactive particles lifted by a ground burst. Its radiation drops quickly, becoming much less dangerous during the first 24 hours.</p>
+      <h2>Where in the building</h2>
+      <p>Go to the basement or the centre of a large building. Move away from windows and put as many walls as you can between you and the outside.</p>
+      ${PICTORIALS.whereToShelter}
+      <h2>How long</h2>
+      <p>Stay in the most protective place for the first 24 hours, unless there is an immediate danger such as fire, a gas leak, collapse or serious injury, or officials say it is safe to leave. Federal planning guidance gives at least 12 to 24 hours.</p>
+      <ul>
+        <li>Turn off fans, air conditioners and forced-air heating that draw air from outside.</li>
+        <li>Close windows, doors and fireplace dampers.</li>
+        <li>Bring pets and service animals inside too.</li>
+        <li>Listen to a battery or hand-crank radio for instructions.</li>
+      </ul>
+      <h2>If you were outside when fallout arrived</h2>
+      <ul>
+        <li>Take off your outer layer of clothing. This can remove up to 90% of the radioactive material. Do it gently so dust is not shaken loose.</li>
+        <li>Shower or wash with soap and water. If you cannot, wipe uncovered skin and hair with a clean wet cloth.</li>
+        <li>Do not use household cleaning wipes on skin. Hand sanitiser does not protect against radioactive material.</li>
+        <li>Brush and wash pets that were outside.</li>
+      </ul>
+      <h2>Food and water</h2>
+      <p>Food and drink that were inside a building are safe. Sealed containers that were outside are safe once the outside is wiped with a damp cloth; seal the cloth in a plastic bag away from people and pets. Do not eat garden produce or anything left uncovered outdoors until officials say so.</p>
+      ${sources([
+        "Ready.gov, Radiation Emergencies, ready.gov/radiation",
+        "FEMA, Planning Guidance for Response to a Nuclear Detonation, third edition (2023), section 3.3"
+      ])}
+    `
+    },
+    {
+      slug: "potassium-iodide",
+      title: "Potassium iodide (KI): what it does and the doses",
+      domain: "Nuclear Emergency",
+      topic: "Medicines",
+      kicker: "Nuclear emergency · Medicines",
+      html: `
+      <p>Potassium iodide protects one organ from one hazard: it stops the thyroid taking up radioactive iodine. It is not a general protection against radiation.</p>
+      <div data-block-type="caution" data-label="Only when officials say so">Do not take KI in advance as a preventive. Take it when public health or emergency officials tell you to. More KI, or KI more often than recommended, gives no extra protection and can cause severe illness or death.</div>
+      <h2>Doses the FDA recommends</h2>
+      <ul>
+        <li>Adults, including pregnant or breastfeeding women: 130 mg.</li>
+        <li>Children and adolescents over 3 years through 18 years: 65 mg. Adolescents near adult size, over 70 kg (150 lb), take the adult 130 mg.</li>
+        <li>Children over 1 month through 3 years: 32 mg.</li>
+        <li>Infants from birth through 1 month: 16 mg.</li>
+      </ul>
+      <p>One dose protects for about 24 hours and is repeated daily only while the risk lasts and officials advise it. Repeat doses are not recommended for pregnant women and newborns unless no other protection is available. KI works best within 3 to 4 hours of exposure.</p>
+      <h2>Who is treated first</h2>
+      <p>Infants, children, and pregnant or breastfeeding women are at highest risk. Adults over 40 are advised to take KI only when the predicted thyroid exposure is very high.</p>
+      <h2>Who should avoid it</h2>
+      <p>People with a known iodine sensitivity, with dermatitis herpetiformis or hypocomplementemic vasculitis, or with nodular thyroid and heart disease should not take KI. People with multinodular goitre, Graves' disease or autoimmune thyroiditis need caution. A shellfish allergy does not by itself mean an iodine allergy.</p>
+      ${sources(["US Food and Drug Administration, Frequently Asked Questions on Potassium Iodide (KI), content current as of 2022-03-24"])}
+    `
+    },
+    {
+      slug: "short-warning-hypersonics-emp-drones",
+      title: "Little or no warning: hypersonic weapons, EMP and drones",
+      domain: "Nuclear Emergency",
+      topic: "Newer Threats",
+      kicker: "Nuclear emergency · Newer threats",
+      html: `
+      <p>Cold War advice assumed sirens and many minutes of notice. Some newer weapons take that notice away, so the useful preparation is the kind that needs no warning.</p>
+      <h2>Hypersonic weapons</h2>
+      <p>The Congressional Research Service reports that hypersonic weapons can manoeuvre in flight and are detected later than ballistic missiles, which compresses the time for any decision or alert. For a household this means you may get no alert at all. Know now which room or nearby building you would go to, so the flash or the first alert is enough to act on.</p>
+      <h2>Electromagnetic pulse (EMP)</h2>
+      <p>An EMP is a burst of electromagnetic energy that can disrupt or damage electronics and the power grid. A nuclear weapon exploded at high altitude causes one, and a severe solar storm has a similar effect on the grid.</p>
+      <p>We found no official guidance written for households on protecting electronics from EMP, and this manual gives none. What a household can plan for is the result: a long power cut with phones and networks down. Keep a battery or hand-crank radio, printed copies of what you need, and the outage supplies in the other articles here.</p>
+      <h2>Drones</h2>
+      <p>We found no official household guidance specific to drone attack in the sources used for this manual. The general rule for any explosion hazard outdoors still applies: get inside a sturdy building, away from windows, with walls between you and the outside.</p>
+      ${sources([
+        "Congressional Research Service, Hypersonic Weapons: Background and Issues for Congress, R45811 (updated August 2025)",
+        "Cybersecurity and Infrastructure Security Agency, Electromagnetic Pulse and Geomagnetic Disturbance, cisa.gov",
+        "Ready.gov, Radiation Emergencies, ready.gov/radiation"
+      ])}
+    `
+    },
+    {
+      slug: "winter-cold-house-and-body",
+      title: "Winter: a cold house, hypothermia and frostbite",
+      domain: "Winter Survival",
+      topic: "Cold Injury",
+      kicker: "Winter survival · Cold injury",
+      html: `
+      <p>Winter storms can cut heat, power and communications for hours or days. The main killers are hypothermia, carbon monoxide from improvised heating, car crashes, and heart attacks from overexertion.</p>
+      <h2>Before the storm</h2>
+      <ul>
+        <li>Keep out the cold with insulation, caulking and weather stripping, and learn how to keep pipes from freezing.</li>
+        <li>Fit smoke alarms and carbon monoxide alarms with battery backup.</li>
+        <li>Store supplies for several days without power, including medicines and what pets need.</li>
+        <li>Keep spare batteries for radios and torches.</li>
+      </ul>
+      <div data-block-type="caution" data-label="Never heat with these">Do not heat a home with a gas stovetop or oven. Use generators, camp stoves and charcoal grills outdoors only, at least 20 feet from windows.</div>
+      <h2>Dressing for the cold</h2>
+      <p>Wear several loose layers, a hat, mittens or gloves, a scarf or mask over face and mouth, and a water-resistant coat and boots. Cover the nose, ears, cheeks, chin, fingers and toes; frostbite strikes these first.</p>
+      <h2>Hypothermia</h2>
+      <p>Signs in adults: shivering, exhaustion, confusion, fumbling hands, memory loss, slurred speech, drowsiness. In babies: bright red, cold skin and very low energy. It can happen above 40 °F (4 °C) if a person is wet. A body temperature below 95 °F (35 °C) is an emergency.</p>
+      <ul>
+        <li>Get the person into a warm room or shelter and remove wet clothing.</li>
+        <li>Warm the centre of the body first: chest, neck, head and groin. Skin-to-skin contact under loose, dry blankets works.</li>
+        <li>Give warm drinks if the person is awake. No alcohol. Nothing by mouth to an unconscious person.</li>
+        <li>If the person seems to have no pulse or breathing, handle them gently, call for help and give CPR while warming continues. People who appear dead from cold have been revived.</li>
+      </ul>
+      <h2>Frostbite</h2>
+      <p>Signs: redness or pain, then white or greyish-yellow skin that feels firm or waxy, and numbness.</p>
+      <ul>
+        <li>Put the area in water that is warm to the touch, or warm it with body heat.</li>
+        <li>Do not rub or massage it.</li>
+        <li>Do not use a fire, stove, radiator, heat lamp, heating pad or electric blanket: numb skin burns easily.</li>
+        <li>Do not walk on frostbitten feet unless you must.</li>
+      </ul>
+      ${sources([
+        "Ready.gov, Winter Weather, ready.gov/winter-weather",
+        "Centers for Disease Control and Prevention, Preventing Hypothermia, reviewed 2026-08-25"
+      ])}
+    `
+    },
+    {
+      slug: "winter-stranded-vehicle",
+      title: "Winter: stranded in a vehicle",
+      domain: "Winter Survival",
+      topic: "On the Road",
+      kicker: "Winter survival · On the road",
+      html: `
+      <p>Stay off the roads in a winter storm if you can. If you are trapped in your car, stay inside it.</p>
+      <h2>Keep in the car all winter</h2>
+      <ul>
+        <li>Jumper cables, sand, a torch.</li>
+        <li>Warm clothes and blankets.</li>
+        <li>Bottled water and food that does not spoil.</li>
+        <li>A full tank of fuel.</li>
+      </ul>
+      <h2>While you wait</h2>
+      <ul>
+        <li>Run the engine about 10 minutes each hour for heat.</li>
+        <li>Open a window slightly for fresh air while it runs, and keep the exhaust pipe clear of snow.</li>
+        <li>Make the car visible: tie a bright cloth to the aerial or door and switch on the inside light when the engine is running.</li>
+      </ul>
+      <div data-block-type="caution" data-label="Carbon monoxide">A blocked exhaust pipe fills the car with carbon monoxide. Check it each time before you start the engine.</div>
+      ${sources([
+        "Ready.gov, Winter Weather, ready.gov/winter-weather",
+        "US National Weather Service, Winter Weather Safety, weather.gov/safety/winter"
+      ])}
+    `
+    },
+    {
+      slug: "generator-dos-and-donts",
+      title: "Generators: dos and don'ts",
+      domain: "Power",
+      topic: "Generators",
+      kicker: "Power · Generators",
+      html: `
+      <p>Generator exhaust contains carbon monoxide, a gas you cannot see or smell. One generator makes as much as hundreds of cars, and it can kill within minutes.</p>
+      ${PICTORIALS.generatorPlacement}
+      <h2>Do</h2>
+      <ul>
+        <li>Run it outdoors, at least 20 feet from windows, doors and attached garages.</li>
+        <li>Have a working carbon monoxide alarm on every level of the home.</li>
+        <li>Keep it dry and protected from rain and flooding.</li>
+        <li>Connect appliances with heavy-duty extension cords.</li>
+        <li>Let it cool before refuelling.</li>
+        <li>Follow the maker's instructions.</li>
+      </ul>
+      <h2>Don't</h2>
+      <ul>
+        <li>Don't run it in a house, garage, basement, crawlspace or shed, even with the door open.</li>
+        <li>Don't run it near a window or vent.</li>
+        <li>Don't touch it, or anything plugged into it, when wet.</li>
+        <li>Don't pour fuel onto a hot engine.</li>
+        <li>Don't plug it into a wall socket to power the house. That sends power back up the line and can kill a repair worker. A transfer switch fitted by an electrician is the safe way.</li>
+      </ul>
+      <div data-block-type="caution" data-label="Signs of carbon monoxide poisoning">Headache, dizziness, weakness, upset stomach, vomiting, chest pain, confusion. Get everyone into fresh air at once and call for help.</div>
+      ${sources([
+        "Ready.gov, Power Outages (Generator Safety), ready.gov/power-outages",
+        "US Consumer Product Safety Commission, Generators and Engine-Driven Tools",
+        "American Red Cross, Safe Generator Use",
+        "Centers for Disease Control and Prevention, Carbon Monoxide Poisoning"
+      ])}
+    `
+    },
+    {
+      slug: "small-solar-and-batteries",
+      title: "Small solar and batteries: what they can really run",
+      domain: "Power",
+      topic: "Solar",
+      kicker: "Power · Solar",
+      html: `
+      <p>A folding panel and a battery pack now cover what most households need in an outage: phones, lights, a radio and small medical devices. They make no fumes and need no fuel, so they can be used indoors. They will not run a heater or a cooker.</p>
+      <h2>Work out what you need</h2>
+      <p>Energy is watts multiplied by hours. A 10-watt lamp for 5 hours uses 50 watt-hours. Add up each thing you must run for a day; that total is the battery size to look for, in watt-hours.</p>
+      <h2>Work out what a panel gives</h2>
+      <p>A panel's rating is its output in full, direct sun. Over a day it gives roughly its rated watts multiplied by the hours of full sun at your place and season, less losses. The US national laboratory calculator PVWatts assumes 14% losses by default and gives the sun hours for any address. Winter gives far fewer sun hours than summer, so size for winter.</p>
+      <h2>Using it</h2>
+      <ul>
+        <li>Charge battery packs and power banks before a storm, not after.</li>
+        <li>Keep the panel clear of snow and facing the sun.</li>
+        <li>Read the battery's manual for its lowest charging temperature. Many lithium batteries must not be charged below freezing.</li>
+        <li>Plug devices into the battery pack directly. Do not wire a pack into household sockets.</li>
+      </ul>
+      <h2>A worked example</h2>
+      <p>Two phone charges at about 15 watt-hours each, a 10-watt lamp for 5 hours, a 5-watt radio for 4 hours and a 40-watt breathing machine for 8 hours come to about 420 watt-hours a day. A 100-watt panel with 2 hours of full winter sun gives about 170 watt-hours after losses. So this household needs roughly 250 to 300 watts of panel in winter, or it must run fewer things.</p>
+      <h2>In an apartment</h2>
+      <ul>
+        <li>A folding panel on a balcony or hung outside a sunny window works. Tie it down so wind cannot take it.</li>
+        <li>A panel behind window glass gives much less, often half or under. It is still better than nothing.</li>
+        <li>A battery pack can also be charged from a car's 12-volt socket with the engine running outdoors.</li>
+      </ul>
+      <h2>Fixed panels: angle and shade</h2>
+      <ul>
+        <li>Face panels toward the equator: south in the northern half of the world.</li>
+        <li>Tilt them at about your latitude. A steeper tilt, about 15 degrees more, gives more in winter and sheds snow.</li>
+        <li>Shade on one corner of a panel can cut the output of the whole panel. Choose the spot by its winter shadows.</li>
+      </ul>
+      <h2>Batteries, controllers and wiring</h2>
+      <ul>
+        <li>Lead-acid batteries last only if you use about half of their rated capacity. They give off hydrogen while charging, so keep them in moving air and away from sparks.</li>
+        <li>Lithium iron phosphate batteries let you use most of their capacity and last many more cycles. They cost more at the start.</li>
+        <li>Never wire a panel straight to a battery. A charge controller goes between them. The type marked MPPT gets more from the panel, most of all in cold weather; the type marked PWM is cheaper.</li>
+        <li>Low voltage means high current: 100 watts at 12 volts is more than 8 amps. Use short, thick wires and put a fuse on the positive wire close to the battery.</li>
+      </ul>
+      ${sources([
+        "Ready.gov, Power Outages, ready.gov/power-outages",
+        "National Renewable Energy Laboratory, PVWatts Calculator, pvwatts.nrel.gov"
+      ])}
+    `
+    },
+    {
+      slug: "small-wind-and-improvised-generators",
+      title: "Small wind and improvised generators: when they help",
+      domain: "Power",
+      topic: "Wind",
+      kicker: "Power · Wind",
+      html: `
+      <p>Wind is harder to use than sun. Buy solar first. A small wind turbine earns its place where winter is dark but windy and the site is open, and it pairs well with solar because wind often blows when the sun does not shine.</p>
+      <h2>How much power is in the wind</h2>
+      <p>Power rises with the cube of wind speed: twice the wind gives about eight times the power. It also rises with the square of the blade span. A turbine with blades 1.2 metres (4 feet) across gives about 25 watts in an 11 mph (5 m/s) breeze and about 200 watts in a 22 mph (10 m/s) wind. Light winds give almost nothing, whatever the label on the box says.</p>
+      <h2>Where a turbine works</h2>
+      <ul>
+        <li>The US Department of Energy lists an average yearly wind speed of at least 10 mph (4.5 m/s) among the conditions for a small wind system.</li>
+        <li>Its rule of thumb for the tower: the bottom of the blades at least 30 feet (9 metres) above anything within 300 feet (90 metres).</li>
+        <li>Air near roofs, balconies and trees is rough and slow. A turbine fixed to a building gives little and shakes the building. In an apartment, put the money into solar.</li>
+      </ul>
+      <h2>What a wind system must have</h2>
+      <ul>
+        <li>A charge controller made for wind, with a dump load: a heater that takes the power when the battery is full.</li>
+        <li>A brake switch that stops the blades before a storm or before you work on it.</li>
+        <li>A fuse on the positive wire close to the battery.</li>
+        <li>Most small turbines make alternating current that changes with the wind. A rectifier turns it into direct current for the battery. Many controllers take a solar panel and a turbine together.</li>
+      </ul>
+      <div data-block-type="caution" data-label="Never let a turbine spin free">A turbine with nothing connected speeds up until it breaks. Do not unplug it from the battery or controller while the wind blows. Stop it with the brake first. Stay out of the line of the blades.</div>
+      <h2>A car alternator in a pinch</h2>
+      <p>A car alternator does make 12-volt power, but it suits a fast, strong drive and not a small wind rotor.</p>
+      <ul>
+        <li>It gives little until it turns at well over 1,000 turns a minute. A small wind rotor turns a few hundred. A belt or gears can step the speed up, and each costs power.</li>
+        <li>It needs a few amps from the battery to make its magnetic field, even when it is producing nothing. Wire that feed through a switch, or it will drain the battery in calm air.</li>
+        <li>It works better driven by a small engine, by a water wheel with a step-up belt, or by pedals for short spells. A fit adult can hold about 75 to 100 watts at the pedals; expect less at the battery.</li>
+      </ul>
+      <h2>Better things to scavenge</h2>
+      <p>Motors with permanent magnets make power at low speed and need no feed from the battery. Three common ones are a treadmill motor, the hub motor of an electric bicycle, and the motor of a direct-drive washing machine. Each still needs a rectifier or a blocking diode, a charge controller and a fuse.</p>
+      <p>No official household guidance covers alternators or scavenged motors. This part is general electrical practice. Treat it as a starting point and test at low power first.</p>
+      ${sources([
+        "US Department of Energy, WindExchange, Small Wind Guidebook, energy.gov"
+      ])}
+    `
+    },
+    ...POWER_ARTICLES,
+    {
+      slug: "quick-buys-on-a-small-budget",
+      title: "Quick buys on a small budget",
+      domain: "Supplies",
+      topic: "Basic Kit",
+      kicker: "Supplies · Basic kit",
+      html: `
+      <p>Most of the official emergency kit is ordinary goods a discount or dollar store sells. Buy a few each trip.</p>
+      <h2>From the official kit list</h2>
+      <ul>
+        <li>Water: one gallon per person per day, for several days.</li>
+        <li>Food that does not spoil, for several days, and a manual can opener.</li>
+        <li>Torch and extra batteries.</li>
+        <li>First aid kit.</li>
+        <li>Whistle, to signal for help.</li>
+        <li>Dust masks.</li>
+        <li>Plastic sheeting and duct tape.</li>
+        <li>Moist towelettes, rubbish bags and ties, for sanitation.</li>
+        <li>Wrench or pliers, to turn off utilities.</li>
+        <li>Local paper maps.</li>
+        <li>Phone chargers and a backup battery.</li>
+      </ul>
+      <h2>Worth paying more for</h2>
+      <ul>
+        <li>A battery or hand-crank radio that receives weather alerts.</li>
+        <li>Carbon monoxide alarms with battery backup, one per level of the home.</li>
+        <li>Plain unscented bleach for disinfecting water (see the water article for the amounts).</li>
+      </ul>
+      <h2>For a radiation emergency, add</h2>
+      <ul>
+        <li>A spare change of clothes for each person.</li>
+        <li>A rubbish bag for contaminated clothing.</li>
+        <li>Sealed food, water and medicine.</li>
+      </ul>
+      ${sources([
+        "Ready.gov, Build A Kit, ready.gov/kit",
+        "Ready.gov, Radiation Emergencies, ready.gov/radiation"
+      ])}
+    `
+    },
+    {
+      slug: "water-and-food-in-an-outage",
+      title: "Safe water and food when services fail",
+      domain: "Supplies",
+      topic: "Water & Food",
+      kicker: "Supplies · Water and food",
+      html: `
+      <p>Store one gallon of water per person per day. When stored water runs out, make other water safe before drinking it.</p>
+      <h2>Boiling</h2>
+      <p>Bring clear water to a rolling boil for 1 minute. Above 5,000 feet (about 1,500 m), boil for 3 minutes. Let it cool before drinking.</p>
+      <h2>Bleach, when you cannot boil</h2>
+      <p>Use regular unscented household bleach.</p>
+      <ul>
+        <li>6% bleach: 8 drops per gallon of water.</li>
+        <li>8.25% bleach: 6 drops per gallon of water.</li>
+        <li>Double the amount if the water is cloudy, coloured or very cold.</li>
+        <li>Stir and let it stand for 30 minutes. It should smell faintly of chlorine. If it does not, repeat the dose and wait another 15 minutes.</li>
+      </ul>
+      <div data-block-type="caution" data-label="What disinfecting does not fix">Boiling and bleach kill germs. They do not remove chemicals, fuel or radioactive material. Use sealed or covered indoor water for those cases.</div>
+      <h2>Food in a power cut</h2>
+      <ul>
+        <li>Keep the fridge and freezer closed. A fridge keeps food cold for about 4 hours; a full freezer holds its temperature for about 48 hours.</li>
+        <li>Check with a thermometer. Throw out food that has been at 40 °F (4 °C) or warmer for 2 hours or more, or that looks or smells wrong.</li>
+        <li>If power is out for more than a day, discard medicine that needs refrigeration unless its label says otherwise, and ask a doctor or pharmacist for a new supply.</li>
+      </ul>
+      ${sources([
+        "US Environmental Protection Agency, Emergency Disinfection of Drinking Water",
+        "Ready.gov, Power Outages, ready.gov/power-outages",
+        "Ready.gov, Build A Kit, ready.gov/kit"
+      ])}
+    `
+    },
+    {
+      slug: "epidemic-measures-at-home",
+      title: "Epidemic and pandemic measures at home",
+      domain: "Health",
+      topic: "Infectious Disease",
+      kicker: "Health · Infectious disease",
+      html: `
+      <p>For illnesses that spread through the air, the measures that work at home are the same from one outbreak to the next. Official advice for a specific new disease may add to them; follow it when it comes.</p>
+      <h2>When someone is sick</h2>
+      <ul>
+        <li>Stay home and away from others.</li>
+        <li>Go back to normal activities when, for at least 24 hours, symptoms are getting better overall and there has been no fever without fever-reducing medicine.</li>
+        <li>For the next 5 days take extra care around others: wear a mask, keep distance, bring in fresh air and wash hands often.</li>
+      </ul>
+      <h2>Every day during an outbreak</h2>
+      <ul>
+        <li>Wash hands with soap and water for at least 20 seconds. If there is no soap and water, use a hand sanitiser with at least 60% alcohol.</li>
+        <li>Bring in outdoor air, or filter indoor air, where people gather.</li>
+        <li>Wear a well-fitting mask in crowded indoor places.</li>
+        <li>Keep vaccinations up to date.</li>
+      </ul>
+      <h2>Supplies</h2>
+      <p>Keep several days of food, water and regular medicines so that a sick household can stay home, along with masks, soap, a thermometer and fever medicine.</p>
+      <div data-block-type="caution" data-label="Get emergency care for">Trouble breathing, chest pain, new confusion, or lips or face turning blue or grey.</div>
+      ${sources([
+        "Centers for Disease Control and Prevention, Respiratory Virus Guidance",
+        "Centers for Disease Control and Prevention, About Handwashing"
+      ])}
+    `
+    },
+    ...FIRST_AID_ARTICLES,
+    {
+      slug: "hate-crime-and-threats",
+      title: "Hate crime and threats from extremist groups",
+      domain: "Personal Safety",
+      topic: "Hate Crime",
+      kicker: "Personal safety · Hate crime",
+      html: `
+      <p>A hate crime is an ordinary offence, such as assault, arson or vandalism, committed because of bias against the victim's race, colour, religion, national origin, sex, disability, sexual orientation, gender or gender identity. Hate crimes are meant to intimidate a whole community, so reporting one protects more than the person attacked.</p>
+      <h2>If you are in danger now</h2>
+      <p>Call your emergency number and get to a safe place with other people.</p>
+      <h2>Reporting in the United States</h2>
+      <ul>
+        <li>First report the crime to state or local police.</li>
+        <li>Then report it to the FBI: call 1-800-CALL-FBI (1-800-225-5324) or use tips.fbi.gov. You can remain anonymous.</li>
+        <li>Not every hate incident is a crime, and it is still worth reporting.</li>
+      </ul>
+      <h2>Keep a record</h2>
+      <p>Write down what happened, when and where, and who saw it, while you remember it. Keep messages, photographs and damaged items as they are; police may ask for them.</p>
+      <p>Outside the United States, report to local police; the definitions and the agencies differ by country.</p>
+      ${sources([
+        "Federal Bureau of Investigation, Hate Crimes, fbi.gov/investigate/civil-rights/hate-crimes",
+        "US Department of Justice, Report a Hate Crime, justice.gov/hatecrimes"
+      ])}
+    `
+    },
+    {
+      slug: "cyberattack-on-services",
+      title: "Cyberattack and cyberwarfare: when services go down",
+      domain: "Digital Safety",
+      topic: "Service Outages",
+      kicker: "Digital safety · Service outages",
+      html: `
+      <p>An attack on power, water, banking or phone systems reaches a household as an outage. You cannot stop it from home, but the same supplies that carry you through a storm carry you through this.</p>
+      <h2>What an outage can do</h2>
+      <ul>
+        <li>Disrupt communications, water and transport.</li>
+        <li>Close shops, fuel stations, cash machines and banks.</li>
+        <li>Spoil food and stop medical devices that need power.</li>
+      </ul>
+      <h2>Prepare for it</h2>
+      <ul>
+        <li>List what you own that needs electricity, and plan batteries or another power source for the things you cannot do without.</li>
+        <li>Keep a battery or hand-crank radio; it works when phones and internet do not.</li>
+        <li>Keep some cash, since card payments and cash machines may be down.</li>
+        <li>Keep paper copies of phone numbers, prescriptions and important documents.</li>
+        <li>Ask your doctor for a plan for powered medical devices and refrigerated medicine.</li>
+      </ul>
+      <p>The water, food, generator and solar articles in this manual cover the rest.</p>
+      ${sources(["Ready.gov, Power Outages, ready.gov/power-outages", "Ready.gov, Build A Kit, ready.gov/kit"])}
+    `
+    },
+    {
+      slug: "personal-digital-practices",
+      title: "Protecting your accounts in the age of AI and quantum claims",
+      domain: "Digital Safety",
+      topic: "Accounts & Scams",
+      kicker: "Digital safety · Accounts and scams",
+      html: `
+      <p>Whatever the newest technology is called, most break-ins still start the same way: a stolen password or a message that tricks you. Four habits stop most of them.</p>
+      <h2>The four steps for everyone</h2>
+      <ul>
+        <li>Use strong passwords, a different one for each account.</li>
+        <li>Use a password manager to keep them, and turn on multifactor authentication (a code, an authenticator app or a fingerprint as well as the password).</li>
+        <li>Learn to spot phishing: messages that push you to open an attachment or hand over personal information. Report and delete them.</li>
+        <li>Install software updates when they are offered.</li>
+      </ul>
+      <h2>AI voice-cloning scams</h2>
+      <p>A scammer needs only a short clip of someone's voice to copy it, then calls as a relative in trouble who needs money now.</p>
+      <ul>
+        <li>Do not trust the voice. Resist the pressure to act at once.</li>
+        <li>Hang up and call the person on a number you know is theirs.</li>
+        <li>If you cannot reach them, call another family member or friend, even if the caller asked for secrecy.</li>
+        <li>You can also ask something only the real person would know.</li>
+        <li>In the United States, report scams at ReportFraud.ftc.gov.</li>
+      </ul>
+      <h2>Quantum computers</h2>
+      <p>Researchers are working on quantum computers that could break the encryption used online today. Encryption built to resist them already exists: the US standards body NIST published three finished standards in August 2024 and told system administrators to start moving to them. Nothing in this needs special products at home. The new encryption arrives through ordinary software updates, which is one more reason to install them.</p>
+      ${sources([
+        "Cybersecurity and Infrastructure Security Agency, Secure Our World / Cybersecurity Awareness Month, cisa.gov",
+        "Federal Trade Commission, Scammers Use Fake Emergencies To Steal Your Money, consumer.ftc.gov",
+        "National Institute of Standards and Technology, NIST Releases First 3 Finalized Post-Quantum Encryption Standards, 2024-08-13"
+      ])}
+    `
+    }
+  ];
+  function buildFieldManualZimBytes(owner) {
+    const bytes = buildZimBinary({
+      name: "household_survival_manual_2026",
+      title: "Household Survival Manual · Nuclear, Winter, Power, Health & Digital Safety",
+      description: "Original text compiled from current official guidance, with sources named in each article. Not professionally reviewed.",
+      language: "en",
+      creator: owner.publisher,
+      license: "All rights reserved",
+      attribution: owner.copyright,
+      date: CHECKED,
+      articles
+    });
+    return { filename: FIELD_MANUAL_FILENAME, bytes };
+  }
+
+  // graph.ts
+  var STOP = new Set(
+    "a an and are as at be been but by can could do does for from had has have how if in into is it its may more most must no not of on one or other our out over should so some such than that the their them then there these they this those to up use used was were what when where which while who will with would you your about after all also any before each first get keep less make many much need only same take two very check sources source day days hours hour per run inside carry".split(" ")
+  );
+  function textOf(html) {
+    return html.replace(/<svg[\s\S]*?<\/svg>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim();
+  }
+  function stem(word) {
+    if (word.length > 5 && word.endsWith("ies")) return word.slice(0, -3) + "y";
+    if (word.length > 4 && word.endsWith("es") && !word.endsWith("ses")) return word.slice(0, -1);
+    if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) return word.slice(0, -1);
+    return word;
+  }
+  function termsOf(text) {
+    const out = [];
+    for (const raw of text.toLowerCase().match(/[a-z][a-z-]{2,}/g) ?? []) {
+      if (!STOP.has(raw)) out.push(stem(raw));
+    }
+    return out;
+  }
+  function sourcesOf(html) {
+    const block2 = /<h2>Sources<\/h2>\s*<ul>([\s\S]*?)<\/ul>/i.exec(html);
+    if (!block2) return [];
+    const found = [];
+    for (const item of block2[1].match(/<li>([\s\S]*?)<\/li>/gi) ?? []) {
+      const publisher = textOf(item).split(",")[0].trim();
+      if (publisher.length > 2 && publisher.length < 70) found.push(publisher);
+    }
+    return found;
+  }
+  function linksOf(html) {
+    const out = [];
+    for (const m of html.matchAll(/<a\s[^>]*href="([^"#?]+)[^"]*"/gi)) {
+      if (!/^[a-z]+:/i.test(m[1])) out.push(decodeURIComponent(m[1]).replace(/^(\.\.\/|\.\/|\/)+/, "").replace(/^[A-Z]\//, ""));
+    }
+    return out;
+  }
+  function deriveGraph(articles3) {
+    const started = performance.now();
+    const nodes = [];
+    const edges = [];
+    const index = /* @__PURE__ */ new Map();
+    const node = (id, make) => {
+      let i = index.get(id);
+      if (i === void 0) {
+        i = nodes.length;
+        nodes.push(make());
+        index.set(id, i);
+      }
+      return i;
+    };
+    articles3.forEach((a, i) => node(`article:${a.slug}`, () => ({ id: a.slug, kind: "article", title: a.title, group: a.domain, article: i })));
+    articles3.forEach((a, i) => {
+      const hub = node(`section:${a.domain}`, () => ({ id: `section:${a.domain}`, kind: "section", title: a.domain, group: a.domain }));
+      edges.push({ a: i, b: hub, kind: "section", relation: `${a.title} — part of — ${a.domain}`, weight: 1 });
+    });
+    articles3.forEach((a, i) => {
+      for (const target2 of new Set(linksOf(a.html))) {
+        const j = index.get(`article:${target2}`);
+        if (j !== void 0 && j !== i) {
+          edges.push({ a: i, b: j, kind: "link", relation: `${a.title} — links to — ${articles3[j].title}`, weight: 1 });
+        }
+      }
+    });
+    const cited = /* @__PURE__ */ new Map();
+    articles3.forEach((a, i) => {
+      for (const s of new Set(sourcesOf(a.html))) cited.set(s, [...cited.get(s) ?? [], i]);
+    });
+    for (const [publisher, users] of cited) {
+      if (users.length < 2) continue;
+      const hub = node(`source:${publisher}`, () => ({ id: `source:${publisher}`, kind: "source", title: publisher, group: "Sources" }));
+      for (const i of users) edges.push({ a: i, b: hub, kind: "source", relation: `${articles3[i].title} — cites — ${publisher}`, weight: 0.6 });
+    }
+    const counts = articles3.map((a) => {
+      const tf = /* @__PURE__ */ new Map();
+      for (const t of termsOf(`${a.title} ${a.title} ${textOf(a.html.replace(/<h2>Sources<\/h2>[\s\S]*$/i, ""))}`)) tf.set(t, (tf.get(t) ?? 0) + 1);
+      return tf;
+    });
+    const df = /* @__PURE__ */ new Map();
+    for (const tf of counts) for (const t of tf.keys()) df.set(t, (df.get(t) ?? 0) + 1);
+    const n = articles3.length;
+    const vectors = counts.map((tf) => {
+      const v = /* @__PURE__ */ new Map();
+      let norm = 0;
+      for (const [t, c] of tf) {
+        const w = (1 + Math.log(c)) * Math.log((n + 1) / (df.get(t) + 0.5));
+        v.set(t, w);
+        norm += w * w;
+      }
+      norm = Math.sqrt(norm) || 1;
+      for (const [t, w] of v) v.set(t, w / norm);
+      return v;
+    });
+    const nearness = articles3.map(() => new Float32Array(n));
+    for (let i = 0; i < n; i++) {
+      nearness[i][i] = 1;
+      for (let j = i + 1; j < n; j++) {
+        let dot2 = 0;
+        for (const [t, w] of vectors[i]) dot2 += w * (vectors[j].get(t) ?? 0);
+        nearness[i][j] = nearness[j][i] = dot2;
+      }
+    }
+    const scored = [];
+    for (const [term, d] of df) {
+      if (d < 2 || d > Math.max(2, Math.min(6, Math.floor(n / 3)))) continue;
+      const users = [];
+      let score = 0;
+      vectors.forEach((v, i) => {
+        const w = v.get(term) ?? 0;
+        if (w > 0.05 && (counts[i].get(term) ?? 0) >= 2) {
+          users.push(i);
+          score += w;
+        }
+      });
+      if (users.length >= 2) scored.push({ term, users, score });
+    }
+    scored.sort((x, y) => y.score - x.score);
+    for (const { term, users } of scored.slice(0, Math.max(8, Math.round(n * 0.9)))) {
+      const hub = node(`term:${term}`, () => ({ id: `term:${term}`, kind: "term", title: term, group: "Shared terms" }));
+      for (const i of users) edges.push({ a: i, b: hub, kind: "term", relation: `${articles3[i].title} — mentions — ${term}`, weight: 0.5 });
+    }
+    return { nodes, edges, nearness, articleCount: n, buildMs: performance.now() - started };
+  }
+  function hopsFrom(graph2, start, kinds2) {
+    const hops2 = new Int16Array(graph2.nodes.length).fill(-1);
+    const next = graph2.nodes.map(() => []);
+    for (const e of graph2.edges) {
+      if (!kinds2.has(e.kind)) continue;
+      next[e.a].push(e.b);
+      next[e.b].push(e.a);
+    }
+    hops2[start] = 0;
+    const queue = [start];
+    while (queue.length) {
+      const at = queue.shift();
+      for (const to of next[at]) {
+        if (hops2[to] < 0) {
+          hops2[to] = hops2[at] + 1;
+          queue.push(to);
+        }
+      }
+    }
+    return hops2;
+  }
+  function layout(graph2, kinds2, byNearness) {
+    let seed = 20261226;
+    const rand = () => (seed = seed * 1664525 + 1013904223 >>> 0) / 4294967296 - 0.5;
+    const pos2 = graph2.nodes.map(() => [rand() * 600, rand() * 600, rand() * 600]);
+    const count = pos2.length;
+    const pull = (i, j, rest, strength, force) => {
+      const dx = pos2[j][0] - pos2[i][0], dy = pos2[j][1] - pos2[i][1], dz = pos2[j][2] - pos2[i][2];
+      const dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+      const f = (dist - rest) / dist * strength;
+      force[i][0] += dx * f;
+      force[i][1] += dy * f;
+      force[i][2] += dz * f;
+      force[j][0] -= dx * f;
+      force[j][1] -= dy * f;
+      force[j][2] -= dz * f;
+    };
+    for (let step = 0; step < 320; step++) {
+      const force = pos2.map(() => [0, 0, 0]);
+      for (let i = 0; i < count; i++) {
+        for (let j = i + 1; j < count; j++) {
+          const dx = pos2[j][0] - pos2[i][0], dy = pos2[j][1] - pos2[i][1], dz = pos2[j][2] - pos2[i][2];
+          const d2 = dx * dx + dy * dy + dz * dz + 1;
+          const push = 26e3 / (d2 * Math.sqrt(d2));
+          force[i][0] -= dx * push;
+          force[i][1] -= dy * push;
+          force[i][2] -= dz * push;
+          force[j][0] += dx * push;
+          force[j][1] += dy * push;
+          force[j][2] += dz * push;
+        }
+      }
+      for (const e of graph2.edges) if (kinds2.has(e.kind)) pull(e.a, e.b, byNearness ? 150 : 120, (byNearness ? 0.01 : 0.05) * e.weight, force);
+      if (byNearness) {
+        for (let i = 0; i < graph2.articleCount; i++) {
+          for (let j = i + 1; j < graph2.articleCount; j++) pull(i, j, 90 + 620 * (1 - Math.min(1, graph2.nearness[i][j] * 2.2)), 0.03, force);
+        }
+      }
+      const cool = 1 - step / 320;
+      for (let i = 0; i < count; i++) {
+        for (let k = 0; k < 3; k++) pos2[i][k] += Math.max(-30, Math.min(30, force[i][k])) * cool - pos2[i][k] * 2e-3;
+      }
+    }
+    return pos2;
+  }
+
+  // main.ts
+  var $ = (id) => document.getElementById(id);
+  var t0 = performance.now();
+  var zim = buildFieldManualZimBytes({ publisher: "EnZIME preview", copyright: "EnZIME preview" });
+  var archive = parseZimBinary(zim.bytes);
+  var articles2 = archive.articles.map((a) => ({ slug: a.url, title: a.title, domain: a.domain, topic: a.topic, html: a.html }));
+  var graph = deriveGraph(articles2);
+  var kinds = /* @__PURE__ */ new Set(["link", "section", "source", "term"]);
+  var structure = layout(graph, kinds, false);
+  var nearnessLayout = layout(graph, kinds, true);
+  var pos = structure.map((p) => [...p]);
+  var prepMs = performance.now() - t0;
+  var mode = "graph";
+  var open = 0;
+  var target = -1;
+  var depth = 3;
+  var hops = hopsFrom(graph, open, kinds);
+  var canvas = $("scene");
+  var ctx = canvas.getContext("2d");
+  var W = 0;
+  var H = 0;
+  var DPR = 1;
+  var cam = { p: [0, 0, -520], r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, 1], speed: 0, dist: 520 };
+  var autopilot = -1;
+  var trail = [];
+  var jump = null;
+  var add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+  var sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  var dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  var cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  var unit = (a) => {
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0] / l, a[1] / l, a[2] / l];
+  };
+  var turn = (v, axis, angle) => {
+    const c = Math.cos(angle), s = Math.sin(angle), d = dot(axis, v), x = cross(axis, v);
+    return [v[0] * c + x[0] * s + axis[0] * d * (1 - c), v[1] * c + x[1] * s + axis[1] * d * (1 - c), v[2] * c + x[2] * s + axis[2] * d * (1 - c)];
+  };
+  function square() {
+    cam.f = unit(cam.f);
+    cam.r = unit(cross(cam.u, cam.f));
+    cam.u = cross(cam.f, cam.r);
+  }
+  function yaw(a) {
+    cam.f = turn(cam.f, cam.u, a);
+    square();
+  }
+  function pitch(a) {
+    cam.f = turn(cam.f, cam.r, a);
+    cam.u = turn(cam.u, cam.r, a);
+    square();
+  }
+  function roll(a) {
+    cam.u = turn(cam.u, cam.f, a);
+    square();
+  }
+  function project(p) {
+    const d = sub(p, cam.p), z = dot(d, cam.f);
+    if (z < 8) return null;
+    const focal = Math.min(W, H) * 0.9;
+    return [W / 2 + dot(d, cam.r) * focal / z, H / 2 - dot(d, cam.u) * focal / z, z];
+  }
+  var hue = (s) => {
+    let h = 7;
+    for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360;
+    return h;
+  };
+  var colourOf = (i) => {
+    const n = graph.nodes[i];
+    if (n.kind === "article") return `hsl(${hue(n.group)},78%,64%)`;
+    if (n.kind === "section") return `hsl(${hue(n.group)},40%,46%)`;
+    return n.kind === "term" ? "#8a93a8" : "#b9a36b";
+  };
+  var EDGE_COLOUR = { link: "#7ee8fa", section: "#9aa4bd", source: "#d9b866", term: "#6f7890" };
+  var visible = (i) => mode === "fly" || depth >= 5 || hops[i] >= 0 && hops[i] <= depth;
+  function nearnessTo(i) {
+    const a = graph.nodes[open].article, b = graph.nodes[i].article;
+    return a === void 0 || b === void 0 ? null : graph.nearness[a][b];
+  }
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    const box = canvas.getBoundingClientRect();
+    W = box.width;
+    H = box.height;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+  }
+  var egg = { charging: false, since: 0, flying: false, from: [0, 0], to: -1, start: 0, misfire: false, burst: 0, burstAt: [0, 0] };
+  var chargeOf = () => egg.charging ? (performance.now() - egg.since) / 1e3 : 0;
+  function drawEgg(x, y, size, spin) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(spin);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, size * 0.72, size, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#b3202a";
+    ctx.fill();
+    ctx.clip();
+    const bands = ["#f4c430", "#111", "#fff", "#1f6f43", "#f4c430"];
+    bands.forEach((c, k) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(-size, -size * 0.62 + k * size * 0.27, size * 2, size * 0.09);
+    });
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = Math.max(1, size * 0.06);
+    ctx.beginPath();
+    for (let k = -3; k <= 3; k++) {
+      ctx.moveTo(k * size * 0.24, -size * 0.2);
+      ctx.lineTo(k * size * 0.24 + size * 0.12, 0);
+      ctx.lineTo(k * size * 0.24, size * 0.2);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  function pickTarget() {
+    if (mode !== "fly") return;
+    let best = -1, bestD = Math.min(W, H) * 0.16;
+    graph.nodes.forEach((n, i) => {
+      if (!visible(i) || i === open) return;
+      const s = project(pos[i]);
+      if (!s) return;
+      const d = Math.hypot(s[0] - W / 2, s[1] - H / 2);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    });
+    target = best;
+  }
+  function frame2(now) {
+    const goal = mode === "fly" ? nearnessLayout : structure;
+    for (let i = 0; i < pos.length; i++) for (let k = 0; k < 3; k++) pos[i][k] += (goal[i][k] - pos[i][k]) * 0.08;
+    if (mode === "graph") {
+      cam.dist += (Math.max(160, cam.dist) - cam.dist) * 0.2;
+      const want = sub(pos[open], [cam.f[0] * cam.dist, cam.f[1] * cam.dist, cam.f[2] * cam.dist]);
+      cam.p = add(cam.p, sub(want, cam.p), 0.15);
+    } else if (mode === "fly") {
+      if (autopilot >= 0) {
+        if (!jump || jump.node !== autopilot) jump = { node: autopilot, from: [...cam.p], lift: [...cam.u], start: now };
+        const end = pos[autopilot], span = sub(end, jump.from), far = Math.hypot(span[0], span[1], span[2]);
+        const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const k = still ? 1 : Math.min(1, (now - jump.start) / Math.min(2200, 700 + far * 1.6));
+        const e = k * k * (3 - 2 * k), stop = add(end, unit(span), -120);
+        cam.p = add(add(jump.from, sub(stop, jump.from), e), jump.lift, Math.sin(Math.PI * e) * far * 0.55);
+        cam.f = unit(add(cam.f, sub(unit(sub(end, cam.p)), cam.f), still ? 1 : 0.14));
+        square();
+        cam.speed = 0;
+        if (k >= 1) {
+          autopilot = -1;
+          jump = null;
+        }
+      } else jump = null;
+      cam.p = add(cam.p, cam.f, cam.speed);
+      cam.speed *= 0.94;
+      pickTarget();
+    }
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = "#07090f";
+    ctx.fillRect(0, 0, W, H);
+    const screen = pos.map((p, i) => visible(i) ? project(p) : null);
+    ctx.lineWidth = 1;
+    for (const e of graph.edges) {
+      if (!kinds.has(e.kind)) continue;
+      const a = screen[e.a], b = screen[e.b];
+      if (!a || !b) continue;
+      const lit = e.a === open || e.b === open || e.a === target || e.b === target;
+      ctx.globalAlpha = lit ? 0.9 : 0.22;
+      ctx.strokeStyle = EDGE_COLOUR[e.kind];
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0], b[1]);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    const order = screen.map((s, i) => [s ? s[2] : -1, i]).filter((x) => x[0] > 0).sort((x, y) => y[0] - x[0]);
+    ctx.textAlign = "center";
+    for (const [z, i] of order) {
+      const s = screen[i], n = graph.nodes[i];
+      const base = n.kind === "article" ? 9 : n.kind === "section" ? 16 : 6;
+      const r = Math.max(2, base * Math.min(W, H) * 0.9 / z / 2.2);
+      ctx.beginPath();
+      ctx.arc(s[0], s[1], r, 0, Math.PI * 2);
+      ctx.fillStyle = colourOf(i);
+      ctx.globalAlpha = n.kind === "article" ? 1 : 0.7;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      if (i === open) {
+        ctx.strokeStyle = "#ff5a36";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(s[0], s[1], r + 5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (i === target) {
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(s[0], s[1], r + 9, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (r > 3.2 || i === open || i === target) {
+        const size = Math.max(10, Math.min(15, r * 1.3));
+        ctx.font = `${n.kind === "section" ? "600 " : ""}${size}px system-ui, sans-serif`;
+        ctx.fillStyle = i === open || i === target ? "#fff" : "rgba(220,226,240,.82)";
+        const label2 = n.title.length > 30 && i !== open && i !== target ? `${n.title.slice(0, 28)}…` : n.title;
+        ctx.fillText(label2, s[0], s[1] + r + size + 2);
+      }
+    }
+    if (mode === "fly") {
+      const charge = chargeOf(), over = charge > 1.8;
+      const cx = W / 2, cy = H / 2, ring = 26 + Math.min(1.8, charge) * 10;
+      const jx = over ? (Math.random() - 0.5) * 14 : 0, jy = over ? (Math.random() - 0.5) * 14 : 0;
+      ctx.strokeStyle = over ? `hsl(${Math.random() * 360},100%,60%)` : charge > 0 ? `hsl(${90 - Math.min(1, charge) * 90},90%,58%)` : "rgba(255,255,255,.75)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx + jx, cy + jy, ring, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        ctx.moveTo(cx + jx + dx * (ring - 8), cy + jy + dy * (ring - 8));
+        ctx.lineTo(cx + jx + dx * (ring + 8), cy + jy + dy * (ring + 8));
+      }
+      ctx.stroke();
+      if (charge > 0) {
+        ctx.beginPath();
+        ctx.arc(cx + jx, cy + jy, ring + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, charge / 1.8));
+        ctx.stroke();
+        drawEgg(W / 2, H - 70, 16 + Math.min(1.8, charge) * 5, over ? (Math.random() - 0.5) * 0.6 : 0);
+      }
+      if (over) {
+        for (let k = 0; k < 7; k++) {
+          ctx.fillStyle = `hsla(${Math.random() * 360},100%,60%,.7)`;
+          ctx.fillRect(Math.random() * W, Math.random() * H, 20 + Math.random() * 120, 1 + Math.random() * 4);
+        }
+        ctx.fillStyle = "#ff5a5a";
+        ctx.font = "600 13px ui-monospace, monospace";
+        ctx.fillText(Math.random() > 0.5 ? "⚠ OVERCHARGE" : "█▓▒ T4RG3T_L0$T", cx, cy - ring - 14);
+      }
+      if (egg.flying) {
+        const k = Math.min(1, (now - egg.start) / 520), end = screen[egg.to] ?? project(pos[egg.to]);
+        const ex = end ? end[0] : W / 2, ey = end ? end[1] : H / 2;
+        const x = egg.from[0] + (ex - egg.from[0]) * k, y = egg.from[1] + (ey - egg.from[1]) * k - Math.sin(k * Math.PI) * 60;
+        drawEgg(x, y, 18 * (1 - k * 0.6), k * 9);
+        if (k >= 1) {
+          egg.flying = false;
+          egg.burst = now;
+          egg.burstAt = [ex, ey];
+          openNode(egg.to, true);
+        }
+      }
+      if (now - egg.burst < 450) {
+        const k = (now - egg.burst) / 450;
+        for (let s = 0; s < 14; s++) {
+          const a = s / 14 * Math.PI * 2;
+          ctx.fillStyle = ["#f4c430", "#b3202a", "#fff", "#1f6f43"][s % 4];
+          ctx.globalAlpha = 1 - k;
+          ctx.fillRect(egg.burstAt[0] + Math.cos(a) * k * 70, egg.burstAt[1] + Math.sin(a) * k * 70, 5, 5);
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+    if (mode === "fly") {
+      drawWayArrows();
+      drawMiniMap();
+    }
+    drawHud();
+    requestAnimationFrame(frame2);
+  }
+  function drawWayArrows() {
+    ctx.font = "600 12px system-ui, sans-serif";
+    graph.nodes.forEach((n, i) => {
+      if (n.kind !== "section") return;
+      const d = sub(pos[i], cam.p), z = dot(d, cam.f);
+      let x = dot(d, cam.r), y = -dot(d, cam.u);
+      const s = z > 8 ? project(pos[i]) : null;
+      if (s && s[0] > 30 && s[0] < W - 30 && s[1] > 30 && s[1] < H - 30) return;
+      const l = Math.hypot(x, y) || 1;
+      x /= l;
+      y /= l;
+      const k = Math.min((W / 2 - 26) / Math.abs(x || 1e-6), (H / 2 - 26) / Math.abs(y || 1e-6));
+      const ax = W / 2 + x * k, ay = H / 2 + y * k;
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(Math.atan2(y, x));
+      ctx.fillStyle = colourOf(i);
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(-6, -7);
+      ctx.lineTo(-6, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = "rgba(230,234,244,.9)";
+      ctx.textAlign = x > 0.4 ? "right" : x < -0.4 ? "left" : "center";
+      ctx.fillText(`${n.title} ${Math.round(Math.hypot(d[0], d[1], d[2]))}`, ax - x * 16, ay - y * 16 + 4);
+    });
+    ctx.textAlign = "center";
+  }
+  function drawMiniMap() {
+    const size = Math.min(132, W * 0.3), x0 = W - size - 10, y0 = 10;
+    let reach = 1;
+    for (const p of nearnessLayout) reach = Math.max(reach, Math.abs(p[0]), Math.abs(p[2]));
+    reach = Math.max(reach, Math.abs(cam.p[0]), Math.abs(cam.p[2])) * 1.08;
+    const mx = (v) => x0 + size / 2 + v / reach * (size / 2), my = (v) => y0 + size / 2 - v / reach * (size / 2);
+    ctx.fillStyle = "rgba(16,20,29,.86)";
+    ctx.strokeStyle = "#232a3a";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.rect(x0, y0, size, size);
+    ctx.fill();
+    ctx.stroke();
+    graph.nodes.forEach((n, i) => {
+      if (n.kind === "term" || n.kind === "source") return;
+      ctx.fillStyle = i === open ? "#ff5a36" : colourOf(i);
+      ctx.beginPath();
+      ctx.arc(mx(pos[i][0]), my(pos[i][2]), n.kind === "section" ? 4 : i === open ? 3.5 : 2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    const cx = mx(cam.p[0]), cy = my(cam.p[2]), a = Math.atan2(-cam.f[2], cam.f[0]);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a);
+    ctx.fillStyle = "rgba(255,255,255,.16)";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, 34, -0.5, 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.moveTo(8, 0);
+    ctx.lineTo(-5, -5);
+    ctx.lineTo(-5, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  var hudKey = "";
+  function drawHud() {
+    const shown = graph.nodes.filter((_, i) => visible(i)).length;
+    const key = `${mode}|${open}|${target}|${depth}|${[...kinds].join()}`;
+    if (key === hudKey) return;
+    hudKey = key;
+    const lines = [];
+    if (mode === "fly" && target >= 0) {
+      const n = graph.nodes[target], near = nearnessTo(target);
+      lines.push(`<b>Target</b> ${escapeHtml(n.title)}`);
+      lines.push(near === null ? `Kind: ${n.kind}` : `Wording nearness to open article: <b>${near.toFixed(2)}</b>`);
+      lines.push(hops[target] < 0 ? "No path over the edges switched on" : `Hops from open article: <b>${hops[target]}</b>`);
+      const why = graph.edges.filter((e) => e.a === target && e.b === open || e.b === target && e.a === open).map((e) => e.relation);
+      if (why.length) lines.push(escapeHtml(why[0]));
+    } else if (mode === "fly") {
+      lines.push("Ring on a node, hold Egg, let go.");
+    }
+    $("hud").innerHTML = lines.join("<br>");
+    $("hud").style.display = lines.length ? "" : "none";
+    $("count").textContent = `${shown} of ${graph.nodes.length} nodes · ${graph.edges.filter((e) => kinds.has(e.kind)).length} connections · built on this device in ${prepMs.toFixed(0)} ms, no embeddings`;
+  }
+  var escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  function showArticle() {
+    const n = graph.nodes[open];
+    const body = $("article");
+    if (n.article !== void 0) {
+      const a = articles2[n.article];
+      const ranked = [...graph.nearness[n.article]].map((v, j) => ({ v, j })).filter((x) => x.j !== n.article).sort((x, y) => y.v - x.v).slice(0, 4);
+      body.innerHTML = `<p class="kicker">${escapeHtml(a.domain)} · ${escapeHtml(a.topic)}</p><h1>${escapeHtml(a.title)}</h1>${a.html}<h2>Nearest by wording</h2><ul class="near">${ranked.map((x) => `<li><button data-open="${x.j}">${escapeHtml(articles2[x.j].title)}</button> <span>${x.v.toFixed(2)}</span></li>`).join("")}</ul>`;
+    } else {
+      const members = graph.edges.filter((e) => e.b === open || e.a === open).map((e) => e.a === open ? e.b : e.a);
+      body.innerHTML = `<p class="kicker">${n.kind === "section" ? "Section" : n.kind === "term" ? "Shared term" : "Shared source"}</p><h1>${escapeHtml(n.title)}</h1><ul class="near">${members.map((j) => `<li><button data-open="${j}">${escapeHtml(graph.nodes[j].title)}</button></li>`).join("")}</ul>`;
+    }
+    body.scrollTop = 0;
+  }
+  function openNode(i, flyThere = false, remember = true) {
+    if (remember && i !== open) trail.push(open);
+    open = i;
+    target = -1;
+    hops = hopsFrom(graph, open, kinds);
+    if (flyThere && mode === "fly") autopilot = i;
+    showArticle();
+    hudKey = "";
+  }
+  function setMode(next) {
+    mode = next;
+    document.body.dataset.mode = next;
+    for (const b of document.querySelectorAll("[data-mode-button]")) b.setAttribute("aria-pressed", String(b.dataset.modeButton === next));
+    if (next === "fly") {
+      cam.p = sub(pos[open], [cam.f[0] * 260, cam.f[1] * 260, cam.f[2] * 260]);
+      cam.speed = 0;
+      autopilot = -1;
+    }
+    if (next === "graph") cam.dist = 520;
+    hudKey = "";
+    requestAnimationFrame(resize);
+  }
+  function nodeAt(x, y) {
+    let best = -1, bestD = 26;
+    pos.forEach((p, i) => {
+      if (!visible(i)) return;
+      const s = project(p);
+      if (!s) return;
+      const d = Math.hypot(s[0] - x, s[1] - y);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    });
+    return best;
+  }
+  var touches = /* @__PURE__ */ new Map();
+  var moved = 0;
+  var pinch = 0;
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    moved = 0;
+    pinch = 0;
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    const was = touches.get(e.pointerId);
+    if (!was) return;
+    const dx = e.clientX - was[0], dy = e.clientY - was[1];
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (touches.size === 2) {
+      const [a, b] = [...touches.values()], gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch) {
+        if (mode === "fly") cam.speed += (gap - pinch) * 0.08;
+        else cam.dist = Math.max(160, cam.dist - (gap - pinch) * 2);
+      }
+      pinch = gap;
+      moved = 99;
+      return;
+    }
+    moved += Math.abs(dx) + Math.abs(dy);
+    autopilot = -1;
+    yaw(dx * 5e-3);
+    pitch(dy * 5e-3);
+  });
+  var lift = (e) => {
+    const had = touches.delete(e.pointerId);
+    if (had && moved < 6) {
+      const box = canvas.getBoundingClientRect(), hit = nodeAt(e.clientX - box.left, e.clientY - box.top);
+      if (hit >= 0) openNode(hit, true);
+    }
+  };
+  canvas.addEventListener("pointerup", lift);
+  canvas.addEventListener("pointercancel", (e) => touches.delete(e.pointerId));
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    if (mode === "fly") {
+      cam.speed += -e.deltaY * 0.02;
+      autopilot = -1;
+    } else cam.dist = Math.max(160, cam.dist + e.deltaY * 0.6);
+  }, { passive: false });
+  var held = /* @__PURE__ */ new Set();
+  addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT") return;
+    if (e.code === "Space" && mode === "fly" && !e.repeat) {
+      e.preventDefault();
+      startCharge();
+    }
+    held.add(e.code);
+  });
+  addEventListener("keyup", (e) => {
+    held.delete(e.code);
+    if (e.code === "Space" && mode === "fly") release();
+  });
+  setInterval(() => {
+    if (mode !== "fly" && mode !== "graph") return;
+    if (held.has("KeyW") || held.has("ArrowUp")) mode === "fly" ? cam.speed += 0.6 : pitch(-0.03);
+    if (held.has("KeyS") || held.has("ArrowDown")) mode === "fly" ? cam.speed -= 0.6 : pitch(0.03);
+    if (held.has("KeyA") || held.has("ArrowLeft")) yaw(-0.03);
+    if (held.has("KeyD") || held.has("ArrowRight")) yaw(0.03);
+    if (held.has("KeyQ")) roll(0.03);
+    if (held.has("KeyE")) roll(-0.03);
+  }, 16);
+  function startCharge() {
+    if (!egg.flying) {
+      egg.charging = true;
+      egg.since = performance.now();
+    }
+  }
+  function release() {
+    if (!egg.charging) return;
+    const charge = chargeOf();
+    egg.charging = false;
+    const candidates = graph.nodes.map((_, i) => i).filter((i) => visible(i) && i !== open);
+    const misfire = charge > 1.8;
+    const to = misfire ? candidates[Math.floor(Math.random() * candidates.length)] : target;
+    if (to === void 0 || to < 0) return;
+    Object.assign(egg, { flying: true, from: [W / 2, H - 70], to, start: performance.now(), misfire });
+  }
+  var eggButton = $("egg");
+  eggButton.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    eggButton.setPointerCapture(e.pointerId);
+    startCharge();
+  });
+  eggButton.addEventListener("pointerup", release);
+  eggButton.addEventListener("pointercancel", () => egg.charging = false);
+  var thrust = $("thrust");
+  var thrusting = 0;
+  thrust.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    thrust.setPointerCapture(e.pointerId);
+    autopilot = -1;
+    thrusting = window.setInterval(() => cam.speed += 0.5, 16);
+  });
+  for (const ev of ["pointerup", "pointercancel"]) thrust.addEventListener(ev, () => clearInterval(thrusting));
+  $("level").addEventListener("click", () => {
+    cam.u = [0, 1, 0];
+    cam.f = unit([cam.f[0], cam.f[1] * 0.2, cam.f[2]]);
+    square();
+  });
+  $("back").addEventListener("click", () => {
+    const was = trail.pop();
+    if (was !== void 0) openNode(was, true, false);
+  });
+  for (const b of document.querySelectorAll("[data-mode-button]")) b.addEventListener("click", () => setMode(b.dataset.modeButton));
+  var depthInput = $("depth");
+  depthInput.addEventListener("input", () => {
+    depth = Number(depthInput.value);
+    $("depth-value").textContent = depth >= 5 ? "All" : String(depth);
+    hudKey = "";
+  });
+  for (const box of document.querySelectorAll("[data-kind]")) {
+    box.addEventListener("change", () => {
+      const kind = box.dataset.kind;
+      box.checked ? kinds.add(kind) : kinds.delete(kind);
+      structure = layout(graph, kinds, false);
+      nearnessLayout = layout(graph, kinds, true);
+      hops = hopsFrom(graph, open, kinds);
+      hudKey = "";
+    });
+  }
+  $("article").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-open]");
+    if (b) openNode(Number(b.dataset.open), true);
+  });
+  var search = $("search");
+  search.addEventListener("input", () => {
+    const q = search.value.trim().toLowerCase();
+    if (q.length < 2) return;
+    const hit = graph.nodes.findIndex((n) => n.title.toLowerCase().includes(q));
+    if (hit >= 0) openNode(hit, true);
+  });
+  var linkCount = graph.edges.filter((e) => e.kind === "link").length;
+  $("link-count").textContent = `(${linkCount} in this ZIM)`;
+  addEventListener("resize", resize);
+  resize();
+  openNode(Math.max(0, articles2.findIndex((a) => a.slug === "nuclear-first-minutes")));
+  setMode("graph");
+  requestAnimationFrame(frame2);
+})();
+</script>
+</body>
+</html>
