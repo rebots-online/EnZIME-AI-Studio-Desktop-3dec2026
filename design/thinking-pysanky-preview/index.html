@@ -2167,7 +2167,22 @@ ${sections}`
   }
   $("article").addEventListener("click", (e) => {
     const b = e.target.closest("[data-open]");
-    if (b) openNode(Number(b.dataset.open), true);
+    if (b) {
+      openNode(Number(b.dataset.open), true);
+      return;
+    }
+    const link = e.target.closest("a[href]");
+    if (!link) return;
+    const href = link.getAttribute("href") ?? "";
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return;
+    e.preventDefault();
+    let target2 = href.split(/[?#]/)[0].split("/").filter(Boolean).pop() ?? "";
+    try {
+      target2 = decodeURIComponent(target2);
+    } catch {
+    }
+    const j = articles2.findIndex((a) => a.slug === target2);
+    if (j >= 0) openNode(j, true);
   });
   var search = $("search");
   search.addEventListener("input", () => {

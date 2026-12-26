@@ -408,7 +408,17 @@ for (const box of document.querySelectorAll<HTMLInputElement>('[data-kind]')) {
 }
 $('article').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-open]');
-  if (b) openNode(Number(b.dataset.open), true);
+  if (b) { openNode(Number(b.dataset.open), true); return; }
+  // A link inside the article's own HTML points at another article of the ZIM: open it here.
+  const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
+  if (!link) return;
+  const href = link.getAttribute('href') ?? '';
+  if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return;
+  e.preventDefault();
+  let target = href.split(/[?#]/)[0].split('/').filter(Boolean).pop() ?? '';
+  try { target = decodeURIComponent(target); } catch { /* keep as written */ }
+  const j = articles.findIndex((a) => a.slug === target);
+  if (j >= 0) openNode(j, true);
 });
 const search = $<HTMLInputElement>('search');
 search.addEventListener('input', () => {

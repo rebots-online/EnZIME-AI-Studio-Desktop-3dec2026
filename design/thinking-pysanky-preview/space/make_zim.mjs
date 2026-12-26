@@ -17,10 +17,16 @@ const slug = (i) => `note/${i}`;
 const byTitle = new Map(S.titles.map((t, i) => [t.toLowerCase(), i]));
 
 const articles = S.titles.map((title, i) => {
-  const body = esc(S.texts[i] || '').replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g, (all, target, alias) => {
-    const j = byTitle.get(target.trim().toLowerCase());
-    return j === undefined ? esc(alias ?? target) : `<a href="../${slug(j)}">${alias ?? target}</a>`;
-  });
+  // Wikilinks are resolved on the original text, then text and labels are escaped exactly once.
+  const raw = S.texts[i] || '';
+  let body = '', last = 0;
+  for (const m of raw.matchAll(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g)) {
+    const j = byTitle.get(m[1].trim().toLowerCase());
+    const label = esc(m[2] ?? m[1]);
+    body += esc(raw.slice(last, m.index)) + (j === undefined ? label : `<a href="../${slug(j)}">${label}</a>`);
+    last = m.index + m[0].length;
+  }
+  body += esc(raw.slice(last));
   const tag = S.tags[i][0] ?? '';
   return {
     slug: slug(i), title, domain: S.groups[S.group[i]] || 'Untagged', topic: tag || 'Untagged',
