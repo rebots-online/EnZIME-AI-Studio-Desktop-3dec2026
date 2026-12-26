@@ -1387,7 +1387,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const byHere = new Map<string, string>();
         for (const [href, k] of Object.entries(got.linkByHref ?? {})) {
           const here = zimLinkTarget(href, got.articleKey);
-          if (here) byHere.set(here, k);
+          if (here && !byHere.has(here)) byHere.set(here, k);
           const written = zimLinkTarget(href);
           if (written && !byName.has(written)) byName.set(written, k);
         }
@@ -1400,8 +1400,10 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           byKeyName(k.replace(/^[AC]\//, ''), k);
           byKeyName(k.slice(k.lastIndexOf('/') + 1), k);
         }
-        loaded.links = extractArticleLinks(got.html, (target) => {
+        loaded.links = extractArticleLinks(got.html, (target, href) => {
+          // The key the shell gave for this very link comes first; the rest are fallbacks.
           const k =
+            got.linkByHref?.[href] ??
             byHere.get(target) ??
             byName.get(target) ??
             byName.get(target.replace(/^[AC]\//, '')) ??

@@ -77,7 +77,7 @@ export function zimLinkTarget(href: string, fromSlug?: string): string | null {
  */
 export function extractArticleLinks(
   rawHtml: string,
-  resolve: (target: string) => { articleId: string; title: string } | null,
+  resolve: (target: string, href: string) => { articleId: string; title: string } | null,
   fromSlug?: string
 ): ArticleLink[] {
   const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
@@ -92,7 +92,7 @@ export function extractArticleLinks(
     const href = el.getAttribute('href') ?? '';
     const target = zimLinkTarget(href);
     const fromHere = fromSlug !== undefined ? zimLinkTarget(href, fromSlug) : null;
-    const hit = (fromHere ? resolve(fromHere) : null) ?? (target ? resolve(target) : null);
+    const hit = (fromHere ? resolve(fromHere, href) : null) ?? (target ? resolve(target, href) : null);
     if (!hit || seen.has(hit.articleId)) continue;
     seen.add(hit.articleId);
     const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
