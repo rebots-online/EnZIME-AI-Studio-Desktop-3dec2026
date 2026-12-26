@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Knowledge space</title>
+<style>
+  :root { --bg:#0c0f14; --panel:#151a22; --line:#2a3342; --ink:#e8ecf2; --dim:#93a0b4; --accent:#f2b84b; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, sans-serif; }
+  body { display:grid; grid-template-rows:auto 1fr; }
+  header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 12px; background:var(--panel); border-bottom:1px solid var(--line); }
+  header h1 { font-size:15px; margin:0 8px 0 0; font-weight:600; }
+  button, input, select { font:inherit; color:inherit; background:#1d2430; border:1px solid var(--line); border-radius:6px; padding:6px 10px; }
+  button { cursor:pointer; }
+  button[aria-pressed="true"] { background:var(--accent); color:#1a1405; border-color:var(--accent); }
+  #search { flex:1 1 160px; min-width:120px; }
+  #results { position:absolute; z-index:5; top:48px; right:12px; width:min(420px, 92vw); max-height:50vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:8px; }
+  #results button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); border-radius:0; background:none; }
+  main { display:grid; grid-template-columns:1fr minmax(280px, 34%); min-height:0; }
+  body[data-mode="read"] main { grid-template-columns:0 1fr; }
+  body[data-mode="read"] #stage { visibility:hidden; }
+  #stage { position:relative; min-width:0; min-height:0; overflow:hidden; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block; }
+  #hud { position:absolute; left:12px; right:12px; top:10px; pointer-events:none; text-shadow:0 1px 3px #000; }
+  #hud b { color:var(--accent); }
+  #pads { position:absolute; right:12px; bottom:12px; display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  #pads button { min-width:64px; min-height:44px; }
+  #opts { position:absolute; left:12px; bottom:190px; display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--dim); }
+  body:not([data-mode="graph"]) .graph-only, body:not([data-mode="fly"]) .fly-only { display:none; }
+  aside { overflow:auto; padding:14px 16px 40px; background:var(--panel); border-left:1px solid var(--line); min-height:0; }
+  aside h2 { font-size:18px; margin:0 0 6px; }
+  aside h3 { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); margin:18px 0 6px; }
+  #tags { color:var(--dim); font-size:13px; }
+  #text { white-space:pre-wrap; overflow-wrap:anywhere; }
+  .list button { display:block; width:100%; text-align:left; margin:0 0 4px; }
+  .list small { color:var(--dim); float:right; }
+  @media (max-width:760px) {
+    main { grid-template-columns:1fr; grid-template-rows:58% 42%; }
+    body[data-mode="read"] main { grid-template-rows:0 1fr; }
+    aside { border-left:0; border-top:1px solid var(--line); }
+    #opts { bottom:auto; top:74px; }
+    #pads button { min-width:56px; padding:6px 8px; }
+  }
+</style>
+</head>
+<body data-mode="fly">
+<header>
+  <h1 id="name">Knowledge space</h1>
+  <button data-mode-button="read" aria-pressed="false">Read</button>
+  <button data-mode-button="graph" aria-pressed="false">Graph</button>
+  <button data-mode-button="fly" aria-pressed="true">Thinking pysanky</button>
+  <input id="search" type="search" placeholder="Search titles, then jump" autocomplete="off">
+</header>
+<div id="results" hidden></div>
+<main>
+  <div id="stage">
+    <canvas id="scene"></canvas>
+    <div id="hud"></div>
+    <div id="opts">
+      <label class="fly-only"><input type="checkbox" id="showLinks"> Draw explicit links</label>
+      <label class="graph-only">Connection depth <input type="range" id="depth" min="1" max="3" value="2"></label>
+    </div>
+    <div id="pads">
+      <button id="back">Back</button>
+      <button id="level" class="fly-only">Level</button>
+      <button id="thrust" class="fly-only">Thrust</button>
+      <button id="egg" class="fly-only">Egg</button>
+    </div>
+  </div>
+  <aside>
+    <h2 id="title"></h2>
+    <div id="tags"></div>
+    <div id="text"></div>
+    <h3>Nearest by meaning</h3><div id="near" class="list"></div>
+    <h3>Explicitly linked</h3><div id="linked" class="list"></div>
+    <h3>How this space was made</h3><div id="about" style="color:var(--dim);font-size:13px"></div>
+  </aside>
+</main>
+<script src="space-data.js"></script>
+<script>
+'use strict';
+const S = window.SPACE, N = S.titles.length, K = S.k;
+const P = Float32Array.from(S.pos);
+const V = Uint8Array.from(atob(S.vectors), c => c.charCodeAt(0)), V8 = new Int8Array(V.buffer);
+const adj = Array.from({ length: N }, () => []);
+for (let i = 0; i < S.links.length; i += 2) { adj[S.links[i]].push(S.links[i + 1]); adj[S.links[i + 1]].push(S.links[i]); }
+const tagMembers = new Map();
+S.tags.forEach((tags, i) => tags.forEach(t => { if (!tagMembers.has(t)) tagMembers.set(t, []); tagMembers.get(t).push(i); }));
+const $ = id => document.getElementById(id);
+const canvas = $('scene'), ctx = canvas.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hue = g => (g * 137.5) % 360;
+const sim = (a, b) => { let s = 0; for (let d = 0; d < S.dims; d++) s += V8[a * S.dims + d] * V8[b * S.dims + d]; return s / 16129; };
+const at = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = a => Math.hypot(a[0], a[1], a[2]), unit = a => mul(a, 1 / (len(a) || 1));
+const mix = (a, b, t) => add(mul(a, 1 - t), mul(b, t));
+const short = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+let extent = 1; for (let i = 0; i < P.length; i++) extent = Math.max(extent, Math.abs(P[i]));
+
+let mode = 'fly', current = 0, target = -1, jump = null, charge = 0, thrusting = false, glitch = 0;
+let cam = { p: [0, 0, -extent * 1.6], r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, 1] }, speed = 0;
+const keys = new Set();
+/** Where the reader has been: one stop per visit, with how they got there. Reusable as a saved path. */
+const trail = [];
+let screen = [], graph = null, W = 1, H = 1, DPR = 1;
+
+function rotate(axis, a) {
+  const turn = v => { const c = Math.cos(a), s = Math.sin(a); return add(add(mul(v, c), mul(cross(axis, v), s)), mul(axis, dot(axis, v) * (1 - c))); };
+  cam.f = unit(turn(cam.f)); cam.u = turn(cam.u);
+  cam.r = unit(cross(cam.u, cam.f)); cam.u = cross(cam.f, cam.r);
+}
+function lookFrom(p, toward, upHint) {
+  cam.p = p; cam.f = unit(sub(toward, p));
+  let r = cross(upHint, cam.f); if (len(r) < 1e-3) r = cross([1, 0, 0], cam.f);
+  cam.r = unit(r); cam.u = cross(cam.f, cam.r);
+}
+function project(q) {
+  const d = sub(q, cam.p), z = dot(d, cam.f); if (z < 1) return null;
+  const F = Math.min(W, H) * 0.9;
+  return [W / 2 + dot(d, cam.r) / z * F, H / 2 - dot(d, cam.u) / z * F, z];
+}
+
+function open(i, via) {
+  if (i === current && trail.length) return;
+  current = i; trail.push({ note: i, via, at: Date.now() });
+  $('title').textContent = S.titles[i];
+  $('tags').textContent = S.tags[i].join(' · ');
+  $('text').textContent = S.texts[i] || '(no text in this note)';
+  list($('near'), Array.from({ length: K }, (_, n) => [S.knn[i * K + n], S.knnSim[i * K + n].toFixed(2)]), 'nearest');
+  list($('linked'), adj[i].map(j => [j, '']), 'link');
+  if (mode === 'graph') buildGraph();
+}
+function list(el, rows, via) {
+  el.textContent = '';
+  if (!rows.length) { el.textContent = 'None.'; return; }
+  for (const [j, note] of rows) {
+    const b = document.createElement('button'), sm = document.createElement('small');
+    sm.textContent = note; b.textContent = short(S.titles[j], 60); b.append(sm);
+    b.addEventListener('click', () => go(j, via)); el.append(b);
+  }
+}
+/** Travel to a note: a pull-out, cross and close-in jump when flying, a plain switch otherwise. */
+function go(i, via) {
+  if (mode !== 'fly' || calm) {
+    const q = at(i), away = unit(sub(cam.p, q));
+    lookFrom(add(q, mul(len(sub(cam.p, q)) < 1 ? [0, 0, -1] : away, 45)), q, [0, 1, 0]);
+    open(i, via); return;
+  }
+  const q = at(i), dist = len(sub(q, cam.p));
+  jump = { to: i, via, p0: cam.p, look0: add(cam.p, mul(cam.f, Math.max(dist, 1))), lift: cam.u, dist, t0: performance.now(), ms: Math.min(3200, 900 + dist * 2.2),
+    p1: sub(q, mul(dist > 46 ? unit(sub(q, cam.p)) : cam.f, 45)) };
+}
+
+function step(dt) {
+  if (jump) {
+    const t = Math.min(1, (performance.now() - jump.t0) / jump.ms), e = t * t * (3 - 2 * t), q = at(jump.to);
+    const p = add(mix(jump.p0, jump.p1, e), mul(jump.lift, Math.sin(Math.PI * e) * jump.dist * 0.55));
+    lookFrom(p, mix(jump.look0, q, Math.min(1, e * 1.6)), cam.u);
+    if (t >= 1) { open(jump.to, jump.via); jump = null; speed = 0; }
+    return;
+  }
+  const turn = 1.4 * dt;
+  if (keys.has('ArrowLeft')) rotate(cam.u, -turn); if (keys.has('ArrowRight')) rotate(cam.u, turn);
+  if (keys.has('ArrowUp')) rotate(cam.r, -turn); if (keys.has('ArrowDown')) rotate(cam.r, turn);
+  if (keys.has('q')) rotate(cam.f, turn); if (keys.has('e')) rotate(cam.f, -turn);
+  const push = (keys.has('w') || thrusting ? 1 : 0) - (keys.has('s') ? 1 : 0);
+  speed += (push * extent * 0.5 - speed) * Math.min(1, dt * 3);
+  cam.p = add(cam.p, mul(cam.f, speed * dt));
+  if (keys.has('a')) cam.p = sub(cam.p, mul(cam.r, extent * 0.3 * dt));
+  if (keys.has('d')) cam.p = add(cam.p, mul(cam.r, extent * 0.3 * dt));
+  if (charge) charge += dt;
+}
+
+function label(text, x, y, color, size) {
+  ctx.font = `${size || 12}px system-ui, sans-serif`;
+  const w = ctx.measureText(text).width;
+  ctx.fillStyle = 'rgba(12,15,20,.72)'; ctx.fillRect(x - 3, y - (size || 12), w + 6, (size || 12) + 5);
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+
+function drawFly() {
+  screen = []; target = -1; let best = 44;
+  const near = [];
+  for (let i = 0; i < N; i++) {
+    const s = project(at(i)); if (!s) continue;
+    if (s[0] < -20 || s[0] > W + 20 || s[1] < -20 || s[1] > H + 20) continue;
+    screen[i] = s;
+    const size = Math.max(1.2, Math.min(9, 260 / s[2])), a = Math.max(0.25, Math.min(1, 420 / s[2]));
+    ctx.fillStyle = `hsla(${hue(S.group[i])},70%,${i === current ? 88 : 62}%,${a})`;
+    ctx.fillRect(s[0] - size / 2, s[1] - size / 2, size, size);
+    if (s[2] < 380) near.push(i);
+    const off = Math.hypot(s[0] - W / 2, s[1] - H / 2) + s[2] * 0.02;
+    if (off < best) { best = off; target = i; }
+  }
+  if ($('showLinks').checked) {
+    ctx.strokeStyle = 'rgba(160,190,255,.28)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i = 0; i < S.links.length; i += 2) {
+      const a = screen[S.links[i]], b = screen[S.links[i + 1]];
+      if (a && b && Math.min(a[2], b[2]) < 900) { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+    }
+    ctx.stroke();
+  }
+  near.sort((a, b) => screen[a][2] - screen[b][2]).slice(0, 16).forEach(i => label(short(S.titles[i], 34), screen[i][0] + 8, screen[i][1] + 4, '#cfd8e6'));
+  const c = screen[current];
+  if (c) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(c[0] - 8, c[1] - 8, 16, 16); }
+  drawRegions();
+  // reticle
+  const cx = W / 2, cy = H / 2, jitter = glitch > 0 ? (Math.random() - .5) * 14 : 0;
+  ctx.strokeStyle = target >= 0 ? '#f2b84b' : '#6b7890'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx + jitter, cy, 20, 0, 7); ctx.stroke();
+  if (target >= 0) { const s = screen[target]; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(s[0], s[1]); ctx.stroke(); ctx.strokeRect(s[0] - 6, s[1] - 6, 12, 12); }
+  if (charge) { ctx.strokeStyle = charge > 1.8 ? '#ff5a4d' : '#f2b84b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, 28, -Math.PI / 2, -Math.PI / 2 + Math.min(1, charge / 1.8) * Math.PI * 2); ctx.stroke(); }
+  drawMiniMap();
+  const hud = $('hud'); hud.textContent = '';
+  if (glitch > 0) { hud.textContent = '⚠ Overcharged: the egg misfired to a nearby note'; return; }
+  if (jump) { hud.textContent = `Jumping to ${short(S.titles[jump.to], 50)} · Esc cancels`; return; }
+  if (target >= 0) {
+    const b = document.createElement('b'); b.textContent = short(S.titles[target], 60);
+    hud.append('In the ring: ', b, ` · nearness to open note ${sim(current, target).toFixed(2)}${adj[current].includes(target) ? ' · explicitly linked' : ''}`);
+  } else hud.textContent = 'Drag to turn, scroll or hold Thrust to fly. Put the ring on a note and hold Egg.';
+}
+
+function drawRegions() {
+  const [wide, close] = S.regions, shown = [], away = [];
+  const consider = (r, isClose) => {
+    const d = len(sub(r.at, cam.p)); if (isClose ? d > extent * 0.45 : d <= extent * 0.45) return;
+    const s = project(r.at);
+    if (s && s[0] > 30 && s[0] < W - 30 && s[1] > 30 && s[1] < H - 30) shown.push([d, r, s, isClose]); else if (!isClose) away.push([d, r]);
+  };
+  wide.forEach(r => consider(r, false)); close.forEach(r => consider(r, true));
+  shown.sort((a, b) => a[0] - b[0]).slice(0, 9).forEach(([, r, s, isClose]) => label(`${r.name} (${r.count})`, s[0] - 30, s[1] - 14, '#f2b84b', isClose ? 13 : 16));
+  away.sort((a, b) => a[0] - b[0]).slice(0, 4).forEach(([d, r]) => {
+    const v = sub(r.at, cam.p); let x = dot(v, cam.r), y = -dot(v, cam.u); const n = Math.hypot(x, y) || 1; x /= n; y /= n;
+    const k = Math.min((W / 2 - 60) / Math.abs(x || 1e-6), (H / 2 - 60) / Math.abs(y || 1e-6)), ex = W / 2 + x * k, ey = H / 2 + y * k, a = Math.atan2(y, x);
+    ctx.fillStyle = '#f2b84b'; ctx.beginPath(); ctx.moveTo(ex + Math.cos(a) * 12, ey + Math.sin(a) * 12);
+    ctx.lineTo(ex + Math.cos(a + 2.5) * 9, ey + Math.sin(a + 2.5) * 9); ctx.lineTo(ex + Math.cos(a - 2.5) * 9, ey + Math.sin(a - 2.5) * 9); ctx.fill();
+    const text = `${short(r.name, 22)} · ${Math.round(d)}`; ctx.font = '12px system-ui';
+    label(text, Math.max(6, Math.min(W - ctx.measureText(text).width - 8, ex - 30)), Math.max(16, Math.min(H - 8, ey + (y > 0 ? -14 : 24))), '#f2b84b');
+  });
+}
+
+const MAP = innerWidth < 760 ? 96 : 150; let mapDots = null;
+function mapXY(q) { return [(q[0] / extent / 1.15 + 1) * MAP / 2, (1 - q[2] / extent / 1.15) * MAP / 2]; }
+function drawMiniMap() {
+  if (!mapDots) {
+    mapDots = document.createElement('canvas'); mapDots.width = mapDots.height = MAP; const m = mapDots.getContext('2d');
+    for (let i = 0; i < N; i++) { const [x, y] = mapXY(at(i)); m.fillStyle = `hsla(${hue(S.group[i])},70%,60%,.7)`; m.fillRect(x, y, 1.5, 1.5); }
+  }
+  const x0 = 12, y0 = H - MAP - 12;
+  ctx.fillStyle = 'rgba(12,15,20,.8)'; ctx.fillRect(x0, y0, MAP, MAP); ctx.drawImage(mapDots, x0, y0);
+  ctx.strokeStyle = '#2a3342'; ctx.strokeRect(x0 + .5, y0 + .5, MAP, MAP);
+  const mark = (q, color, r) => { const [x, y] = mapXY(q); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x0 + Math.max(3, Math.min(MAP - 3, x)), y0 + Math.max(3, Math.min(MAP - 3, y)), r, 0, 7); ctx.stroke(); };
+  mark(at(current), '#fff', 4); if (jump) mark(at(jump.to), '#f2b84b', 5);
+  const [x, y] = mapXY(cam.p), mx = x0 + Math.max(3, Math.min(MAP - 3, x)), my = y0 + Math.max(3, Math.min(MAP - 3, y)), a = Math.atan2(-cam.f[2], cam.f[0]);
+  ctx.fillStyle = 'rgba(242,184,75,.35)'; ctx.beginPath(); ctx.moveTo(mx, my); ctx.arc(mx, my, 26, a - .45, a + .45); ctx.fill();
+  ctx.fillStyle = '#f2b84b'; ctx.beginPath(); ctx.arc(mx, my, 3.5, 0, 7); ctx.fill();
+  label('Map, seen from above. Tap to jump.', x0, y0 - 6, '#93a0b4', 11);
+}
+function mapPick(px, py) {
+  const x0 = 12, y0 = H - MAP - 12; if (mode !== 'fly' || px < x0 || px > x0 + MAP || py < y0 || py > y0 + MAP) return -1;
+  let best = -1, bd = 1e9;
+  for (let i = 0; i < N; i++) { const [x, y] = mapXY(at(i)), d = (x - (px - x0)) ** 2 + (y - (py - y0)) ** 2; if (d < bd) { bd = d; best = i; } }
+  return best;
+}
+
+/** Graph view: only what is explicit. Notes reached through links, and the tags the open note carries. */
+function buildGraph() {
+  const depth = +$('depth').value, nodes = [{ note: current, hops: 0 }], seen = new Map([[current, 0]]), edges = [];
+  for (let h = 0; h < nodes.length && nodes.length < 110; h++) {
+    const n = nodes[h]; if (n.note < 0 || n.hops >= depth) continue;
+    for (const j of adj[n.note]) {
+      if (!seen.has(j)) { if (nodes.length >= 110) break; seen.set(j, nodes.length); nodes.push({ note: j, hops: n.hops + 1 }); }
+      edges.push([h, seen.get(j)]);
+    }
+  }
+  for (const t of S.tags[current]) {
+    const hub = nodes.length; nodes.push({ note: -1, tag: t, hops: 1 }); edges.push([0, hub]);
+    for (const j of tagMembers.get(t).filter(j => j !== current).slice(0, 14)) {
+      if (!seen.has(j)) { seen.set(j, nodes.length); nodes.push({ note: j, hops: 2 }); }
+      edges.push([hub, seen.get(j)]);
+    }
+  }
+  nodes.forEach((n, i) => { const a = i * 2.4, r = 40 + n.hops * 90; n.x = Math.cos(a) * r; n.y = Math.sin(a) * r; });
+  for (let it = 0; it < 220; it++) {
+    for (let a = 0; a < nodes.length; a++) for (let b = a + 1; b < nodes.length; b++) {
+      const dx = nodes[a].x - nodes[b].x, dy = nodes[a].y - nodes[b].y, d2 = dx * dx + dy * dy + 40, f = 1500 / d2;
+      nodes[a].x += dx / Math.sqrt(d2) * f; nodes[a].y += dy / Math.sqrt(d2) * f; nodes[b].x -= dx / Math.sqrt(d2) * f; nodes[b].y -= dy / Math.sqrt(d2) * f;
+    }
+    for (const [a, b] of edges) { const dx = nodes[b].x - nodes[a].x, dy = nodes[b].y - nodes[a].y; nodes[a].x += dx * .03; nodes[a].y += dy * .03; nodes[b].x -= dx * .03; nodes[b].y -= dy * .03; }
+    nodes[0].x *= .8; nodes[0].y *= .8;
+  }
+  graph = { nodes, edges };
+}
+function drawGraph() {
+  if (!graph) buildGraph();
+  let m = 1; graph.nodes.forEach(n => { m = Math.max(m, Math.abs(n.x), Math.abs(n.y)); });
+  const k = Math.min(W, H) / 2.3 / m, X = n => W / 2 + n.x * k, Y = n => H / 2 + n.y * k;
+  ctx.strokeStyle = 'rgba(160,190,255,.35)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (const [a, b] of graph.edges) { ctx.moveTo(X(graph.nodes[a]), Y(graph.nodes[a])); ctx.lineTo(X(graph.nodes[b]), Y(graph.nodes[b])); }
+  ctx.stroke();
+  graph.nodes.forEach((n, i) => {
+    n.sx = X(n); n.sy = Y(n);
+    if (n.note < 0) { ctx.fillStyle = '#f2b84b'; ctx.beginPath(); ctx.moveTo(n.sx, n.sy - 7); ctx.lineTo(n.sx + 7, n.sy); ctx.lineTo(n.sx, n.sy + 7); ctx.lineTo(n.sx - 7, n.sy); ctx.fill(); label('#' + short(n.tag, 30), n.sx + 10, n.sy + 4, '#f2b84b'); return; }
+    ctx.fillStyle = `hsl(${hue(S.group[n.note])},70%,62%)`; ctx.beginPath(); ctx.arc(n.sx, n.sy, i ? 5 : 9, 0, 7); ctx.fill();
+    if (i < 40 || graph.nodes.length < 60) label(short(S.titles[n.note], 28), n.sx + 9, n.sy + 4, i ? '#cfd8e6' : '#fff', i ? 12 : 14);
+  });
+  $('hud').textContent = `${graph.nodes.filter(n => n.note >= 0).length} notes reached by explicit links and tags. Circles are notes, diamonds are tags. Tap a note to open it.`;
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const r = canvas.getBoundingClientRect(); DPR = Math.min(2, devicePixelRatio || 1);
+  if (canvas.width !== Math.round(r.width * DPR) || canvas.height !== Math.round(r.height * DPR)) { canvas.width = Math.round(r.width * DPR); canvas.height = Math.round(r.height * DPR); }
+  W = r.width; H = r.height; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+  if (glitch > 0) glitch -= dt;
+  if (mode === 'fly') { step(dt); drawFly(); } else if (mode === 'graph') drawGraph();
+  requestAnimationFrame(frame);
+}
+
+function setMode(next) {
+  mode = next; document.body.dataset.mode = next; jump = null; graph = null; $('hud').textContent = '';
+  document.querySelectorAll('[data-mode-button]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modeButton === next)));
+}
+document.querySelectorAll('[data-mode-button]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.modeButton)));
+
+let drag = null;
+canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+  if (mode === 'fly' && !jump) { rotate(cam.u, dx * 0.004); rotate(cam.r, dy * 0.004); }
+});
+canvas.addEventListener('pointerup', e => {
+  const tap = drag && drag.moved < 6; drag = null; if (!tap) return;
+  const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (mode === 'fly') {
+    const m = mapPick(x, y); if (m >= 0) return go(m, 'map');
+    let best = -1, bd = 22; screen.forEach((s, i) => { const d = Math.hypot(s[0] - x, s[1] - y); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) go(best, 'tap');
+  } else if (mode === 'graph' && graph) {
+    let best = null, bd = 20; graph.nodes.forEach(n => { const d = Math.hypot(n.sx - x, n.sy - y); if (n.note >= 0 && d < bd) { bd = d; best = n; } });
+    if (best) open(best.note, 'graph');
+  }
+});
+canvas.addEventListener('wheel', e => { e.preventDefault(); if (mode === 'fly' && !jump) cam.p = add(cam.p, mul(cam.f, -e.deltaY * extent * 0.0006)); }, { passive: false });
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'Escape') jump = null;
+  if (e.key === ' ') { e.preventDefault(); if (!charge) charge = 0.001; }
+  keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+});
+addEventListener('keyup', e => { keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); if (e.key === ' ') fire(); });
+function fire() {
+  const held = charge; charge = 0; if (held < 0.35 || jump) return;
+  if (held > 1.8) { glitch = 1.6; const pick = target >= 0 ? target : current; return go(S.knn[pick * K + Math.floor(Math.random() * K)], 'misfire'); }
+  if (target >= 0) go(target, 'egg');
+}
+const hold = (el, down, up) => { el.addEventListener('pointerdown', e => { e.preventDefault(); down(); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => el.addEventListener(t, up)); };
+hold($('thrust'), () => { thrusting = true; }, () => { thrusting = false; });
+hold($('egg'), () => { if (!charge) charge = 0.001; }, () => { if (charge) fire(); });
+$('level').addEventListener('click', () => lookFrom(cam.p, add(cam.p, cam.f), [0, 1, 0]));
+$('back').addEventListener('click', () => { if (trail.length < 2) return; trail.pop(); const prev = trail.pop(); go(prev.note, 'back'); });
+$('depth').addEventListener('input', () => { graph = null; });
+$('search').addEventListener('input', e => {
+  const q = e.target.value.trim().toLowerCase(), box = $('results'); box.textContent = '';
+  if (q.length < 2) { box.hidden = true; return; }
+  let n = 0; for (let i = 0; i < N && n < 14; i++) if (S.titles[i].toLowerCase().includes(q)) {
+    const b = document.createElement('button'); b.textContent = short(S.titles[i], 70);
+    b.addEventListener('click', () => { box.hidden = true; e.target.value = ''; go(i, 'search'); }); box.append(b); n++;
+  }
+  if (!n) box.textContent = 'No title matches.'; box.hidden = false;
+});
+
+$('name').textContent = S.name; document.title = S.name;
+$('about').textContent = `${N} notes. Positions come from vectors made by: ${S.embedding} (${S.dims} dimensions kept). ${S.links.length / 2} explicit links. Region names are taken from tags and title words, not written by a model.`;
+let start = 0, most = -1; for (let i = 0; i < N; i++) if (adj[i].length > most) { most = adj[i].length; start = i; }
+open(start, 'start');
+lookFrom([0, extent * 0.5, -extent * 1.7], [0, 0, 0], [0, 1, 0]);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
