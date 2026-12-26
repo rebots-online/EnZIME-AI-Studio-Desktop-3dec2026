@@ -199,7 +199,8 @@ def main():
         here = posixpath.normpath(posixpath.join(posixpath.dirname(source.replace(os.sep, '/')), target)).lower()
         for key in (here, target.lower().lstrip('/')):
             if key in by_path: return by_path[key]
-        return by_name.get(target.lower(), by_name.get(posixpath.basename(target).lower()))
+        # A folder-qualified target that matches no path is missing; a same-named note elsewhere is not it.
+        return by_name.get(target.lower())
 
     # link_targets[i] maps each link as written in note i ('w:' wikilink target, 'm:' Markdown
     # href path) to the note it resolves to, so a later step never has to resolve it again.
