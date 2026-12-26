@@ -295,11 +295,17 @@ const library: LibraryPort = {
         packId: zimId,
         articleKey,
       });
+      // The shell sends one record per link; only those that lead to an article are kept.
+      const linkByHref: Record<string, string> = {};
+      for (const link of article.internalLinks) {
+        if (link.articleKey) linkByHref[link.href] = link.articleKey;
+      }
       return {
         articleKey,
         title: article.title,
         html: article.rawHtml,
-        links: [...article.internalLinks],
+        links: [...new Set(Object.values(linkByHref))],
+        linkByHref,
       };
     } catch (raw) {
       throw new Error(sentence(raw, 'That article is not on this device.'));

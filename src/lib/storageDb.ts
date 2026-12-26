@@ -1,12 +1,20 @@
 import DOMPurify from 'dompurify';
 import { APP } from '../config/app';
 import { pictorialHtml } from './pictorial';
-import {
+import { ArticleLink,
   ArticleBlock,
   ZimArchive,
   ZimArticle,
 } from '../types/enzime';
-import { buildZimBinary, parseZimBinary, parseZimBlob, ParsedZimArchive, ZimInputArticle } from './zimBinary';
+import {
+  buildStartPageArticle,
+  buildZimBinary,
+  parseZimBinary,
+  parseZimBlob,
+  ParsedZimArchive,
+  START_PAGE_SLUG,
+  ZimInputArticle,
+} from './zimBinary';
 
 export async function computeSha256Hex(bytes: Uint8Array): Promise<string> {
   const copy = new Uint8Array(bytes.byteLength);
@@ -37,6 +45,63 @@ export function formatBytes(bytes: number): string {
  * Safely converts sanitized ZIM article HTML into deterministic semantic
  * ArticleBlocks so passage anchors survive reloads and DynDon resizes.
  */
+/** The plain target of a link inside a ZIM page, or null when it points outside the ZIM. */
+export function zimLinkTarget(href: string, fromSlug?: string): string | null {
+  const raw = href.trim();
+  if (!raw || raw.startsWith('#') || /^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith('//')) return null;
+  let path = raw.split('#')[0].split('?')[0];
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // Keep the undecoded form: some ZIMs hold a bare percent sign in a name.
+  }
+  if (fromSlug !== undefined && !path.startsWith('/')) {
+    // A relative link is read from the folder of the page it is written in.
+    const parts = fromSlug.split('/').slice(0, -1);
+    for (const piece of path.split('/')) {
+      if (piece === '.' || piece === '') continue;
+      if (piece === '..') parts.pop();
+      else parts.push(piece);
+    }
+    // A ZIM can hold both `guide` and `guide/`: the closing slash is part of the address.
+    const joined = parts.join('/');
+    return (joined && path.endsWith('/') ? `${joined}/` : joined) || null;
+  }
+  while (path.startsWith('./') || path.startsWith('../')) path = path.slice(path.indexOf('/') + 1);
+  return path.replace(/^\/+/, '') || null;
+}
+
+/**
+ * The articles a page links to, in reading order, each under the heading it sits below.
+ * `resolve` turns a link target into an article of the same ZIM, or null when there is none.
+ */
+export function extractArticleLinks(
+  rawHtml: string,
+  resolve: (target: string) => { articleId: string; title: string } | null,
+  fromSlug?: string
+): ArticleLink[] {
+  const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
+  const links: ArticleLink[] = [];
+  const seen = new Set<string>();
+  let group: string | undefined;
+  for (const el of Array.from(doc.body.querySelectorAll('h1, h2, h3, a[href]'))) {
+    if (el.tagName !== 'A') {
+      group = (el.textContent ?? '').replace(/\s+/g, ' ').trim() || undefined;
+      continue;
+    }
+    const href = el.getAttribute('href') ?? '';
+    const target = zimLinkTarget(href);
+    const fromHere = fromSlug !== undefined ? zimLinkTarget(href, fromSlug) : null;
+    const hit = (fromHere ? resolve(fromHere) : null) ?? (target ? resolve(target) : null);
+    if (!hit || seen.has(hit.articleId)) continue;
+    seen.add(hit.articleId);
+    const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+    links.push({ articleId: hit.articleId, title: text || hit.title, group });
+    if (links.length >= 400) break;
+  }
+  return links;
+}
+
 export function htmlToArticleBlocks(articleSlug: string, rawHtml: string): ArticleBlock[] {
   const cleanHtml = DOMPurify.sanitize(rawHtml, {
     USE_PROFILES: { html: true, svg: true },
@@ -214,6 +279,24 @@ function buildWorkspaceModelsFromParsedZim(
     };
   });
 
+  // The page the ZIM names as its first: the header's main page, or the newer W/mainPage redirect.
+  const namedMain =
+    parsed.entries.find((e) => e.index === parsed.header.mainPage) ??
+    parsed.entries.find((e) => e.namespace === 'W' && e.url === 'mainPage');
+  const mainEntry =
+    namedMain?.isRedirect && namedMain.redirectIndex !== undefined
+      ? parsed.entries.find((e) => e.index === namedMain.redirectIndex)
+      : namedMain;
+  const mainArticle = mainEntry ? articles.find((a) => a.slug === mainEntry.url) : undefined;
+  if (mainArticle) {
+    const bySlug = new Map(articles.map((a) => [a.slug ?? '', a] as const));
+    const mainHtml = parsed.articles.find((a) => a.url === mainArticle.slug)?.html ?? '';
+    mainArticle.links = extractArticleLinks(mainHtml, (target) => {
+      const hit = bySlug.get(target) ?? bySlug.get(target.replace(/^[AC]\//, ''));
+      return hit && hit.id !== mainArticle.id ? { articleId: hit.id, title: hit.title } : null;
+    }, mainArticle.slug);
+  }
+
   const totalBytes = parsed.byteLength;
   const sizeGib = Number((totalBytes / (1024 * 1024 * 1024)).toFixed(4));
   const origBytes = opts?.originalSizeBytes ?? totalBytes;
@@ -225,6 +308,7 @@ function buildWorkspaceModelsFromParsedZim(
 
   const archive: ZimArchive = {
     id: zimId,
+    mainArticleId: mainArticle?.id,
     title,
     shortLabel: title.split(/[·:]/)[0].trim(),
     filename: cleanName,
@@ -393,7 +477,22 @@ export function buildBundledStarterZimBytes(): { filename: string; bytes: Uint8A
     },
   ];
 
+  articles.unshift(
+    buildStartPageArticle({
+      intro:
+        'Pick what you need now. The subjects are in order of urgency, with what keeps someone alive first.',
+      order: [
+        ['Emergency Medicine', 'Injuries and illness'],
+        ['Water & Sanitation', 'Safe water'],
+        ['Off-Grid Power', 'Power'],
+        ['Aviation & Navigation', 'Flying and navigation'],
+      ],
+      articles,
+    })
+  );
+
   const bytes = buildZimBinary({
+    mainPageSlug: START_PAGE_SLUG,
     name: 'enzime_field_starter_2026',
     title: `${APP.shortName} Field Starter · Medical, Water, Aviation & Power`,
     description:
