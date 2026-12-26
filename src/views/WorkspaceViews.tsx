@@ -1,3 +1,5 @@
+import { SearchOptions } from '../components/ZimSearchBar';
+import type { SearchPreset } from '../context/EnzimeContext';
 import { APP } from '../config/app';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -177,6 +179,9 @@ export const NotesView: React.FC = () => {
                   <div
                     contentEditable
                     suppressContentEditableWarning
+                    role="textbox"
+                    aria-label={`Note for ${note.semanticLabel}`}
+                    data-placeholder="Write your note"
                     onBlur={(e) =>
                       updateNoteContent(note.id, {
                         htmlContent: e.currentTarget.textContent ?? note.htmlContent,
@@ -341,8 +346,12 @@ export const BookmarksView: React.FC = () => {
 
 /* R04 · Full-Text Local Search */
 export const SearchView: React.FC = () => {
-  const { articles, archives, notes, navigate, openShellTitle } = useEnzime();
-  const [query, setQuery] = useState('');
+  const { articles, archives, notes, navigate, openShellTitle, searchPreset } = useEnzime();
+  const [query, setQuery] = useState(searchPreset?.query ?? '');
+  const [options, setOptions] = useState<SearchPreset>(
+    searchPreset ?? { query: '', zimId: '', titlesOnly: false, includeNotes: true }
+  );
+  const [optionsOpen, setOptionsOpen] = useState(Boolean(searchPreset && (searchPreset.zimId || searchPreset.titlesOnly || !searchPreset.includeNotes)));
   // ZIMs the shell keeps are searched in the shell, by title and by the words
   // in every article, including articles not opened yet.
   const [titleHits, setTitleHits] = useState<
@@ -351,7 +360,7 @@ export const SearchView: React.FC = () => {
   const [stillIndexing, setStillIndexing] = useState<string[]>([]);
   useEffect(() => {
     const q = query.trim();
-    const shellBooks = archives.filter((a) => a.keptBy === 'shell');
+    const shellBooks = archives.filter((a) => a.keptBy === 'shell' && (!options.zimId || a.id === options.zimId));
     if (q.length < 2 || !platform.library.keepsBooks || shellBooks.length === 0) {
       setTitleHits([]);
       setStillIndexing([]);
@@ -372,6 +381,7 @@ export const SearchView: React.FC = () => {
         } catch {
           // A ZIM that cannot be searched right now is skipped; the others still answer.
         }
+        if (options.titlesOnly) continue;
         try {
           const text = await platform.library.searchText(book.id, q.slice(0, 120), 0, 20);
           for (const hit of text.items) {
@@ -397,12 +407,14 @@ export const SearchView: React.FC = () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [query, archives]);
+  }, [query, archives, options.zimId, options.titlesOnly]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return articles;
-    return articles.filter(
+    const inScope = articles.filter((a) => !options.zimId || a.zimId === options.zimId);
+    if (!q) return inScope;
+    if (options.titlesOnly) return inScope.filter((a) => a.title.toLowerCase().includes(q));
+    return inScope.filter(
       (a) =>
         a.title.toLowerCase().includes(q) ||
         a.domain.toLowerCase().includes(q) ||
@@ -410,16 +422,17 @@ export const SearchView: React.FC = () => {
         a.zimId.toLowerCase().includes(q) ||
         a.blocks.some((b) => b.content.toLowerCase().includes(q))
     );
-  }, [articles, query]);
+  }, [articles, query, options.zimId, options.titlesOnly]);
 
   const matchingNotes = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return [];
+    if (!q || !options.includeNotes) return [];
     return notes.filter(
       (n) =>
-        n.htmlContent.toLowerCase().includes(q) || n.semanticLabel.toLowerCase().includes(q)
+        (!options.zimId || n.zimId === options.zimId) &&
+        (n.htmlContent.toLowerCase().includes(q) || n.semanticLabel.toLowerCase().includes(q))
     );
-  }, [notes, query]);
+  }, [notes, query, options.zimId, options.includeNotes]);
 
   return (
     <div className="px-gutter-lg lg:px-gutter-xl py-gutter-xl lg:py-section max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-xl">
@@ -449,6 +462,18 @@ export const SearchView: React.FC = () => {
             className="w-full min-h-[48px] pl-[44px] pr-gutter-md rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md placeholder:text-outline focus:border-primary focus:outline-none"
           />
         </div>
+        <button
+          type="button"
+          aria-expanded={optionsOpen}
+          onClick={() => setOptionsOpen((v) => !v)}
+          className="self-start inline-flex items-center gap-1 min-h-[36px] font-label text-label-md text-primary"
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            {optionsOpen ? 'expand_less' : 'expand_more'}
+          </span>
+          Advanced search
+        </button>
+        {optionsOpen && <SearchOptions value={options} onChange={setOptions} />}
         <div className="flex flex-wrap items-center gap-gutter-xs">
           {['irrigation', 'syringe', 'pitot', 'biosand', 'LiFePO4', 'rehydration'].map((term) => (
             <button

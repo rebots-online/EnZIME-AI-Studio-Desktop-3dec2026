@@ -387,3 +387,25 @@ takes ticks and notes from the owner. A step is ticked here only when it has bee
 - [ ] **H2 · What's New publisher and measurement** (Claude; HOME-02, HOME-04)
 - [ ] **H3 · Screen redesign with an approved baseline** (Claude; UI-01 to UI-03)
 - [ ] **H4 · Knowledge layer and the pysanky navigator** (Claude; ROADMAP.md)
+
+## OPEN-20261226 · What a reader sees when a ZIM opens
+
+Owner: release thread | Architecture: `DOCS/ARCHITECTURE.md` OPEN-20261226 | Decided by Robin 2026-12-26
+
+Observed means seen in Chromium on the web build served by `server.ts`, 2026-12-26. Nothing here has been seen in a native window yet.
+
+- [x] **OPEN-01 · A ZIM opens on its own main page.** Observed: the field starter and the survival manual each open on "Where do I begin?".
+- [x] **OPEN-02 · The main page lists where to go.** Observed: subjects in urgency order, each article a button that opens it.
+- [x] **OPEN-03 · Search bar with expandable advanced search on the main page.** Observed: "this ZIM only" does not find a term that lives in the other ZIM; "all my ZIMs" does.
+- [x] **OPEN-04 · One way back from any article.** Observed: "Start page" returns to the main page.
+- [x] **OPEN-05 · The drop-down lists this ZIM only.** Observed: 7 entries for the starter. Above 150 articles it becomes "Find an article" (written, not observed: no large ZIM could be fetched here).
+- [ ] **OPEN-06 · A ZIM with no main page shows the start page.** Written, not observed.
+- [ ] **OPEN-07 · A Kiwix ZIM (Wikipedia) opens on its main page with working links, desktop and Android.** Written, not observed: needs a device and a download.
+- [x] **OPEN-08 · Notes survive the change.** Observed: a note written in the v1.39.68797 web build is still listed and still opens beside its passage after loading this build; the starter then opens on its main page.
+- [x] **OPEN-09 · Drop-downs readable in dark themes.** Observed in Night Vision Red: dark background, light text, app-drawn. Not yet seen in WebKitGTK, where the defect was reported.
+- [x] **OPEN-10 · New typed note starts empty.** Observed.
+- [x] **OPEN-11 · Catalogue failure is reported.** Observed: "The ZIM catalogue could not be reached".
+- [x] **OPEN-12 · Works offline after first load.** Observed: reload with the network off shows the app and the saved note.
+- [x] **OPEN-13 · `npm start` runs.** Observed: `node server.ts` listens.
+
+Route step B4 (web build tried against the rubric), browser part, 2026-12-26: reader, highlight, bookmark, note, Notes screen, search, Library, Fit to storage, Offline check and Themes render and work; no purchase or assistant prompts on any screen. Not checkable in this environment: a Kiwix download and the read-aloud voice (both hosts blocked here).

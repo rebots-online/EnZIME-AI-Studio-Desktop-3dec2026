@@ -10,6 +10,7 @@ import {
 } from '../data/initialData';
 import { resolveDerivativeLicense } from '../lib/zimLicense';
 import {
+  extractArticleLinks,
   buildBundledStarterZimBytes,
   computePassageFingerprint,
   computeSha256Hex,
@@ -85,9 +86,22 @@ export interface NoteAnchorResolution {
   targetZimId?: string;
 }
 
+/** What the search screen starts with when it is opened from a ZIM's first page. */
+export interface SearchPreset {
+  query: string;
+  /** Search this ZIM only; empty for every ZIM. */
+  zimId: string;
+  titlesOnly: boolean;
+  includeNotes: boolean;
+}
+
 interface NavigateOptions {
   zimId?: string;
   articleId?: string;
+  /** Open the ZIM at its beginning: its main page, or the start page when it names none. */
+  start?: boolean;
+  /** For the search screen: what to search for and where. */
+  search?: SearchPreset;
   semanticAnchor?: string;
   focusNoteId?: string;
 }
@@ -96,6 +110,9 @@ interface EnzimeContextValue {
   hydrated: boolean;
   route: RouteId;
   navigate: (nextRoute: RouteId, opts?: NavigateOptions) => void;
+  /** The ZIM whose start page the Reader shows in place of an article, or ''. */
+  readerStartZimId: string;
+  searchPreset: SearchPreset | null;
   archives: ZimArchive[];
   articles: ZimArticle[];
   notes: AnchoredNote[];
@@ -383,6 +400,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [bookmarkedArticleIds, setBookmarkedArticleIds] = useState<string[]>([]);
   const [historyArticleIds, setHistoryArticleIds] = useState<string[]>([]);
   const [activeZimId, setActiveZimId] = useState<string>('');
+  const [readerStartZimId, setReaderStartZimId] = useState<string>('');
+  const [searchPreset, setSearchPreset] = useState<SearchPreset | null>(null);
   const [activeArticleId, setActiveArticleId] = useState<string>('');
   const [pendingScrollAnchor, setPendingScrollAnchor] = useState<string | null>(null);
   const [pendingFocusNoteId, setPendingFocusNoteId] = useState<string | null>(null);
@@ -525,6 +544,34 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (cancelled) return;
 
       if (saved && Array.isArray(saved.archives) && saved.archives.length > 0 && Array.isArray(saved.articles)) {
+        // A bundled ZIM saved by a build from before it had a contents page is written again,
+        // under the same name, so notes and bookmarks on its articles stay attached.
+        for (const fresh of [buildBundledStarterZimBytes(), buildFieldManualZimBytes(APP)]) {
+          const at = saved.archives.findIndex((a) => a.id === fresh.filename && a.sourceCatalog === 'bundled');
+          if (at < 0 || saved.archives[at].mainArticleId) continue;
+          await platform.books.save(fresh.filename, fresh.bytes);
+          const rebuilt = await importZimBytes(fresh.filename, fresh.bytes, {
+            sourceCatalog: 'bundled',
+            isStarterPack: true,
+            statusBadge: 'VERIFIED',
+            retentionPercent: 100,
+          });
+          const before = saved.archives[at];
+          saved.archives[at] = {
+            ...rebuilt.archive,
+            lastOpenedLabel: before.lastOpenedLabel,
+            lastOpenedRank: before.lastOpenedRank,
+          };
+          const old = new Map(saved.articles.filter((a) => a.zimId === fresh.filename).map((a) => [a.id, a] as const));
+          saved.articles = [
+            ...saved.articles.filter((a) => a.zimId !== fresh.filename),
+            ...rebuilt.articles.map((a) => {
+              const was = old.get(a.id);
+              return was ? { ...a, readProgressPercent: was.readProgressPercent, lastReadLabel: was.lastReadLabel } : a;
+            }),
+          ];
+        }
+        if (cancelled) return;
         setArchives(saved.archives);
         setArticles(saved.articles);
         setNotes(saved.notes ?? []);
@@ -585,7 +632,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       // A first run starts with the bundled ZIMs and nothing else: no notes, bookmarks or
       // reading history exist until the person makes them.
-      const firstArticle = parsedArticles[0];
+      const firstArticle = parsedArticles.find((a) => a.id === archive.mainArticleId) ?? parsedArticles[0];
 
       setArchives([archive, manualArchive]);
       setArticles([...parsedArticles, ...manualArticles]);
@@ -1163,11 +1210,24 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const navigate = useCallback(
     (nextRoute: RouteId, opts?: NavigateOptions) => {
+      // The search screen starts from what it was handed, and from nothing when opened plainly.
+      if (nextRoute === 'R04') setSearchPreset(opts?.search ?? null);
+      if (nextRoute === 'R05') {
+        // Any article opened by name leaves the start page; only an explicit start shows it.
+        const startBook = opts?.start && opts.zimId ? archives.find((a) => a.id === opts.zimId) : undefined;
+        setReaderStartZimId(startBook && !startBook.mainArticleId && startBook.keptBy !== 'shell' ? startBook.id : '');
+      }
       if (opts?.zimId) {
         setActiveZimId(opts.zimId);
         const matchingArticles = articles.filter((a) => a.zimId === opts.zimId);
+        const book = opts.start ? archives.find((a) => a.id === opts.zimId) : undefined;
         if (opts.articleId) {
           setActiveArticleId(opts.articleId);
+        } else if (book?.mainArticleId) {
+          setActiveArticleId(book.mainArticleId);
+        } else if (book?.keptBy === 'shell') {
+          // The shell names the main page when the ZIM is opened; the effect below fetches it.
+          setActiveArticleId('');
         } else if (
           matchingArticles.length > 0 &&
           !matchingArticles.some((a) => a.id === activeArticleId)
@@ -1215,7 +1275,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
     },
-    [articles, activeArticleId]
+    [articles, archives, activeArticleId]
   );
 
   useEffect(() => {
@@ -1253,7 +1313,9 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const known = new Map(prev.map((a) => [a.id, a] as const));
       const merged = books.map((b) => {
         const before = known.get(b.id);
-        return before ? { ...b, lastOpenedLabel: before.lastOpenedLabel, lastOpenedRank: before.lastOpenedRank } : b;
+        return before
+          ? { ...b, mainArticleId: before.mainArticleId, lastOpenedLabel: before.lastOpenedLabel, lastOpenedRank: before.lastOpenedRank }
+          : b;
       });
       return [...prev.filter((a) => a.keptBy !== 'shell' && !ids.has(a.id)), ...merged];
     });
@@ -1281,14 +1343,37 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     let cancelled = false;
     (async () => {
       let key = current?.slug;
+      let mainKey: string | undefined;
       if (!key) {
         const opened = await platform.library.open(book.id);
-        key = opened.mainArticleKey ?? undefined;
+        mainKey = opened.mainArticleKey ?? undefined;
+        key = mainKey;
       }
-      if (!key) throw new Error(`${book.title} names no first page. Use search to find an article in it.`);
+      if (!key) {
+        // The ZIM names no main page: show the start page, which has search.
+        if (!cancelled) setReaderStartZimId(book.id);
+        return;
+      }
       const got = await platform.library.article(book.id, key);
       if (cancelled) return;
       const loaded = shellArticleToZimArticle(book, got.articleKey, got.title, got.html);
+      const isMain = mainKey === key || book.mainArticleId === loaded.id;
+      if (isMain) {
+        // Match each link on the main page to the key the shell resolved for it.
+        const byName = new Map<string, string>();
+        for (const k of got.links) {
+          byName.set(k, k);
+          byName.set(k.replace(/^[AC]\//, ''), k);
+          byName.set(k.slice(k.lastIndexOf('/') + 1), k);
+        }
+        loaded.links = extractArticleLinks(got.html, (target) => {
+          const k = byName.get(target) ?? byName.get(target.replace(/^[AC]\//, '')) ?? byName.get(target.slice(target.lastIndexOf('/') + 1));
+          return k && k !== got.articleKey ? { articleId: `${book.id}::${k}`, title: titleFromArticleKey(k) } : null;
+        });
+        if (book.mainArticleId !== loaded.id) {
+          setArchives((prev) => prev.map((a) => (a.id === book.id ? { ...a, mainArticleId: loaded.id } : a)));
+        }
+      }
       const stubs = got.links.slice(0, 400).map((k) => shellArticleStub(book, k));
       setArticles((prev) => {
         const have = new Set(prev.map((a) => a.id));
@@ -1916,9 +2001,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             ? 'Voice memo anchored to passage — tap Record below.'
             : params.kind === 'snap' || params.kind === 'image'
             ? 'Photo / image attachment anchored to passage.'
-            : normalizedQuote
-            ? `Note on "${normalizedQuote.slice(0, 72)}${normalizedQuote.length > 72 ? '…' : ''}"`
-            : 'Field note anchored to this passage...'),
+            : ''),
         updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
 
@@ -2202,6 +2285,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         historyArticleIds,
         activeZimId,
         activeArticleId,
+        readerStartZimId,
+        searchPreset,
         setActiveZimId,
         setActiveArticleId,
         pendingScrollAnchor,

@@ -493,3 +493,51 @@ first; seen working on real devices; store and site inputs; purchases and the Pl
 after launch. Each step points at the checklist item that holds its acceptance test. The owner ticks steps and leaves
 notes on the page; those are read back before each working session and the outcome is recorded in `CHECKLIST.md`,
 which stays the record. The map is redrawn when a part or a connection in this document changes.
+
+## OPEN-20261226 · What a reader sees when a ZIM opens
+
+Date 2026-12-26 | Checklist section OPEN-20261226 | Decided by the owner: "do like wikipedia: show any index.html or
+newer option, and a search bar/advanced search expandable box."
+
+### What existed (map)
+
+- A ZIM opened on whichever article was first in memory. The two bundled prepper ZIMs named no main page of their own
+  (the writer `buildZimBinary` pointed the header at the first entry alphabetically), so a reader landed mid-book with
+  no contents page.
+- `ZimArticle` held text blocks only. Links inside a page were dropped on import, so a main page could not lead anywhere.
+- The Reader's article drop-down listed every article in memory, across all ZIMs.
+- Native `<select>` controls took the system's light widget in WebKitGTK, unreadable in the dark themes.
+
+### End state
+
+```
+open a ZIM ──► header.mainPage, else W/mainPage (one redirect followed)
+                 ├─ found ─► that page, with ZimSearchBar above its title and its links as buttons
+                 └─ none  ─► start page drawn by the Reader: title, search, "Carry on reading",
+                             article list by subject when the ZIM holds 150 articles or fewer
+any article ──► "Start page" button ─► back to the above
+```
+
+| Part | File | Change |
+| --- | --- | --- |
+| Types | `src/types/enzime.ts` | `ArticleLink`, `ZimArticle.links?`, `ZimArchive.mainArticleId?` |
+| ZIM writer | `src/lib/zimBinary.ts` | `ZimBuildSpec.mainPageSlug`; no main page is written as `0xffffffff`; `buildStartPageArticle`, `START_PAGE_SLUG` |
+| ZIM import | `src/lib/storageDb.ts` | `extractArticleLinks` (headings group the links, 400 at most); main page resolved and recorded on the archive |
+| Bundled ZIMs | `src/lib/storageDb.ts`, `src/data/fieldManualZim.ts` | each carries a "Where do I begin?" main page built from its own articles, subjects ordered by urgency |
+| Core | `src/context/EnzimeContext.tsx` | `navigate(…, { start, search })`, `readerStartZimId`, `searchPreset`; bundled ZIMs saved before this change are rebuilt in place on load, keeping notes and reading progress; shell-kept books record their main page and its links |
+| Search bar | `src/components/ZimSearchBar.tsx` | one input plus an "Advanced search" disclosure: where to search, titles only, include notes |
+| Reader | `src/views/ReaderView.tsx` | start page, "Start page" button, link buttons under their headings, drop-down limited to this ZIM and replaced by "Find an article" above 150, note tools hidden on a main page |
+| Search | `src/views/WorkspaceViews.tsx` | takes the preset; the same three options |
+| Library | `src/views/LibraryView.tsx` | "Open in Reader" opens the start of the ZIM |
+| Styling | `src/index.css` | `color-scheme` follows the theme; `select` is drawn by the app from theme colours with its own chevron |
+
+Only filters the existing search already supports are offered. There is no screen special to the prepper edition: its
+contents page lives inside the ZIM as the ZIM's main page, so any other reader shows it too.
+
+### Found while running the web build in a browser (same change set)
+
+- A new typed note was saved with filler text as its content. It now starts empty with a prompt.
+- `GET /api/catalog/*` returned an empty list when the Kiwix catalogue could not be reached. It now answers 502 with the
+  reason, and the browser port reports a non-JSON answer in plain words.
+- `npm start` (`node server.ts`) failed on type names imported as values. They are now `import type`.
+- The web build needs `server.ts`; a static file host alone cannot serve Get ZIMs.

@@ -1,3 +1,4 @@
+import { ZimSearchBar } from '../components/ZimSearchBar';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AssistantPanel, SavedAnswer } from '../chat/screens';
 import { useEnzime } from '../context/EnzimeContext';
@@ -312,6 +313,9 @@ export const ReaderView: React.FC = () => {
     notes,
     bookmarkedArticleIds,
     activeArticleId,
+    activeZimId,
+    readerStartZimId,
+    historyArticleIds,
     setActiveArticleId,
     setActiveZimId,
     pendingScrollAnchor,
@@ -346,6 +350,33 @@ export const ReaderView: React.FC = () => {
   );
   const article = articles[currentArticleIndex] ?? articles[0];
   const currentArchive = archives.find((z) => z.id === article?.zimId) ?? archives[0];
+  // A ZIM's own main page is where its reader starts: it carries the search bar and its links.
+  const isMainPage = Boolean(article && currentArchive?.mainArticleId === article.id);
+  const mainLinks = isMainPage ? article?.links ?? [] : [];
+  const mainLinkTitles = new Set(mainLinks.map((l) => l.title));
+  const mainLinkGroups = new Set(mainLinks.map((l) => l.group).filter(Boolean));
+  // The drop-down lists this ZIM's articles only, and only when the list is short enough to scan.
+  const zimArticles = articles.filter((a) => a.zimId === article?.zimId);
+  const SHORT_LIST = 150;
+  const linkButtons = (items: typeof mainLinks) =>
+    items.length === 0 ? null : (
+      <ul className="flex flex-col gap-1.5 list-none p-0 m-0">
+        {items.map((l) => (
+          <li key={l.articleId}>
+            <button
+              type="button"
+              onClick={() => navigate('R05', { zimId: article.zimId, articleId: l.articleId })}
+              className="w-full flex items-center justify-between gap-gutter-sm min-h-[44px] px-gutter-md rounded-lg bg-surface-container border border-outline-variant hover:border-primary text-left text-body-md text-on-surface"
+            >
+              <span className="min-w-0">{l.title}</span>
+              <span className="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">
+                arrow_forward
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
   const isBookmarked = article ? bookmarkedArticleIds.includes(article.id) : false;
 
   const [activeMarkerColor, setActiveMarkerColor] = useState<HighlightColorId>('yellow');
@@ -582,6 +613,72 @@ export const ReaderView: React.FC = () => {
       window.removeEventListener('scroll', updateTether);
     };
   }, [updateTether, articleNotes, preferences.readerFontSizePx, article?.id]);
+
+  const startArchive = readerStartZimId ? archives.find((z) => z.id === readerStartZimId) : undefined;
+  if (startArchive) {
+    const listed = articles.filter((a) => a.zimId === startArchive.id);
+    const lastReadId = historyArticleIds.find((id) => listed.some((a) => a.id === id));
+    const lastRead = listed.find((a) => a.id === lastReadId);
+    const subjects = [...new Set(listed.map((a) => a.domain))];
+    return (
+      <div className="px-gutter-md md:px-gutter-lg lg:px-gutter-xl py-gutter-lg lg:py-section max-w-[820px] w-full mx-auto flex flex-col gap-gutter-lg">
+        <header className="flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-primary uppercase">Start here</span>
+          <h1 className="font-editorial text-headline-lg-mobile lg:text-editorial-lg text-on-surface text-balance">
+            {startArchive.title}
+          </h1>
+          <p className="text-body-md text-on-surface-variant">{startArchive.description}</p>
+        </header>
+        <ZimSearchBar zimId={startArchive.id} zimTitle={startArchive.title} />
+        {lastRead && (
+          <button
+            type="button"
+            onClick={() => navigate('R05', { zimId: startArchive.id, articleId: lastRead.id })}
+            className="flex items-center justify-between gap-gutter-sm min-h-[48px] px-gutter-md rounded-lg bg-surface-container border border-outline-variant hover:border-primary text-left"
+          >
+            <span className="min-w-0">
+              <span className="block font-label text-label-sm text-primary">Carry on reading</span>
+              <span className="block text-body-md text-on-surface">{lastRead.title}</span>
+            </span>
+            <span className="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
+          </button>
+        )}
+        {listed.length === 0 ? (
+          <p className="text-body-md text-on-surface-variant">
+            This ZIM names no first page. Search for an article to begin.
+          </p>
+        ) : listed.length > SHORT_LIST ? (
+          <p className="text-body-md text-on-surface-variant">
+            This ZIM names no first page and is too large to list. Search for an article to begin.
+          </p>
+        ) : (
+          subjects.map((subject) => (
+            <section key={subject} className="flex flex-col gap-gutter-sm">
+              <h2 className="font-title text-title-md text-on-surface">{subject}</h2>
+              <ul className="flex flex-col gap-1.5 list-none p-0 m-0">
+                {listed
+                  .filter((a) => a.domain === subject)
+                  .map((a) => (
+                    <li key={a.id}>
+                      <button
+                        type="button"
+                        onClick={() => navigate('R05', { zimId: startArchive.id, articleId: a.id })}
+                        className="w-full flex items-center justify-between gap-gutter-sm min-h-[44px] px-gutter-md rounded-lg bg-surface-container border border-outline-variant hover:border-primary text-left text-body-md text-on-surface"
+                      >
+                        <span className="min-w-0">{a.title}</span>
+                        <span className="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">
+                          arrow_forward
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          ))
+        )}
+      </div>
+    );
+  }
 
   if (!article) {
     return (
@@ -1051,24 +1148,47 @@ export const ReaderView: React.FC = () => {
             <span className="font-label text-label-sm text-primary uppercase tracking-wide truncate">
               {currentArchive?.title ?? 'ZIM'}
             </span>
-            <select
-              aria-label="Choose article"
-              value={article.id}
-              onChange={(e) => {
-                const chosen = articles.find((a) => a.id === e.target.value);
-                if (chosen) {
-                  setActiveZimId(chosen.zimId);
-                  setActiveArticleId(chosen.id);
+            {!isMainPage && (
+              <button
+                type="button"
+                onClick={() => navigate('R05', { zimId: article.zimId, start: true })}
+                className="inline-flex items-center gap-1 min-h-[44px] md:min-h-[36px] px-gutter-sm rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary font-label text-label-md whitespace-nowrap shrink-0"
+              >
+                <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">toc</span>
+                Start page
+              </button>
+            )}
+            {zimArticles.length <= SHORT_LIST ? (
+              <select
+                aria-label="Choose article"
+                value={article.id}
+                onChange={(e) => {
+                  const chosen = zimArticles.find((a) => a.id === e.target.value);
+                  if (chosen) {
+                    setActiveZimId(chosen.zimId);
+                    setActiveArticleId(chosen.id);
+                  }
+                }}
+                className="min-h-[44px] md:min-h-[36px] w-full md:w-auto md:max-w-[260px] px-gutter-sm rounded border border-outline-variant text-body-md md:text-body-sm focus:border-primary focus:outline-none"
+              >
+                {zimArticles.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.title}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate('R04', { search: { query: '', zimId: article.zimId, titlesOnly: false, includeNotes: true } })
                 }
-              }}
-              className="min-h-[44px] md:min-h-[36px] w-full md:w-auto md:max-w-[260px] px-gutter-sm rounded bg-surface-container text-on-surface border border-outline-variant text-body-md md:text-body-sm focus:border-primary focus:outline-none"
-            >
-              {articles.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.title}
-                </option>
-              ))}
-            </select>
+                className="inline-flex items-center gap-1 min-h-[44px] md:min-h-[36px] px-gutter-sm rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary font-label text-label-md whitespace-nowrap shrink-0"
+              >
+                <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">search</span>
+                Find an article
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-gutter-xs flex-wrap">
@@ -1396,8 +1516,8 @@ export const ReaderView: React.FC = () => {
           </div>
         )}
 
-        {/* Simple, Intuitive Highlighter & Note Instruction Bar */}
-        <div className="bg-surface-container border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+        {/* Simple, Intuitive Highlighter & Note Instruction Bar. A main page is for choosing where to go, so it stays clear of note tools. */}
+        <div className={`${isMainPage ? 'hidden ' : ''}bg-surface-container border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm`}>
           <div className="flex items-center gap-gutter-sm text-body-sm text-on-surface-variant">
             <span className="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">
               ink_highlighter
@@ -1449,6 +1569,9 @@ export const ReaderView: React.FC = () => {
             />
           )}
 
+          {isMainPage && currentArchive && (
+            <ZimSearchBar zimId={currentArchive.id} zimTitle={currentArchive.title} />
+          )}
           <div className="flex flex-col gap-gutter-sm">
             <span className="font-label text-label-sm text-outline uppercase">
               {article.domain} · {article.topic}
@@ -1534,8 +1657,16 @@ export const ReaderView: React.FC = () => {
                     (id) => setSelectedNoteId(id)
                   );
 
+            // On the main page a line that is only a link is drawn as that link, below its heading.
+            if (isMainPage && mainLinkTitles.has(block.content)) return null;
+            const linksBelow =
+              isMainPage && block.type === 'heading' && mainLinkGroups.has(block.content)
+                ? linkButtons(mainLinks.filter((l) => l.group === block.content))
+                : null;
+
             return (
-              <div key={block.id} className="group relative">
+              <React.Fragment key={block.id}>
+              <div className="group relative">
                 {/* Quiet hover button to start Read-Aloud right from this passage */}
                 <button
                   type="button"
@@ -1606,8 +1737,15 @@ export const ReaderView: React.FC = () => {
                   </p>
                 )}
               </div>
+              {linksBelow}
+              </React.Fragment>
             );
           })}
+          {/* Links of the main page that sit under no heading the page shows. */}
+          {isMainPage &&
+            linkButtons(
+              mainLinks.filter((l) => !l.group || !article.blocks.some((b) => b.type === 'heading' && b.content === l.group))
+            )}
           {/* A place the assistant may write in when the build lets it (VITE_ASSISTANT_PAGE_ACCESS). Emptied when the article changes. */}
           {import.meta.env.VITE_ENABLE_SYNTHESIS_CHATBOT === 'true' && <div key={article.id} data-assistant-slot="article" />}
         </div>
@@ -1643,7 +1781,7 @@ export const ReaderView: React.FC = () => {
       </article>
 
       {/* Secondary Column: Anchored Margin Notes & Highlights (5 cols) */}
-      <div className="lg:col-span-5 flex flex-col gap-gutter-lg">
+      <div className={`${isMainPage && articleNotes.length === 0 ? 'hidden ' : ''}lg:col-span-5 flex flex-col gap-gutter-lg`}>
         <section
           aria-label="Notes and highlights on this article"
           className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md"
@@ -1788,6 +1926,7 @@ export const ReaderView: React.FC = () => {
                       suppressContentEditableWarning
                       role="textbox"
                       aria-label={`Note for ${note.semanticLabel}`}
+                      data-placeholder="Write your note"
                       onClick={(e) => e.stopPropagation()}
                       onFocus={() => setSelectedNoteId(note.id)}
                       onBlur={(e) =>

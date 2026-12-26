@@ -19,6 +19,8 @@ export interface ZimInputArticle {
 }
 
 export interface ZimBuildSpec {
+  /** Slug of the article readers open first. Without one the ZIM names no main page. */
+  mainPageSlug?: string;
   name: string;
   title: string;
   description: string;
@@ -78,6 +80,41 @@ export interface ParsedZimArchive {
   articles: ParsedZimArticle[];
   byteLength: number;
   compressionSummary: string;
+}
+
+/** The slug of the contents page our own ZIMs open on. */
+export const START_PAGE_SLUG = 'start';
+
+/**
+ * A "where do I begin" page for a ZIM we write: its topics under their subjects, in the order given.
+ * It is an ordinary article and the ZIM's main page, so any ZIM reader opens on it.
+ */
+export function buildStartPageArticle(spec: {
+  intro: string;
+  /** Subjects in the order to show them, each with the heading to print. Others follow in file order. */
+  order: Array<[domain: string, heading: string]>;
+  articles: ZimInputArticle[];
+}): ZimInputArticle {
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const headings = new Map(spec.order);
+  const domains = [...spec.order.map(([d]) => d)];
+  for (const a of spec.articles) if (!domains.includes(a.domain)) domains.push(a.domain);
+  const sections = domains
+    .map((domain) => {
+      const items = spec.articles.filter((a) => a.domain === domain);
+      if (items.length === 0) return '';
+      const list = items.map((a) => `<li><a href="${encodeURIComponent(a.slug)}">${esc(a.title)}</a></li>`).join('');
+      return `<h2>${esc(headings.get(domain) ?? domain)}</h2><ul>${list}</ul>`;
+    })
+    .join('\n');
+  return {
+    slug: START_PAGE_SLUG,
+    title: 'Where do I begin?',
+    domain: 'Start Here',
+    topic: 'Contents',
+    kicker: 'Start here · Contents',
+    html: `<p>${esc(spec.intro)}</p>\n${sections}`,
+  };
 }
 
 const encoder = new TextEncoder();
@@ -185,10 +222,11 @@ export function buildZimBinary(spec: ZimBuildSpec): Uint8Array {
   });
 
   const entryCount = rawEntries.length;
-  const mainPageIdx = Math.max(
-    0,
-    rawEntries.findIndex((e) => e.namespace === 'C')
-  );
+  // 0xffffffff is the format's value for "no main page".
+  const namedMain = spec.mainPageSlug
+    ? rawEntries.findIndex((e) => e.namespace === 'C' && e.url === spec.mainPageSlug)
+    : -1;
+  const mainPageIdx = namedMain >= 0 ? namedMain : 0xffffffff;
 
   // Build uncompressed cluster (compression = 1, 32-bit offsets)
   const blobCount = rawEntries.length;

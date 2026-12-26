@@ -81,7 +81,14 @@ const space: StorageSpacePort = {
 
 async function getJson<T>(url: string): Promise<{ ok: boolean; status: number; data: T }> {
   const resp = await fetch(url, { headers: { Accept: 'application/json' } });
-  const data = (await resp.json()) as T;
+  const text = await resp.text();
+  let data: T;
+  try {
+    data = JSON.parse(text) as T;
+  } catch {
+    // A plain file host answers with a page, not JSON: the app's own server is not behind this address.
+    throw new Error(`The app's server did not answer at ${url.split('?')[0]} (HTTP ${resp.status}). Getting ZIMs needs it.`);
+  }
   return { ok: resp.ok, status: resp.status, data };
 }
 
