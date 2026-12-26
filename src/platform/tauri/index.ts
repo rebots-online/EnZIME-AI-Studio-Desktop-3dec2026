@@ -11,6 +11,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { KOKORO_MODEL_REPO, kokoroTts } from '../../lib/kokoroClient';
+import { looksLikeZimResource } from '../../lib/zimResourceName';
 import type { CatalogCollection } from '../../types/enzime';
 import { idbBooks } from '../browser';
 import { idbListZimIds } from '../browser/idb';
@@ -333,7 +334,7 @@ const library: LibraryPort = {
         if (!name) continue;
         // The newer layout keeps pictures and styles beside the articles. The shell does not say
         // what an entry is, so a name that ends like a picture, a style or a download is left out.
-        if (/\.(?:png|jpe?g|gif|webp|svg|ico|bmp|avif|css|js|mjs|json|woff2?|ttf|otf|eot|mp[34]|webm|og[gv]|wav|pdf|zip|epub)$/i.test(name)) continue;
+        if (looksLikeZimResource(name)) continue;
         linkByHref[link.href] = `${namespace}/${name}${rest.endsWith('/') ? '/' : ''}`;
       }
       return {

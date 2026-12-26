@@ -21,6 +21,7 @@ import {
   importZimBytes,
   repackZimBySelection,
 } from '../lib/storageDb';
+import { looksLikeZimResource } from '../lib/zimResourceName';
 import {
   applyThemeToDocument,
   BUILTIN_THEMES,
@@ -1441,6 +1442,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             byName.get(target) ??
             byName.get(target.replace(/^[AC]\//, '')) ??
             byName.get(target.slice(target.lastIndexOf('/') + 1));
+          // The adapter leaves resource-looking names out; the fallbacks here must not bring them back.
+          if (k && looksLikeZimResource(k)) return null;
           return k && k !== got.articleKey ? { articleId: `${book.id}::${k}`, title: titleFromArticleKey(k) } : null;
         }, got.articleKey);
         if (book.mainArticleId !== loaded.id) {
