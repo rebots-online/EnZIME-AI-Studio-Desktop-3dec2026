@@ -16,25 +16,19 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 const slug = (i) => `note/${i}`;
 const byTitle = new Map(S.titles.map((t, i) => [t.toLowerCase(), i]));
 
-const linked = S.titles.map(() => new Set());
-for (let n = 0; n < S.links.length; n += 2) { linked[S.links[n]].add(S.links[n + 1]); linked[S.links[n + 1]].add(S.links[n]); }
-
 const articles = S.titles.map((title, i) => {
-  // Wikilinks and Markdown links to other notes are resolved on the original text, then text and
-  // labels are escaped exactly once. A Markdown link becomes an anchor only when the importer
-  // recorded that pair of notes as linked, so a same-named file elsewhere is never guessed at.
-  const raw = S.texts[i] || '';
+  // Links between notes are matched on the original text and take the destination the importer
+  // resolved for that exact link (S.linkTargets), so same-named files and front-matter titles go
+  // to the right note. Text and labels are escaped exactly once. Data written before the importer
+  // recorded destinations falls back to wikilinks by title.
+  const raw = S.texts[i] || '', known = S.linkTargets?.[i];
   let body = '', last = 0;
-  for (const m of raw.matchAll(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+\.md)(?:#[^)\s]*)?\)/g)) {
-    let j, label;
-    if (m[1] !== undefined) { j = byTitle.get(m[1].trim().toLowerCase()); label = m[2] ?? m[1]; }
-    else {
-      let name = m[4].split('/').pop().slice(0, -3);
-      try { name = decodeURIComponent(name); } catch { /* keep as written */ }
-      j = byTitle.get(name.trim().toLowerCase()); label = m[3];
-      if (j === undefined || !linked[i].has(j)) { body += esc(raw.slice(last, m.index + m[0].length)); last = m.index + m[0].length; continue; }
-    }
-    body += esc(raw.slice(last, m.index)) + (j === undefined ? esc(label) : `<a href="../${slug(j)}">${esc(label)}</a>`);
+  for (const m of raw.matchAll(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\((?![a-z][a-z0-9+.-]*:)([^)#\s]+\.md)(?:#[^)]*)?\)/gi)) {
+    const wiki = m[1] !== undefined;
+    const j = known ? known[(wiki ? 'w:' : 'm:') + (wiki ? m[1] : m[4])] : wiki ? byTitle.get(m[1].trim().toLowerCase()) : undefined;
+    if (!wiki && j === undefined) continue;
+    const label = esc(wiki ? m[2] ?? m[1] : m[3]);
+    body += esc(raw.slice(last, m.index)) + (j === undefined ? label : `<a href="../${slug(j)}">${label}</a>`);
     last = m.index + m[0].length;
   }
   body += esc(raw.slice(last));

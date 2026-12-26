@@ -201,14 +201,20 @@ def main():
             if key in by_path: return by_path[key]
         return by_name.get(target.lower(), by_name.get(posixpath.basename(target).lower()))
 
-    links, unresolved = set(), 0
+    # link_targets[i] maps each link as written in note i ('w:' wikilink target, 'm:' Markdown
+    # href path) to the note it resolves to, so a later step never has to resolve it again.
+    links, unresolved, link_targets = set(), 0, []
     for i, n in enumerate(notes):
-        targets = re.findall(r'\[\[([^\]|#]+)', n['body'])
-        targets += [unquote(t) for t in re.findall(r'\]\((?![a-z][a-z0-9+.-]*:)([^)#\s]+\.md)(?:#[^)]*)?\)', n['body'], re.I)]
-        for target in targets:
+        written = [('w:' + t, t) for t in re.findall(r'\[\[([^\]|#]+)', n['body'])]
+        written += [('m:' + t, unquote(t)) for t in re.findall(r'\]\((?![a-z][a-z0-9+.-]*:)([^)#\s]+\.md)(?:#[^)]*)?\)', n['body'], re.I)]
+        resolved = {}
+        for key, target in written:
             j = find(target, n['path'])
             if j is None: unresolved += 1
-            elif j != i: links.add((min(i, j), max(i, j)))
+            else:
+                resolved[key] = j
+                if j != i: links.add((min(i, j), max(i, j)))
+        link_targets.append(resolved)
     links = sorted(links)
     tag_names = sorted({t for n in notes for t in n['tags']})
     print(f'explicit structure: {len(links)} links between notes ({unresolved} link targets not in the export), {len(tag_names)} distinct tags')
@@ -233,7 +239,7 @@ def main():
         'groups': tops, 'group': [tops.index(n['tags'][0].split('/')[0].strip() if n['tags'] else '') for n in notes],
         'pos': [round(float(v), 1) for v in pos.reshape(-1)],
         'knn': idx.reshape(-1).tolist(), 'knnSim': [round(float(v), 3) for v in sim.reshape(-1)], 'k': int(idx.shape[1]),
-        'links': [v for pair in links for v in pair],
+        'links': [v for pair in links for v in pair], 'linkTargets': link_targets,
         'vectors': base64.b64encode(np.clip(np.round(vectors * 127), -127, 127).astype(np.int8).tobytes()).decode(),
         'axes': [round(float(v), 3) for v in lay_out.axes.reshape(-1)], 'axesDims': int(lay_out.axes.shape[1]),
         'regions': [name_regions(coarse, notes, pos, 1), name_regions(fine, notes, pos, 3)],
