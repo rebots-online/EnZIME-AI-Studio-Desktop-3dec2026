@@ -561,7 +561,13 @@ export function parseZimBinary(
     if (!at?.isRedirect || at.redirectIndex === undefined) break;
     mainIdx = at.redirectIndex;
   }
-  const mainWaits = entries.some((e) => e.index === mainIdx && !e.isRedirect);
+  const mainWaits = entries.some(
+    (e) =>
+      e.index === mainIdx &&
+      !e.isRedirect &&
+      (e.namespace === 'C' || e.namespace === 'A') &&
+      e.mimeType.toLowerCase().includes('text/html')
+  );
   let mainRead = false;
 
   for (const entry of entries) {
