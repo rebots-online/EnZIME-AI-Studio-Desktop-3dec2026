@@ -37,7 +37,7 @@
   .list small { color:var(--dim); float:right; }
   @media (max-width:760px) {
     main { grid-template-columns:1fr; grid-template-rows:58% 42%; }
-    body[data-mode="read"] main { grid-template-rows:0 1fr; }
+    body[data-mode="read"] main { grid-template-columns:1fr; grid-template-rows:0 1fr; }
     aside { border-left:0; border-top:1px solid var(--line); }
     #opts { bottom:auto; top:74px; }
     #pads button { min-width:56px; padding:6px 8px; }
@@ -47,6 +47,7 @@
 <body data-mode="fly">
 <header>
   <h1 id="name">Knowledge space</h1>
+  <button id="back">Back</button>
   <button data-mode-button="read" aria-pressed="false">Read</button>
   <button data-mode-button="graph" aria-pressed="false">Graph</button>
   <button data-mode-button="fly" aria-pressed="true">Thinking pysanky</button>
@@ -62,7 +63,6 @@
       <label class="graph-only">Connection depth <input type="range" id="depth" min="1" max="3" value="2"></label>
     </div>
     <div id="pads">
-      <button id="back">Back</button>
       <button id="level" class="fly-only">Level</button>
       <button id="thrust" class="fly-only">Thrust</button>
       <button id="egg" class="fly-only">Egg</button>
@@ -126,6 +126,7 @@ function project(q) {
 
 function open(i, via) {
   if (i === current && trail.length) return;
+  if (via === 'back') trail.splice(-2);
   current = i; trail.push({ note: i, via, at: Date.now() });
   $('title').textContent = S.titles[i];
   $('tags').textContent = S.tags[i].join(' · ');
@@ -279,7 +280,7 @@ function buildGraph() {
   }
   for (const t of S.tags[current]) {
     const hub = nodes.length; nodes.push({ note: -1, tag: t, hops: 1 }); edges.push([0, hub]);
-    for (const j of tagMembers.get(t).filter(j => j !== current).slice(0, 14)) {
+    if (depth >= 2) for (const j of tagMembers.get(t).filter(j => j !== current).slice(0, 14)) {
       if (!seen.has(j)) { seen.set(j, nodes.length); nodes.push({ note: j, hops: 2 }); }
       edges.push([hub, seen.get(j)]);
     }
@@ -350,20 +351,20 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); if (mode === 'fly' &
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === 'Escape') jump = null;
-  if (e.key === ' ') { e.preventDefault(); if (!charge) charge = 0.001; }
+  if (e.key === ' ' && e.target.tagName !== 'BUTTON' && mode === 'fly') { e.preventDefault(); if (!charge) charge = 0.001; }
   keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key);
 });
-addEventListener('keyup', e => { keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); if (e.key === ' ') fire(); });
+addEventListener('keyup', e => { keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); if (e.key === ' ' && charge) fire(); });
 function fire() {
   const held = charge; charge = 0; if (held < 0.35 || jump) return;
-  if (held > 1.8) { glitch = 1.6; const pick = target >= 0 ? target : current; return go(S.knn[pick * K + Math.floor(Math.random() * K)], 'misfire'); }
+  if (held > 1.8) { glitch = 1.6; const pick = target >= 0 ? target : current; if (K) go(S.knn[pick * K + Math.floor(Math.random() * K)], 'misfire'); return; }
   if (target >= 0) go(target, 'egg');
 }
 const hold = (el, down, up) => { el.addEventListener('pointerdown', e => { e.preventDefault(); down(); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => el.addEventListener(t, up)); };
 hold($('thrust'), () => { thrusting = true; }, () => { thrusting = false; });
 hold($('egg'), () => { if (!charge) charge = 0.001; }, () => { if (charge) fire(); });
 $('level').addEventListener('click', () => lookFrom(cam.p, add(cam.p, cam.f), [0, 1, 0]));
-$('back').addEventListener('click', () => { if (trail.length < 2) return; trail.pop(); const prev = trail.pop(); go(prev.note, 'back'); });
+$('back').addEventListener('click', () => { if (trail.length >= 2) go(trail[trail.length - 2].note, 'back'); });
 $('depth').addEventListener('input', () => { graph = null; });
 $('search').addEventListener('input', e => {
   const q = e.target.value.trim().toLowerCase(), box = $('results'); box.textContent = '';

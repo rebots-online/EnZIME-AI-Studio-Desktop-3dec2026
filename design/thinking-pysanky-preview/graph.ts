@@ -76,7 +76,10 @@ function sourcesOf(html: string): string[] {
   if (!block) return [];
   const found: string[] = [];
   for (const item of block[1].match(/<li>([\s\S]*?)<\/li>/gi) ?? []) {
-    const publisher = textOf(item).split(',')[0].trim();
+    const text = textOf(item);
+    // A note that says there is no published source is not a citation.
+    if (/\bno (single )?published source\b/i.test(text)) continue;
+    const publisher = text.split(',')[0].trim();
     if (publisher.length > 2 && publisher.length < 70) found.push(publisher);
   }
   return found;

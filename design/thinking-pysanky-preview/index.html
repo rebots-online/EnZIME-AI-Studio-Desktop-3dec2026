@@ -92,6 +92,28 @@
 <script>(() => {
   // ../../src/lib/zimBinary.ts
   var ZIM_MAGIC = 72173914;
+  var START_PAGE_SLUG = "start";
+  function buildStartPageArticle(spec) {
+    const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const headings = new Map(spec.order);
+    const domains = [...spec.order.map(([d]) => d)];
+    for (const a of spec.articles) if (!domains.includes(a.domain)) domains.push(a.domain);
+    const sections = domains.map((domain) => {
+      const items = spec.articles.filter((a) => a.domain === domain);
+      if (items.length === 0) return "";
+      const list = items.map((a) => `<li><a href="${encodeURIComponent(a.slug)}">${esc(a.title)}</a></li>`).join("");
+      return `<h2>${esc(headings.get(domain) ?? domain)}</h2><ul>${list}</ul>`;
+    }).join("\n");
+    return {
+      slug: START_PAGE_SLUG,
+      title: "Where do I begin?",
+      domain: "Start Here",
+      topic: "Contents",
+      kicker: "Start here · Contents",
+      html: `<p>${esc(spec.intro)}</p>
+${sections}`
+    };
+  }
   var encoder = new TextEncoder();
   var decoder = new TextDecoder("utf-8", { fatal: false });
   function readUint64AsNumber(view, offset) {
@@ -123,8 +145,127 @@
     }
     return out;
   }
+  var LISTING_URL = "listing/titleOrdered/v1";
+  function compareBytes(a, b) {
+    const n = Math.min(a.length, b.length);
+    for (let i = 0; i < n; i++) {
+      if (a[i] !== b[i]) return a[i] - b[i];
+    }
+    return a.length - b.length;
+  }
+  function md5(data) {
+    const s = [
+      7,
+      12,
+      17,
+      22,
+      7,
+      12,
+      17,
+      22,
+      7,
+      12,
+      17,
+      22,
+      7,
+      12,
+      17,
+      22,
+      5,
+      9,
+      14,
+      20,
+      5,
+      9,
+      14,
+      20,
+      5,
+      9,
+      14,
+      20,
+      5,
+      9,
+      14,
+      20,
+      4,
+      11,
+      16,
+      23,
+      4,
+      11,
+      16,
+      23,
+      4,
+      11,
+      16,
+      23,
+      4,
+      11,
+      16,
+      23,
+      6,
+      10,
+      15,
+      21,
+      6,
+      10,
+      15,
+      21,
+      6,
+      10,
+      15,
+      21,
+      6,
+      10,
+      15,
+      21
+    ];
+    const k = new Uint32Array(64);
+    for (let i = 0; i < 64; i++) k[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) >>> 0;
+    const padded = new Uint8Array(((data.length + 8 >>> 6) + 1) * 64);
+    padded.set(data);
+    padded[data.length] = 128;
+    const pv = new DataView(padded.buffer);
+    pv.setUint32(padded.length - 8, data.length * 8 >>> 0, true);
+    pv.setUint32(padded.length - 4, Math.floor(data.length / 536870912), true);
+    let a0 = 1732584193, b0 = 4023233417, c0 = 2562383102, d0 = 271733878;
+    const m = new Uint32Array(16);
+    for (let off = 0; off < padded.length; off += 64) {
+      for (let i = 0; i < 16; i++) m[i] = pv.getUint32(off + i * 4, true);
+      let a = a0, b = b0, c = c0, d = d0;
+      for (let i = 0; i < 64; i++) {
+        let f, g;
+        if (i < 16) {
+          f = b & c | ~b & d;
+          g = i;
+        } else if (i < 32) {
+          f = d & b | ~d & c;
+          g = (5 * i + 1) % 16;
+        } else if (i < 48) {
+          f = b ^ c ^ d;
+          g = (3 * i + 5) % 16;
+        } else {
+          f = c ^ (b | ~d);
+          g = 7 * i % 16;
+        }
+        f = f + a + k[i] + m[g] >>> 0;
+        a = d;
+        d = c;
+        c = b;
+        b = b + (f << s[i] | f >>> 32 - s[i]) >>> 0;
+      }
+      a0 = a0 + a >>> 0;
+      b0 = b0 + b >>> 0;
+      c0 = c0 + c >>> 0;
+      d0 = d0 + d >>> 0;
+    }
+    const out = new Uint8Array(16);
+    const ov = new DataView(out.buffer);
+    [a0, b0, c0, d0].forEach((v, i) => ov.setUint32(i * 4, v, true));
+    return out;
+  }
   function buildZimBinary(spec) {
-    const mimeTypes = ["text/html; charset=utf-8", "text/plain; charset=utf-8"];
+    const mimeTypes = ["text/html; charset=utf-8", "text/plain; charset=utf-8", "application/octet-stream+zimlisting"];
     for (const extra of spec.extraEntries ?? []) {
       if (!mimeTypes.includes(extra.mimeType)) mimeTypes.push(extra.mimeType);
     }
@@ -178,16 +319,27 @@
         payload: extra.data
       });
     }
-    rawEntries.sort((a, b) => {
-      const ka = `${a.namespace}/${a.url}`;
-      const kb = `${b.namespace}/${b.url}`;
-      return ka.localeCompare(kb);
+    rawEntries.push({
+      namespace: "M",
+      mimeIndex: 1,
+      url: "Counter",
+      title: "Counter",
+      payload: encoder.encode(`text/html=${spec.articles.length}`)
     });
+    const listing = {
+      namespace: "X",
+      mimeIndex: 2,
+      url: LISTING_URL,
+      title: LISTING_URL,
+      payload: new Uint8Array(spec.articles.length * 4)
+    };
+    rawEntries.push(listing);
+    rawEntries.sort((a, b) => compareBytes(encoder.encode(`${a.namespace}${a.url}`), encoder.encode(`${b.namespace}${b.url}`)));
     const entryCount = rawEntries.length;
-    const mainPageIdx = Math.max(
-      0,
-      rawEntries.findIndex((e) => e.namespace === "C")
-    );
+    const listingView = new DataView(listing.payload.buffer);
+    rawEntries.map((e, idx) => ({ e, idx })).filter(({ e }) => e.namespace === "C").sort((a, b) => compareBytes(encoder.encode(a.e.title), encoder.encode(b.e.title))).forEach(({ idx }, pos2) => listingView.setUint32(pos2 * 4, idx, true));
+    const namedMain = spec.mainPageSlug ? rawEntries.findIndex((e) => e.namespace === "C" && e.url === spec.mainPageSlug) : -1;
+    const mainPageIdx = namedMain >= 0 ? namedMain : 4294967295;
     const blobCount = rawEntries.length;
     const offsetTableSize = (blobCount + 1) * 4;
     let runningBlobOffset = offsetTableSize;
@@ -246,7 +398,7 @@
     }
     const titlePtrBytes = new Uint8Array(titlePtrTableSize);
     const titlePtrView = new DataView(titlePtrBytes.buffer);
-    const titleOrder = rawEntries.map((e, i) => ({ idx: i, key: `${e.namespace}/${e.title.toLowerCase()}` })).sort((a, b) => a.key.localeCompare(b.key));
+    const titleOrder = rawEntries.map((e, i) => ({ idx: i, key: encoder.encode(`${e.namespace}${e.title}`) })).sort((a, b) => compareBytes(a.key, b.key));
     titleOrder.forEach((item, pos2) => {
       titlePtrView.setUint32(pos2 * 4, item.idx, true);
     });
@@ -256,12 +408,11 @@
     const clusterDataPos = clusterPtrPos + 8;
     writeUint64FromNumber(clusterPtrView, 0, clusterDataPos);
     const checksumPos = clusterDataPos + clusterBytes.length;
-    const footerPlaceholder = new Uint8Array(16);
     const header = new Uint8Array(headerSize);
     const hv = new DataView(header.buffer);
     hv.setUint32(0, ZIM_MAGIC, true);
     hv.setUint16(4, 6, true);
-    hv.setUint16(6, 0, true);
+    hv.setUint16(6, 1, true);
     for (let i = 0; i < 16; i++) {
       hv.setUint8(8 + i, i * 19 + entryCount & 255);
     }
@@ -274,16 +425,16 @@
     hv.setUint32(64, mainPageIdx, true);
     hv.setUint32(68, 4294967295, true);
     writeUint64FromNumber(hv, 72, checksumPos);
-    return concatBytes([
+    const body = concatBytes([
       header,
       mimeTable,
       urlPtrBytes,
       titlePtrBytes,
       ...dirEntryBuffers,
       clusterPtrBytes,
-      clusterBytes,
-      footerPlaceholder
+      clusterBytes
     ]);
+    return concatBytes([body, md5(body)]);
   }
   function readUncompressedBlob(bytes, clusterOffset, blobNumber) {
     if (clusterOffset < 0 || clusterOffset >= bytes.length) {
@@ -392,6 +543,14 @@
     const metadata = {};
     const articles3 = [];
     const compressionCodes = /* @__PURE__ */ new Set();
+    let mainIdx = entries.find((e) => e.index === header.mainPage)?.index ?? entries.find((e) => e.namespace === "W" && e.url === "mainPage")?.index ?? -1;
+    for (let hop = 0; hop < 4; hop++) {
+      const at = entries.find((e) => e.index === mainIdx);
+      if (!at?.isRedirect || at.redirectIndex === void 0) break;
+      mainIdx = at.redirectIndex;
+    }
+    const mainWaits = entries.some((e) => e.index === mainIdx && !e.isRedirect);
+    let mainRead = false;
     for (const entry of entries) {
       if (entry.isRedirect || entry.clusterNumber === void 0 || entry.blobNumber === void 0) {
         continue;
@@ -406,7 +565,9 @@
         continue;
       }
       const isHtmlEntry = (entry.namespace === "C" || entry.namespace === "A") && entry.mimeType.toLowerCase().includes("text/html");
-      if (isHtmlEntry && articles3.length < 250) {
+      const isMain = entry.index === mainIdx;
+      if (isHtmlEntry && (isMain || articles3.length < (mainWaits && !mainRead ? 249 : 250))) {
+        if (isMain) mainRead = true;
         if (blobRes.data) {
           const html = decoder.decode(blobRes.data);
           const domainMatch = html.match(/data-domain="([^"]+)"/);
@@ -1250,7 +1411,22 @@
     }
   ];
   function buildFieldManualZimBytes(owner) {
+    const start = buildStartPageArticle({
+      intro: "Pick what you need now. The subjects are in order of urgency, with what keeps someone alive first.",
+      order: [
+        ["Nuclear Emergency", "Nuclear emergency"],
+        ["Winter Survival", "Cold and winter"],
+        ["Supplies", "Water, food and supplies"],
+        ["Health", "Health"],
+        ["Power", "Power"],
+        ["Personal Safety", "Personal safety"],
+        ["Digital Safety", "Digital safety"],
+        ["Start Here", "About this manual"]
+      ],
+      articles
+    });
     const bytes = buildZimBinary({
+      mainPageSlug: START_PAGE_SLUG,
       name: "household_survival_manual_2026",
       title: "Household Survival Manual · Nuclear, Winter, Power, Health & Digital Safety",
       description: "Original text compiled from current official guidance, with sources named in each article. Not professionally reviewed.",
@@ -1259,7 +1435,7 @@
       license: "All rights reserved",
       attribution: owner.copyright,
       date: CHECKED,
-      articles
+      articles: [start, ...articles]
     });
     return { filename: FIELD_MANUAL_FILENAME, bytes };
   }
@@ -1289,7 +1465,9 @@
     if (!block2) return [];
     const found = [];
     for (const item of block2[1].match(/<li>([\s\S]*?)<\/li>/gi) ?? []) {
-      const publisher = textOf(item).split(",")[0].trim();
+      const text = textOf(item);
+      if (/\bno (single )?published source\b/i.test(text)) continue;
+      const publisher = text.split(",")[0].trim();
       if (publisher.length > 2 && publisher.length < 70) found.push(publisher);
     }
     return found;
@@ -1909,7 +2087,7 @@
   var held = /* @__PURE__ */ new Set();
   addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT") return;
-    if (e.code === "Space" && mode === "fly" && !e.repeat) {
+    if (e.code === "Space" && mode === "fly" && !e.repeat && !(e.target instanceof HTMLButtonElement)) {
       e.preventDefault();
       startCharge();
     }

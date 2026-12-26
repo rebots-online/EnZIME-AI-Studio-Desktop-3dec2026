@@ -9,7 +9,8 @@ out of the text before anything is indexed, embedded or written. Prints counts o
 
 Preview tooling for the thinking pysanky view; not part of the release build.
 """
-import argparse, base64, collections, json, os, re, sys, urllib.request, zipfile
+import argparse, base64, collections, json, os, posixpath, re, sys, urllib.request, zipfile
+from urllib.parse import unquote
 import numpy as np
 
 CREDENTIALS = [
@@ -21,7 +22,7 @@ CREDENTIALS = [
     ('slack token', re.compile(r'\bxox[baprs]-[A-Za-z0-9-]{10,}')),
     ('google key', re.compile(r'\bAIza[0-9A-Za-z_-]{30,}')),
     ('url with password', re.compile(r'\b[a-z][a-z0-9+.-]*://[^\s/:@]+:[^\s/@]+@')),
-    ('named secret', re.compile(r'(?i)\b((?:[a-z0-9_]*(?:password|passwd|secret|api[_-]?key|token|private[_-]?key|credential)[a-z0-9_]*)["\']?\s*[:=]\s*)["\']?[^\s"\'`,;]{6,}')),
+    ('named secret', re.compile(r'(?i)\b((?:[a-z0-9_]*(?:password|passwd|secret|api[_-]?key|token|private[_-]?key|credential)[a-z0-9_]*)["\']?\s*[:=]\s*)(?:"[^"\n]{6,}"|\'[^\'\n]{6,}\'|`[^`\n]{6,}`|[^\s"\'`,;]{6,})')),
     ('long random string', re.compile(r'(?<![A-Za-z0-9/+_-])(?=[A-Za-z0-9/+_-]*[0-9])(?=[A-Za-z0-9/+_-]*[a-z])(?=[A-Za-z0-9/+_-]*[A-Z])[A-Za-z0-9/+_-]{40,}(?![A-Za-z0-9/+_-])')),
 ]
 
@@ -54,7 +55,7 @@ def read_notes(source):
 
 def parse(path, raw):
     title, tags, created, body = os.path.splitext(os.path.basename(path))[0], [], '', raw
-    if raw.startswith('---'):
+    if re.match(r'---[ \t]*\n[A-Za-z_][\w-]*:', raw):
         end = raw.find('\n---', 3)
         if end > 0:
             front, body = raw[3:end], raw[end + 4:]
@@ -99,10 +100,11 @@ def embed_lexical(texts, dims):
 def nearest(vectors, k):
     idx = np.zeros((len(vectors), k), dtype=np.int32)
     sim = np.zeros((len(vectors), k), dtype=np.float32)
+    if k == 0: return idx, sim
     for at in range(0, len(vectors), 1024):
         scores = vectors[at:at + 1024] @ vectors.T
         scores[np.arange(len(scores)), np.arange(at, at + len(scores))] = -2
-        top = np.argpartition(-scores, k, axis=1)[:, :k]
+        top = np.argpartition(-scores, k - 1, axis=1)[:, :k]
         order = np.argsort(-np.take_along_axis(scores, top, 1), axis=1)
         idx[at:at + 1024] = np.take_along_axis(top, order, 1)
         sim[at:at + 1024] = np.take_along_axis(scores, idx[at:at + 1024], 1)
@@ -116,8 +118,11 @@ def lay_out(vectors, idx, sim, steps=400):
     _, _, vt = np.linalg.svd(centred[rng.choice(len(vectors), min(len(vectors), 2000), replace=False)], full_matrices=False)
     pos = centred @ vt[:3].T
     lay_out.axes = centred @ vt[:12].T
+    if pos.shape[1] < 3: pos = np.hstack([pos, np.zeros((len(pos), 3 - pos.shape[1]), dtype=pos.dtype)])
+    if pos.std() < 1e-6: pos = rng.normal(size=pos.shape).astype(np.float32)
     pos = pos / (pos.std() + 1e-9) * 10
     n, k = idx.shape
+    if k == 0: return pos - pos.mean(0)
     weight = np.clip(sim, 0.05, 1)[:, :, None]
     for step in range(steps):
         rate = 0.25 * (1 - step / steps) + 0.02
@@ -177,18 +182,31 @@ def main():
         before = sum(removed.values())
         note['body'] = scrub(note['body'], removed)
         note['title'] = scrub(note['title'], removed)
+        note['tags'] = [scrub(t, removed) for t in note['tags']]
         note['scrubbed'] = sum(removed.values()) > before
         notes.append(note)
     print(f'notes read: {len(notes)}')
     print(f'credentials removed before indexing: {sum(removed.values())} in {sum(n["scrubbed"] for n in notes)} notes, by kind: {dict(removed)}')
 
-    by_name = {}
+    by_name, by_path = {}, {}
     for i, n in enumerate(notes):
         by_name.setdefault(n['title'].lower(), i); by_name.setdefault(n['stem'].lower(), i)
+        by_path[os.path.splitext(n['path'].replace(os.sep, '/'))[0].lower()] = i
+
+    def find(target, source):
+        target = target.strip().replace('\\', '/')
+        if target.lower().endswith('.md'): target = target[:-3]
+        here = posixpath.normpath(posixpath.join(posixpath.dirname(source.replace(os.sep, '/')), target)).lower()
+        for key in (here, target.lower().lstrip('/')):
+            if key in by_path: return by_path[key]
+        return by_name.get(target.lower(), by_name.get(posixpath.basename(target).lower()))
+
     links, unresolved = set(), 0
     for i, n in enumerate(notes):
-        for target in re.findall(r'\[\[([^\]|#]+)', n['body']):
-            j = by_name.get(target.strip().lower())
+        targets = re.findall(r'\[\[([^\]|#]+)', n['body'])
+        targets += [unquote(t) for t in re.findall(r'\]\((?![a-z][a-z0-9+.-]*:)([^)#\s]+\.md)(?:#[^)]*)?\)', n['body'], re.I)]
+        for target in targets:
+            j = find(target, n['path'])
             if j is None: unresolved += 1
             elif j != i: links.add((min(i, j), max(i, j)))
     links = sorted(links)
@@ -203,7 +221,8 @@ def main():
     vectors /= np.linalg.norm(vectors, axis=1, keepdims=True) + 1e-9
     print(f'vectors: {vectors.shape[0]} x {vectors.shape[1]} by {how}')
 
-    idx, sim = nearest(vectors, min(12, len(notes) - 1))
+    if not notes: sys.exit('no Markdown notes found in the source')
+    idx, sim = nearest(vectors, max(0, min(12, len(notes) - 1)))
     pos = lay_out(vectors, idx, sim)
     coarse = kmeans(vectors, max(4, round(len(notes) ** 0.5 / 5)))
     fine = kmeans(vectors, max(8, round(len(notes) ** 0.5)))

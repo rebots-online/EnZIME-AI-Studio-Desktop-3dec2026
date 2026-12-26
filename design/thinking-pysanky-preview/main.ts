@@ -359,7 +359,7 @@ canvas.addEventListener('wheel', (e) => {
 const held = new Set<string>();
 addEventListener('keydown', (e) => {
   if ((e.target as HTMLElement).tagName === 'INPUT') return;
-  if (e.code === 'Space' && mode === 'fly' && !e.repeat) { e.preventDefault(); startCharge(); }
+  if (e.code === 'Space' && mode === 'fly' && !e.repeat && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); startCharge(); }
   held.add(e.code);
 });
 addEventListener('keyup', (e) => { held.delete(e.code); if (e.code === 'Space' && mode === 'fly') release(); });
