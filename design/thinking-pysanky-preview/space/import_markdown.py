@@ -50,7 +50,8 @@ def read_notes(source):
         with zipfile.ZipFile(source) as z:
             for info in z.infolist():
                 if info.filename.lower().endswith('.md'):
-                    yield info.filename, z.read(info).decode('utf-8', 'replace')
+                    # Same line endings as the folder reader, whose text mode turns CRLF and CR into LF.
+                    yield info.filename, z.read(info).decode('utf-8', 'replace').replace('\r\n', '\n').replace('\r', '\n')
 
 
 def parse(path, raw):
