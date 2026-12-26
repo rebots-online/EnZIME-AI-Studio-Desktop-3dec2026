@@ -300,7 +300,13 @@ const library: LibraryPort = {
       // copies the link into the key as written; the part after # or ? is not part of the page's name.
       const linkByHref: Record<string, string> = Object.create(null);
       for (const link of article.internalLinks) {
-        const written = link.articleKey?.replace(/[#?].*$/, '') ?? '';
+        let written = link.articleKey?.replace(/[#?].*$/, '') ?? '';
+        try {
+          // Names in a ZIM are plain text; a link spells a space as %20.
+          written = decodeURIComponent(written);
+        } catch {
+          // A bare percent sign can be part of a name: keep it as written.
+        }
         // `./` and `../` are read as a browser reads them; a closing slash stays, as it can be part of a name.
         // An empty piece between two slashes is kept: `docs//guide` is its own name.
         const parts: string[] = [];
