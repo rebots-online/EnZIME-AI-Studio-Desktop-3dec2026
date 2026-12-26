@@ -16,14 +16,25 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 const slug = (i) => `note/${i}`;
 const byTitle = new Map(S.titles.map((t, i) => [t.toLowerCase(), i]));
 
+const linked = S.titles.map(() => new Set());
+for (let n = 0; n < S.links.length; n += 2) { linked[S.links[n]].add(S.links[n + 1]); linked[S.links[n + 1]].add(S.links[n]); }
+
 const articles = S.titles.map((title, i) => {
-  // Wikilinks are resolved on the original text, then text and labels are escaped exactly once.
+  // Wikilinks and Markdown links to other notes are resolved on the original text, then text and
+  // labels are escaped exactly once. A Markdown link becomes an anchor only when the importer
+  // recorded that pair of notes as linked, so a same-named file elsewhere is never guessed at.
   const raw = S.texts[i] || '';
   let body = '', last = 0;
-  for (const m of raw.matchAll(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g)) {
-    const j = byTitle.get(m[1].trim().toLowerCase());
-    const label = esc(m[2] ?? m[1]);
-    body += esc(raw.slice(last, m.index)) + (j === undefined ? label : `<a href="../${slug(j)}">${label}</a>`);
+  for (const m of raw.matchAll(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+\.md)(?:#[^)\s]*)?\)/g)) {
+    let j, label;
+    if (m[1] !== undefined) { j = byTitle.get(m[1].trim().toLowerCase()); label = m[2] ?? m[1]; }
+    else {
+      let name = m[4].split('/').pop().slice(0, -3);
+      try { name = decodeURIComponent(name); } catch { /* keep as written */ }
+      j = byTitle.get(name.trim().toLowerCase()); label = m[3];
+      if (j === undefined || !linked[i].has(j)) { body += esc(raw.slice(last, m.index + m[0].length)); last = m.index + m[0].length; continue; }
+    }
+    body += esc(raw.slice(last, m.index)) + (j === undefined ? esc(label) : `<a href="../${slug(j)}">${esc(label)}</a>`);
     last = m.index + m[0].length;
   }
   body += esc(raw.slice(last));
