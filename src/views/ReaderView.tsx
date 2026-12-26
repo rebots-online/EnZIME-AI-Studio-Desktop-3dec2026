@@ -358,6 +358,12 @@ export const ReaderView: React.FC = () => {
   // The drop-down lists this ZIM's articles only, and only when the list is short enough to scan.
   const zimArticles = articles.filter((a) => a.zimId === article?.zimId);
   const SHORT_LIST = 150;
+  // A list is offered only when it is short and every article in it is held here: a part of a
+  // longer list would look complete.
+  const listsWhole = (zim: typeof currentArchive | undefined, held: number) => {
+    const all = zim?.readableArticleCount ?? zim?.articleCount ?? 0;
+    return Math.max(held, all) <= SHORT_LIST && (zim?.readableArticleCount === undefined || held >= zim.readableArticleCount);
+  };
   const linkButtons = (items: typeof mainLinks) =>
     items.length === 0 ? null : (
       <ul className="flex flex-col gap-1.5 list-none p-0 m-0">
@@ -646,7 +652,7 @@ export const ReaderView: React.FC = () => {
           <p className="text-body-md text-on-surface-variant">
             This ZIM names no first page. Search for an article to begin.
           </p>
-        ) : Math.max(listed.length, startArchive.readableArticleCount ?? startArchive.articleCount) > SHORT_LIST ? (
+        ) : !listsWhole(startArchive, listed.length) ? (
           <p className="text-body-md text-on-surface-variant">
             This ZIM names no first page and is too large to list. Search for an article to begin.
           </p>
@@ -1155,7 +1161,7 @@ export const ReaderView: React.FC = () => {
                 Start page
               </button>
             )}
-            {Math.max(zimArticles.length, currentArchive?.readableArticleCount ?? currentArchive?.articleCount ?? 0) <= SHORT_LIST ? (
+            {listsWhole(currentArchive, zimArticles.length) ? (
               <select
                 aria-label="Choose article"
                 value={article.id}

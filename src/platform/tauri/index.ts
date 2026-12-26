@@ -300,8 +300,17 @@ const library: LibraryPort = {
       // copies the link into the key as written; the part after # or ? is not part of the page's name.
       const linkByHref: Record<string, string> = Object.create(null);
       for (const link of article.internalLinks) {
-        const key = link.articleKey?.replace(/[#?].*$/, '');
-        if (key && key !== 'A/') linkByHref[link.href] = key;
+        const written = link.articleKey?.replace(/[#?].*$/, '') ?? '';
+        // `./` and `../` are read as a browser reads them; a closing slash stays, as it can be part of a name.
+        const parts: string[] = [];
+        for (const piece of written.split('/').slice(1)) {
+          if (piece === '.' || piece === '') continue;
+          if (piece === '..') parts.pop();
+          else parts.push(piece);
+        }
+        const name = parts.join('/');
+        if (!name) continue;
+        linkByHref[link.href] = `${written.split('/')[0]}/${name}${written.endsWith('/') ? '/' : ''}`;
       }
       return {
         articleKey,

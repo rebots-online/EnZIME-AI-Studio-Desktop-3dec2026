@@ -320,7 +320,17 @@ function buildWorkspaceModelsFromParsedZim(
 
   // How many articles there are to choose from: the ZIM's own count of its pages, or what was
   // read when every entry was looked at and the limit on articles read was not reached.
-  const counted = Number(/(?:^|;)text\/html(?:;[^=;]*)*=(\d+)/.exec(parsed.metadata.Counter ?? '')?.[1]);
+  // The Counter lists `type=count` pairs; a type may carry its own `;` and `=` (text/html; charset=utf-8).
+  let counted = NaN;
+  let from = 0;
+  const pairEnd = /=(\d+)(?:;|$)/g;
+  const counter = parsed.metadata.Counter ?? '';
+  for (let m = pairEnd.exec(counter); m; m = pairEnd.exec(counter)) {
+    if (counter.slice(from, m.index).trim().toLowerCase().startsWith('text/html')) {
+      counted = (Number.isFinite(counted) ? counted : 0) + Number(m[1]);
+    }
+    from = pairEnd.lastIndex;
+  }
   const readable =
     Number.isFinite(counted) && counted > 0
       ? Math.max(counted, articles.length)
