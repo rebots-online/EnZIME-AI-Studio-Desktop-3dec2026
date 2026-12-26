@@ -629,7 +629,7 @@ export const ReaderView: React.FC = () => {
           </h1>
           <p className="text-body-md text-on-surface-variant">{startArchive.description}</p>
         </header>
-        <ZimSearchBar zimId={startArchive.id} zimTitle={startArchive.title} />
+        <ZimSearchBar key={startArchive.id} zimId={startArchive.id} zimTitle={startArchive.title} />
         {lastRead && (
           <button
             type="button"
@@ -1570,7 +1570,7 @@ export const ReaderView: React.FC = () => {
           )}
 
           {isMainPage && currentArchive && (
-            <ZimSearchBar zimId={currentArchive.id} zimTitle={currentArchive.title} />
+            <ZimSearchBar key={currentArchive.id} zimId={currentArchive.id} zimTitle={currentArchive.title} />
           )}
           <div className="flex flex-col gap-gutter-sm">
             <span className="font-label text-label-sm text-outline uppercase">

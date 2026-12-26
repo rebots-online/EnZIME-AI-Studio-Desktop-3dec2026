@@ -550,6 +550,20 @@ export function parseZimBinary(
   const articles: ParsedZimArticle[] = [];
   const compressionCodes = new Set<number>();
 
+  // The main page keeps a place among the articles read, wherever it sorts. The header names it,
+  // or the newer W/mainPage entry does; either may be a redirect to the real page.
+  let mainIdx =
+    entries.find((e) => e.index === header.mainPage)?.index ??
+    entries.find((e) => e.namespace === 'W' && e.url === 'mainPage')?.index ??
+    -1;
+  for (let hop = 0; hop < 4; hop++) {
+    const at = entries.find((e) => e.index === mainIdx);
+    if (!at?.isRedirect || at.redirectIndex === undefined) break;
+    mainIdx = at.redirectIndex;
+  }
+  const mainWaits = entries.some((e) => e.index === mainIdx && !e.isRedirect);
+  let mainRead = false;
+
   for (const entry of entries) {
     if (entry.isRedirect || entry.clusterNumber === undefined || entry.blobNumber === undefined) {
       continue;
@@ -569,7 +583,9 @@ export function parseZimBinary(
       (entry.namespace === 'C' || entry.namespace === 'A') &&
       entry.mimeType.toLowerCase().includes('text/html');
 
-    if (isHtmlEntry && articles.length < 250) {
+    const isMain = entry.index === mainIdx;
+    if (isHtmlEntry && (isMain || articles.length < (mainWaits && !mainRead ? 249 : 250))) {
+      if (isMain) mainRead = true;
       if (blobRes.data) {
         const html = decoder.decode(blobRes.data);
         const domainMatch = html.match(/data-domain="([^"]+)"/);
