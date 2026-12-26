@@ -1383,9 +1383,13 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (isMain) {
         // Match each link on the main page to the key the shell resolved for it.
         const byName = new Map<string, string>();
+        // Read from this page's own folder first, so `../topic` and `topic` stay two different links.
+        const byHere = new Map<string, string>();
         for (const [href, k] of Object.entries(got.linkByHref ?? {})) {
+          const here = zimLinkTarget(href, got.articleKey);
+          if (here) byHere.set(here, k);
           const written = zimLinkTarget(href);
-          if (written) byName.set(written, k);
+          if (written && !byName.has(written)) byName.set(written, k);
         }
         // Where the shell gave no address for a link, fall back to matching on the key's own name.
         const byKeyName = (name: string, k: string) => {
@@ -1397,9 +1401,13 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           byKeyName(k.slice(k.lastIndexOf('/') + 1), k);
         }
         loaded.links = extractArticleLinks(got.html, (target) => {
-          const k = byName.get(target) ?? byName.get(target.replace(/^[AC]\//, '')) ?? byName.get(target.slice(target.lastIndexOf('/') + 1));
+          const k =
+            byHere.get(target) ??
+            byName.get(target) ??
+            byName.get(target.replace(/^[AC]\//, '')) ??
+            byName.get(target.slice(target.lastIndexOf('/') + 1));
           return k && k !== got.articleKey ? { articleId: `${book.id}::${k}`, title: titleFromArticleKey(k) } : null;
-        });
+        }, got.articleKey);
         if (book.mainArticleId !== loaded.id) {
           setArchives((prev) => prev.map((a) => (a.id === book.id ? { ...a, mainArticleId: loaded.id } : a)));
         }

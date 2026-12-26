@@ -283,10 +283,11 @@ function buildWorkspaceModelsFromParsedZim(
   const namedMain =
     parsed.entries.find((e) => e.index === parsed.header.mainPage) ??
     parsed.entries.find((e) => e.namespace === 'W' && e.url === 'mainPage');
-  const mainEntry =
-    namedMain?.isRedirect && namedMain.redirectIndex !== undefined
-      ? parsed.entries.find((e) => e.index === namedMain.redirectIndex)
-      : namedMain;
+  let mainEntry = namedMain;
+  for (let hop = 0; hop < 4 && mainEntry?.isRedirect && mainEntry.redirectIndex !== undefined; hop++) {
+    const next = mainEntry.redirectIndex;
+    mainEntry = parsed.entries.find((e) => e.index === next);
+  }
   const mainArticle = mainEntry ? articles.find((a) => a.slug === mainEntry.url) : undefined;
   if (mainArticle) {
     const bySlug = new Map(articles.map((a) => [a.slug ?? '', a] as const));
