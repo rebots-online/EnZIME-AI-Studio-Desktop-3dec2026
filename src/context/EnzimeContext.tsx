@@ -171,7 +171,7 @@ interface EnzimeContextValue {
     onProgress?: (progress: { receivedBytes: number; totalBytes: number; pct: number }) => void,
     options?: CatalogDownloadChoice
   ) => Promise<{ ok: boolean; error?: string; zimId?: string; savedToDisk?: boolean }>;
-  importLocalZimFile: (file: File) => Promise<{ ok: boolean; error?: string; zimId?: string }>;
+  importLocalZimFile: (file: File) => Promise<{ ok: boolean; error?: string; zimId?: string; mainArticleId?: string }>;
   verifyArchiveIntegrity: (zimId: string) => Promise<{ ok: boolean; sha256?: string; detail: string }>;
 
   // Reader, Notes & Anchor Survival
@@ -556,9 +556,11 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         for (const fresh of freshBundled) {
           const at = saved.archives.findIndex((a) => a.id === fresh.filename && a.sourceCatalog === 'bundled');
           if (at < 0 || saved.archives[at].mainArticleId) continue;
+          let storedIsFresh = true;
           try {
             await platform.books.save(fresh.filename, fresh.bytes);
           } catch (err) {
+            storedIsFresh = false;
             // The shared folder never replaces a ZIM under the same name. The stored file stays as it
             // was; the contents page is still shown, from the copy built into this app.
             console.warn(`Kept the stored copy of ${fresh.filename}:`, err);
@@ -579,6 +581,15 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const before = saved.archives[at];
           saved.archives[at] = {
             ...rebuilt.archive,
+            // The fingerprint and size describe the file that is stored, which may be the older one.
+            ...(storedIsFresh
+              ? {}
+              : {
+                  checksumSha256: before.checksumSha256,
+                  sizeBytes: before.sizeBytes,
+                  sizeGib: before.sizeGib,
+                  verifiedAt: before.verifiedAt,
+                }),
             lastOpenedLabel: before.lastOpenedLabel,
             lastOpenedRank: before.lastOpenedRank,
           };
@@ -1232,10 +1243,19 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     (nextRoute: RouteId, opts?: NavigateOptions) => {
       // The search screen starts from what it was handed, and from nothing when opened plainly.
       if (nextRoute === 'R04') setSearchPreset(opts?.search ?? null);
-      if (nextRoute === 'R05') {
-        // Any article opened by name leaves the start page; only an explicit start shows it.
-        const startBook = opts?.start && opts.zimId ? archives.find((a) => a.id === opts.zimId) : undefined;
-        setReaderStartZimId(startBook && !startBook.mainArticleId && startBook.keptBy !== 'shell' ? startBook.id : '');
+      if (nextRoute === 'R05' && (opts?.zimId || opts?.articleId)) {
+        // Any article opened by name leaves the start page; only an explicit start shows it. Going
+        // back to the Reader with nothing named leaves it as it was.
+        const startBook = opts.start && opts.zimId ? archives.find((a) => a.id === opts.zimId) : undefined;
+        // A ZIM opened this instant is not in the list yet: it starts on its list unless a page is named.
+        const justOpened = Boolean(opts.start && opts.zimId && !opts.articleId && !startBook);
+        setReaderStartZimId(
+          justOpened
+            ? opts.zimId!
+            : startBook && !opts.articleId && !startBook.mainArticleId && startBook.keptBy !== 'shell'
+              ? startBook.id
+              : ''
+        );
       }
       if (opts?.zimId) {
         setActiveZimId(opts.zimId);
@@ -1402,8 +1422,9 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
         loaded.links = extractArticleLinks(got.html, (target, href) => {
           // The key the shell gave for this very link comes first; the rest are fallbacks.
+          const exact = got.linkByHref && Object.hasOwn(got.linkByHref, href) ? got.linkByHref[href] : undefined;
           const k =
-            got.linkByHref?.[href] ??
+            (typeof exact === 'string' ? exact : undefined) ??
             byHere.get(target) ??
             byName.get(target) ??
             byName.get(target.replace(/^[AC]\//, '')) ??
@@ -1445,7 +1466,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // Real binary .zim import from local file picker (supports both small packs in IndexedDB and multi-GiB Wikipedia files via zero-copy Blob.slice())
   const importLocalZimFile = useCallback(
-    async (file: File): Promise<{ ok: boolean; error?: string; zimId?: string }> => {
+    async (file: File): Promise<{ ok: boolean; error?: string; zimId?: string; mainArticleId?: string }> => {
       try {
         if (file.name.endsWith('.crdownload') || file.name.endsWith('.part')) {
           const msg =
@@ -1515,7 +1536,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             ? `${archive.title} is open (${formatBytes(archive.sizeBytes)})`
             : `${archive.title} is open (${formatBytes(archive.sizeBytes)}, ${parsedArticles.length} articles)`
         );
-        return { ok: true, zimId: archive.id };
+        return { ok: true, zimId: archive.id, mainArticleId: archive.mainArticleId };
       } catch (err) {
         const rawMsg = err instanceof Error ? err.message : 'That file is not an offline ZIM (.zim).';
         const isNotReadable =

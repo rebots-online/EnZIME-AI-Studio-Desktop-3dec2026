@@ -296,9 +296,12 @@ const library: LibraryPort = {
         articleKey,
       });
       // The shell sends one record per link; only those that lead to an article are kept.
-      const linkByHref: Record<string, string> = {};
+      // No prototype, so a link named like an object's own members is only ever a link. The shell
+      // copies the link into the key as written; the part after # or ? is not part of the page's name.
+      const linkByHref: Record<string, string> = Object.create(null);
       for (const link of article.internalLinks) {
-        if (link.articleKey) linkByHref[link.href] = link.articleKey;
+        const key = link.articleKey?.replace(/[#?].*$/, '');
+        if (key && !key.endsWith('/')) linkByHref[link.href] = key;
       }
       return {
         articleKey,

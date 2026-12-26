@@ -421,11 +421,10 @@ export const ReaderView: React.FC = () => {
     const nextArt = articles[nextIdx];
     autoPlayNextArticleRef.current = true;
     setReadAloudOpen(true);
-    setActiveZimId(nextArt.zimId);
-    setActiveArticleId(nextArt.id);
+    navigate('R05', { zimId: nextArt.zimId, articleId: nextArt.id });
     setPendingSelection(null);
     showToast(`Reading on: ${nextArt.title}`);
-  }, [article, articles, currentArticleIndex, setActiveArticleId, setActiveZimId, showToast]);
+  }, [article, articles, currentArticleIndex, navigate, showToast]);
 
   const tts = useReadAloudKaraoke({
     articleId: article?.id ?? '',
@@ -647,7 +646,7 @@ export const ReaderView: React.FC = () => {
           <p className="text-body-md text-on-surface-variant">
             This ZIM names no first page. Search for an article to begin.
           </p>
-        ) : listed.length > SHORT_LIST ? (
+        ) : Math.max(listed.length, startArchive.articleCount) > SHORT_LIST ? (
           <p className="text-body-md text-on-surface-variant">
             This ZIM names no first page and is too large to list. Search for an article to begin.
           </p>
@@ -807,16 +806,14 @@ export const ReaderView: React.FC = () => {
   const goPrevArticle = () => {
     const prevIdx = (currentArticleIndex - 1 + articles.length) % articles.length;
     const prevArt = articles[prevIdx];
-    setActiveZimId(prevArt.zimId);
-    setActiveArticleId(prevArt.id);
+    navigate('R05', { zimId: prevArt.zimId, articleId: prevArt.id });
     setPendingSelection(null);
   };
 
   const goNextArticle = () => {
     const nextIdx = (currentArticleIndex + 1) % articles.length;
     const nextArt = articles[nextIdx];
-    setActiveZimId(nextArt.zimId);
-    setActiveArticleId(nextArt.id);
+    navigate('R05', { zimId: nextArt.zimId, articleId: nextArt.id });
     setPendingSelection(null);
   };
 
@@ -1158,16 +1155,13 @@ export const ReaderView: React.FC = () => {
                 Start page
               </button>
             )}
-            {zimArticles.length <= SHORT_LIST ? (
+            {Math.max(zimArticles.length, currentArchive?.articleCount ?? 0) <= SHORT_LIST ? (
               <select
                 aria-label="Choose article"
                 value={article.id}
                 onChange={(e) => {
                   const chosen = zimArticles.find((a) => a.id === e.target.value);
-                  if (chosen) {
-                    setActiveZimId(chosen.zimId);
-                    setActiveArticleId(chosen.id);
-                  }
+                  if (chosen) navigate('R05', { zimId: chosen.zimId, articleId: chosen.id });
                 }}
                 className="min-h-[44px] md:min-h-[36px] w-full md:w-auto md:max-w-[260px] px-gutter-sm rounded border border-outline-variant text-body-md md:text-body-sm focus:border-primary focus:outline-none"
               >

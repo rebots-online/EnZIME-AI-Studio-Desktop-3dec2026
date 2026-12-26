@@ -608,7 +608,7 @@ export const ArchiveImportView: React.FC = () => {
     const res = await importLocalZimFile(file);
     setImporting(false);
     if (res.ok && res.zimId) {
-      navigate('R05', { zimId: res.zimId });
+      navigate('R05', { zimId: res.zimId, articleId: res.mainArticleId, start: true });
     } else if (res.error) {
       setImportError(res.error);
     }
@@ -1528,7 +1528,7 @@ export const CatalogsView: React.FC = () => {
                     {installed ? (
                       <button
                         type="button"
-                        onClick={() => navigate('R05', { zimId: item.filename })}
+                        onClick={() => navigate('R05', { zimId: item.filename, start: true })}
                         className="flex-1 min-h-[40px] px-gutter-md rounded bg-success-container text-primary border border-primary font-label text-label-md font-semibold"
                       >
                         Open
@@ -1657,7 +1657,7 @@ export const CatalogsView: React.FC = () => {
                     {installed ? (
                       <button
                         type="button"
-                        onClick={() => navigate('R05', { zimId: item.filename })}
+                        onClick={() => navigate('R05', { zimId: item.filename, start: true })}
                         className="w-full min-h-[44px] px-gutter-lg rounded bg-success-container text-primary border border-primary font-label text-label-lg font-semibold"
                       >
                         Read it
