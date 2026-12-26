@@ -302,9 +302,12 @@ const library: LibraryPort = {
       for (const link of article.internalLinks) {
         const written = link.articleKey?.replace(/[#?].*$/, '') ?? '';
         // `./` and `../` are read as a browser reads them; a closing slash stays, as it can be part of a name.
+        // An empty piece between two slashes is kept: `docs//guide` is its own name.
         const parts: string[] = [];
-        for (const piece of written.split('/').slice(1)) {
-          if (piece === '.' || piece === '') continue;
+        const pieces = written.split('/').slice(1);
+        if (written.endsWith('/')) pieces.pop();
+        for (const piece of pieces) {
+          if (piece === '.') continue;
           if (piece === '..') parts.pop();
           else parts.push(piece);
         }
