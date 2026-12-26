@@ -295,24 +295,35 @@ const library: LibraryPort = {
         packId: zimId,
         articleKey,
       });
-      // The shell sends one record per link; only those that lead to an article are kept.
-      // No prototype, so a link named like an object's own members is only ever a link. The shell
-      // copies the link into the key as written; the part after # or ? is not part of the page's name.
+      // The shell sends one record per link, with a key it guessed from the link's text. The key is
+      // worked out here from the link itself instead, so that the namespace the link names, a
+      // leading slash, %20 and the like are each read once and in one place.
+      // No prototype, so a link named like an object's own members is only ever a link.
       const linkByHref: Record<string, string> = Object.create(null);
+      const pageNamespace = /^[A-Z]\//.test(articleKey) ? articleKey[0] : 'A';
       for (const link of article.internalLinks) {
-        let written = link.articleKey?.replace(/[#?].*$/, '') ?? '';
+        // The part after # or ? is not part of a page's name.
+        let path = link.href.trim().replace(/[#?].*$/, '');
+        // Links that leave the ZIM, and those that stay on this page, lead to no article.
+        if (!path || path.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(path)) continue;
         try {
           // Names in a ZIM are plain text; a link spells a space as %20.
-          written = decodeURIComponent(written);
+          path = decodeURIComponent(path);
         } catch {
           // A bare percent sign can be part of a name: keep it as written.
         }
-        // `./` and `../` are read as a browser reads them; a closing slash stays, as it can be part of a name.
-        // An empty piece between two slashes is kept: `docs//guide` is its own name.
-        const parts: string[] = [];
         // A link that begins with `/` starts at the top; that slash is not part of the name.
-        const pieces = written.split('/').slice(link.href.trim().startsWith('/') ? 2 : 1);
-        if (written.endsWith('/')) pieces.pop();
+        if (path.startsWith('/')) path = path.slice(1);
+        // `A/` and `C/` hold articles. Any other namespace holds pictures, styles and the like.
+        const named = /^([A-Z])\/(.*)$/.exec(path);
+        if (named && named[1] !== 'A' && named[1] !== 'C') continue;
+        const namespace = named ? named[1] : pageNamespace;
+        const rest = named ? named[2] : path;
+        // `./` and `../` are read as a browser reads them. A closing slash stays, as it can be part
+        // of a name, and so does an empty piece between two slashes: `docs//guide` is its own name.
+        const parts: string[] = [];
+        const pieces = rest.split('/');
+        if (rest.endsWith('/')) pieces.pop();
         for (const piece of pieces) {
           if (piece === '.') continue;
           if (piece === '..') parts.pop();
@@ -320,7 +331,7 @@ const library: LibraryPort = {
         }
         const name = parts.join('/');
         if (!name) continue;
-        linkByHref[link.href] = `${written.split('/')[0]}/${name}${written.endsWith('/') ? '/' : ''}`;
+        linkByHref[link.href] = `${namespace}/${name}${rest.endsWith('/') ? '/' : ''}`;
       }
       return {
         articleKey,
