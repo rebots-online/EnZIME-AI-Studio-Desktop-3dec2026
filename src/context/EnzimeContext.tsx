@@ -1423,6 +1423,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
         loaded.links = extractArticleLinks(got.html, (target, href) => {
           // The key the shell gave for this very link comes first; the rest are fallbacks.
+          // A link that is only `?query` or `#part` stays on this page.
+          if (!href.trim().replace(/[#?].*$/, '')) return null;
           const exact = got.linkByHref && Object.hasOwn(got.linkByHref, href) ? got.linkByHref[href] : undefined;
           // The shell reads every link from the top of the ZIM. On a main page kept in a folder, a
           // link with no namespace is read from that folder instead, as a browser would.
