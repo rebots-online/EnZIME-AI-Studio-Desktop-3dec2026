@@ -157,8 +157,55 @@ function concatBytes(parts: Uint8Array[]): Uint8Array {
  * Builds a spec-compliant ZIM v6 binary file (uncompressed cluster)
  * readable by both in-house AnZimmermanLib and parseZimBinary().
  */
+/** Where a ZIM keeps the list of its articles, ordered by title, as 4-byte entry numbers. */
+const LISTING_URL = 'listing/titleOrdered/v1';
+
+function compareBytes(a: Uint8Array, b: Uint8Array): number {
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) {
+    if (a[i] !== b[i]) return a[i] - b[i];
+  }
+  return a.length - b.length;
+}
+
+/** MD5 (RFC 1321), used only for the ZIM's own trailing checksum. */
+function md5(data: Uint8Array): Uint8Array {
+  const s = [7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+    4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21];
+  const k = new Uint32Array(64);
+  for (let i = 0; i < 64; i++) k[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) >>> 0;
+  const padded = new Uint8Array((((data.length + 8) >>> 6) + 1) * 64);
+  padded.set(data);
+  padded[data.length] = 0x80;
+  const pv = new DataView(padded.buffer);
+  pv.setUint32(padded.length - 8, (data.length * 8) >>> 0, true);
+  pv.setUint32(padded.length - 4, Math.floor(data.length / 536870912), true);
+  let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+  const m = new Uint32Array(16);
+  for (let off = 0; off < padded.length; off += 64) {
+    for (let i = 0; i < 16; i++) m[i] = pv.getUint32(off + i * 4, true);
+    let a = a0, b = b0, c = c0, d = d0;
+    for (let i = 0; i < 64; i++) {
+      let f: number, g: number;
+      if (i < 16) { f = (b & c) | (~b & d); g = i; }
+      else if (i < 32) { f = (d & b) | (~d & c); g = (5 * i + 1) % 16; }
+      else if (i < 48) { f = b ^ c ^ d; g = (3 * i + 5) % 16; }
+      else { f = c ^ (b | ~d); g = (7 * i) % 16; }
+      f = (f + a + k[i] + m[g]) >>> 0;
+      a = d; d = c; c = b;
+      b = (b + ((f << s[i]) | (f >>> (32 - s[i])))) >>> 0;
+    }
+    a0 = (a0 + a) >>> 0; b0 = (b0 + b) >>> 0; c0 = (c0 + c) >>> 0; d0 = (d0 + d) >>> 0;
+  }
+  const out = new Uint8Array(16);
+  const ov = new DataView(out.buffer);
+  [a0, b0, c0, d0].forEach((v, i) => ov.setUint32(i * 4, v, true));
+  return out;
+}
+
 export function buildZimBinary(spec: ZimBuildSpec): Uint8Array {
-  const mimeTypes = ['text/html; charset=utf-8', 'text/plain; charset=utf-8'];
+  // Index 2 is the type libzim expects for the list of articles (see LISTING_URL below).
+  const mimeTypes = ['text/html; charset=utf-8', 'text/plain; charset=utf-8', 'application/octet-stream+zimlisting'];
   const mimeChunks = [
     ...mimeTypes.map((m) => concatBytes([encoder.encode(m), new Uint8Array([0])])),
     new Uint8Array([0]),
@@ -214,14 +261,34 @@ export function buildZimBinary(spec: ZimBuildSpec): Uint8Array {
     });
   }
 
-  // Sort by namespace + URL per ZIM v6 binary layout
-  rawEntries.sort((a, b) => {
-    const ka = `${a.namespace}/${a.url}`;
-    const kb = `${b.namespace}/${b.url}`;
-    return ka.localeCompare(kb);
+  // What other readers count as this ZIM's articles. Kiwix (libzim) reads both: the Counter
+  // metadata and, in the newer layout this file declares, the list of articles ordered by title.
+  rawEntries.push({
+    namespace: 'M',
+    mimeIndex: 1,
+    url: 'Counter',
+    title: 'Counter',
+    payload: encoder.encode(`text/html=${spec.articles.length}`),
   });
+  const listing: RawEntry = {
+    namespace: 'X',
+    mimeIndex: 2,
+    url: LISTING_URL,
+    title: LISTING_URL,
+    payload: new Uint8Array(spec.articles.length * 4),
+  };
+  rawEntries.push(listing);
+
+  // Entries are ordered by namespace and address, byte by byte: readers find one by binary search.
+  rawEntries.sort((a, b) => compareBytes(encoder.encode(`${a.namespace}${a.url}`), encoder.encode(`${b.namespace}${b.url}`)));
 
   const entryCount = rawEntries.length;
+  const listingView = new DataView(listing.payload.buffer);
+  rawEntries
+    .map((e, idx) => ({ e, idx }))
+    .filter(({ e }) => e.namespace === 'C')
+    .sort((a, b) => compareBytes(encoder.encode(a.e.title), encoder.encode(b.e.title)))
+    .forEach(({ idx }, pos) => listingView.setUint32(pos * 4, idx, true));
   // 0xffffffff is the format's value for "no main page".
   const namedMain = spec.mainPageSlug
     ? rawEntries.findIndex((e) => e.namespace === 'C' && e.url === spec.mainPageSlug)
@@ -294,8 +361,8 @@ export function buildZimBinary(spec: ZimBuildSpec): Uint8Array {
   const titlePtrBytes = new Uint8Array(titlePtrTableSize);
   const titlePtrView = new DataView(titlePtrBytes.buffer);
   const titleOrder = rawEntries
-    .map((e, i) => ({ idx: i, key: `${e.namespace}/${e.title.toLowerCase()}` }))
-    .sort((a, b) => a.key.localeCompare(b.key));
+    .map((e, i) => ({ idx: i, key: encoder.encode(`${e.namespace}${e.title}`) }))
+    .sort((a, b) => compareBytes(a.key, b.key));
   titleOrder.forEach((item, pos) => {
     titlePtrView.setUint32(pos * 4, item.idx, true);
   });
@@ -307,13 +374,14 @@ export function buildZimBinary(spec: ZimBuildSpec): Uint8Array {
   writeUint64FromNumber(clusterPtrView, 0, clusterDataPos);
 
   const checksumPos = clusterDataPos + clusterBytes.length;
-  const footerPlaceholder = new Uint8Array(16); // ZIM trailing 16-byte checksum slot
 
   const header = new Uint8Array(headerSize);
   const hv = new DataView(header.buffer);
   hv.setUint32(0, ZIM_MAGIC, true);
   hv.setUint16(4, 6, true); // majorVersion
-  hv.setUint16(6, 0, true); // minorVersion
+  // Minor version 1 or later tells a reader that articles are in C. Under 0, libzim looks for
+  // them in A and shows none of ours.
+  hv.setUint16(6, 1, true); // minorVersion
   // UUID deterministic bytes
   for (let i = 0; i < 16; i++) {
     hv.setUint8(8 + i, (i * 19 + entryCount) & 0xff);
@@ -328,7 +396,7 @@ export function buildZimBinary(spec: ZimBuildSpec): Uint8Array {
   hv.setUint32(68, 0xffffffff, true);
   writeUint64FromNumber(hv, 72, checksumPos);
 
-  return concatBytes([
+  const body = concatBytes([
     header,
     mimeTable,
     urlPtrBytes,
@@ -336,8 +404,9 @@ export function buildZimBinary(spec: ZimBuildSpec): Uint8Array {
     ...dirEntryBuffers,
     clusterPtrBytes,
     clusterBytes,
-    footerPlaceholder,
   ]);
+  // The file ends with the MD5 of everything before it, which readers use to check the copy.
+  return concatBytes([body, md5(body)]);
 }
 
 function readUncompressedBlob(

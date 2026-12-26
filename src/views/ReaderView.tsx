@@ -1658,7 +1658,7 @@ export const ReaderView: React.FC = () => {
                   );
 
             // On the main page a line that is only a link is drawn as that link, below its heading.
-            if (isMainPage && mainLinkTitles.has(block.content)) return null;
+            if (isMainPage && block.type !== 'heading' && mainLinkTitles.has(block.content)) return null;
             const linksBelow =
               isMainPage && block.type === 'heading' && mainLinkGroups.has(block.content)
                 ? linkButtons(mainLinks.filter((l) => l.group === block.content))

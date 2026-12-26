@@ -46,7 +46,7 @@ export function formatBytes(bytes: number): string {
  * ArticleBlocks so passage anchors survive reloads and DynDon resizes.
  */
 /** The plain target of a link inside a ZIM page, or null when it points outside the ZIM. */
-export function zimLinkTarget(href: string): string | null {
+export function zimLinkTarget(href: string, fromSlug?: string): string | null {
   const raw = href.trim();
   if (!raw || raw.startsWith('#') || /^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith('//')) return null;
   let path = raw.split('#')[0].split('?')[0];
@@ -54,6 +54,16 @@ export function zimLinkTarget(href: string): string | null {
     path = decodeURIComponent(path);
   } catch {
     // Keep the undecoded form: some ZIMs hold a bare percent sign in a name.
+  }
+  if (fromSlug !== undefined && !path.startsWith('/')) {
+    // A relative link is read from the folder of the page it is written in.
+    const parts = fromSlug.split('/').slice(0, -1);
+    for (const piece of path.split('/')) {
+      if (piece === '.' || piece === '') continue;
+      if (piece === '..') parts.pop();
+      else parts.push(piece);
+    }
+    return parts.join('/') || null;
   }
   while (path.startsWith('./') || path.startsWith('../')) path = path.slice(path.indexOf('/') + 1);
   return path.replace(/^\/+/, '') || null;
@@ -65,7 +75,8 @@ export function zimLinkTarget(href: string): string | null {
  */
 export function extractArticleLinks(
   rawHtml: string,
-  resolve: (target: string) => { articleId: string; title: string } | null
+  resolve: (target: string) => { articleId: string; title: string } | null,
+  fromSlug?: string
 ): ArticleLink[] {
   const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
   const links: ArticleLink[] = [];
@@ -76,8 +87,10 @@ export function extractArticleLinks(
       group = (el.textContent ?? '').replace(/\s+/g, ' ').trim() || undefined;
       continue;
     }
-    const target = zimLinkTarget(el.getAttribute('href') ?? '');
-    const hit = target ? resolve(target) : null;
+    const href = el.getAttribute('href') ?? '';
+    const target = zimLinkTarget(href);
+    const fromHere = fromSlug !== undefined ? zimLinkTarget(href, fromSlug) : null;
+    const hit = (fromHere ? resolve(fromHere) : null) ?? (target ? resolve(target) : null);
     if (!hit || seen.has(hit.articleId)) continue;
     seen.add(hit.articleId);
     const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -279,7 +292,7 @@ function buildWorkspaceModelsFromParsedZim(
     mainArticle.links = extractArticleLinks(mainHtml, (target) => {
       const hit = bySlug.get(target) ?? bySlug.get(target.replace(/^[AC]\//, ''));
       return hit && hit.id !== mainArticle.id ? { articleId: hit.id, title: hit.title } : null;
-    });
+    }, mainArticle.slug);
   }
 
   const totalBytes = parsed.byteLength;

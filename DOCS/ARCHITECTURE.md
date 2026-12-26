@@ -541,3 +541,10 @@ contents page lives inside the ZIM as the ZIM's main page, so any other reader s
   reason, and the browser port reports a non-JSON answer in plain words.
 - `npm start` (`node server.ts`) failed on type names imported as values. They are now `import type`.
 - The web build needs `server.ts`; a static file host alone cannot serve Get ZIMs.
+
+### ZIMs written by EnZIME, as other readers see them (same change set)
+
+`buildZimBinary` declared minor version 0, under which libzim looks for articles in namespace `A`; ours are in `C`, so
+Kiwix-family readers showed none. It now writes minor version 1, entries ordered byte by byte, a `M/Counter` entry, the
+article list `X/listing/titleOrdered/v1` (4-byte entry numbers ordered by title), and a real MD5 in the trailing
+checksum. ZIMs written before this still open in EnZIME: its reader does not depend on the minor version.

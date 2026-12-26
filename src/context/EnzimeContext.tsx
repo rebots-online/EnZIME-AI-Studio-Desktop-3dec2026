@@ -547,7 +547,13 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (saved && Array.isArray(saved.archives) && saved.archives.length > 0 && Array.isArray(saved.articles)) {
         // A bundled ZIM saved by a build from before it had a contents page is written again,
         // under the same name, so notes and bookmarks on its articles stay attached.
-        for (const fresh of [buildBundledStarterZimBytes(), buildFieldManualZimBytes(APP)]) {
+        let freshBundled: { filename: string; bytes: Uint8Array }[] = [];
+        try {
+          freshBundled = [buildBundledStarterZimBytes(), buildFieldManualZimBytes(APP)];
+        } catch (err) {
+          console.warn('The bundled ZIMs were not rebuilt:', err);
+        }
+        for (const fresh of freshBundled) {
           const at = saved.archives.findIndex((a) => a.id === fresh.filename && a.sourceCatalog === 'bundled');
           if (at < 0 || saved.archives[at].mainArticleId) continue;
           try {
@@ -557,12 +563,19 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             // was; the contents page is still shown, from the copy built into this app.
             console.warn(`Kept the stored copy of ${fresh.filename}:`, err);
           }
-          const rebuilt = await importZimBytes(fresh.filename, fresh.bytes, {
-            sourceCatalog: 'bundled',
-            isStarterPack: true,
-            statusBadge: 'VERIFIED',
-            retentionPercent: 100,
-          });
+          let rebuilt: Awaited<ReturnType<typeof importZimBytes>>;
+          try {
+            rebuilt = await importZimBytes(fresh.filename, fresh.bytes, {
+              sourceCatalog: 'bundled',
+              isStarterPack: true,
+              statusBadge: 'VERIFIED',
+              retentionPercent: 100,
+            });
+          } catch (err) {
+            // The saved workspace is worth more than the contents page: carry on with it as it was.
+            console.warn(`Left ${fresh.filename} as saved:`, err);
+            continue;
+          }
           const before = saved.archives[at];
           saved.archives[at] = {
             ...rebuilt.archive,
