@@ -10,6 +10,8 @@ import {
 } from '../data/initialData';
 import { resolveDerivativeLicense } from '../lib/zimLicense';
 import {
+  extractArticleLinks,
+  zimLinkTarget,
   buildBundledStarterZimBytes,
   computePassageFingerprint,
   computeSha256Hex,
@@ -19,6 +21,7 @@ import {
   importZimBytes,
   repackZimBySelection,
 } from '../lib/storageDb';
+import { looksLikeZimResource } from '../lib/zimResourceName';
 import {
   applyThemeToDocument,
   BUILTIN_THEMES,
@@ -85,9 +88,22 @@ export interface NoteAnchorResolution {
   targetZimId?: string;
 }
 
+/** What the search screen starts with when it is opened from a ZIM's first page. */
+export interface SearchPreset {
+  query: string;
+  /** Search this ZIM only; empty for every ZIM. */
+  zimId: string;
+  titlesOnly: boolean;
+  includeNotes: boolean;
+}
+
 interface NavigateOptions {
   zimId?: string;
   articleId?: string;
+  /** Open the ZIM at its beginning: its main page, or the start page when it names none. */
+  start?: boolean;
+  /** For the search screen: what to search for and where. */
+  search?: SearchPreset;
   semanticAnchor?: string;
   focusNoteId?: string;
 }
@@ -96,6 +112,9 @@ interface EnzimeContextValue {
   hydrated: boolean;
   route: RouteId;
   navigate: (nextRoute: RouteId, opts?: NavigateOptions) => void;
+  /** The ZIM whose start page the Reader shows in place of an article, or ''. */
+  readerStartZimId: string;
+  searchPreset: SearchPreset | null;
   archives: ZimArchive[];
   articles: ZimArticle[];
   notes: AnchoredNote[];
@@ -153,7 +172,7 @@ interface EnzimeContextValue {
     onProgress?: (progress: { receivedBytes: number; totalBytes: number; pct: number }) => void,
     options?: CatalogDownloadChoice
   ) => Promise<{ ok: boolean; error?: string; zimId?: string; savedToDisk?: boolean }>;
-  importLocalZimFile: (file: File) => Promise<{ ok: boolean; error?: string; zimId?: string }>;
+  importLocalZimFile: (file: File) => Promise<{ ok: boolean; error?: string; zimId?: string; mainArticleId?: string }>;
   verifyArchiveIntegrity: (zimId: string) => Promise<{ ok: boolean; sha256?: string; detail: string }>;
 
   // Reader, Notes & Anchor Survival
@@ -383,6 +402,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [bookmarkedArticleIds, setBookmarkedArticleIds] = useState<string[]>([]);
   const [historyArticleIds, setHistoryArticleIds] = useState<string[]>([]);
   const [activeZimId, setActiveZimId] = useState<string>('');
+  const [readerStartZimId, setReaderStartZimId] = useState<string>('');
+  const [searchPreset, setSearchPreset] = useState<SearchPreset | null>(null);
   const [activeArticleId, setActiveArticleId] = useState<string>('');
   const [pendingScrollAnchor, setPendingScrollAnchor] = useState<string | null>(null);
   const [pendingFocusNoteId, setPendingFocusNoteId] = useState<string | null>(null);
@@ -525,6 +546,64 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (cancelled) return;
 
       if (saved && Array.isArray(saved.archives) && saved.archives.length > 0 && Array.isArray(saved.articles)) {
+        // A bundled ZIM saved by a build from before it had a contents page is written again,
+        // under the same name, so notes and bookmarks on its articles stay attached.
+        let freshBundled: { filename: string; bytes: Uint8Array }[] = [];
+        try {
+          freshBundled = [buildBundledStarterZimBytes(), buildFieldManualZimBytes(APP)];
+        } catch (err) {
+          console.warn('The bundled ZIMs were not rebuilt:', err);
+        }
+        for (const fresh of freshBundled) {
+          const at = saved.archives.findIndex((a) => a.id === fresh.filename && a.sourceCatalog === 'bundled');
+          if (at < 0 || saved.archives[at].mainArticleId) continue;
+          let storedIsFresh = true;
+          try {
+            await platform.books.save(fresh.filename, fresh.bytes);
+          } catch (err) {
+            storedIsFresh = false;
+            // The shared folder never replaces a ZIM under the same name. The stored file stays as it
+            // was; the contents page is still shown, from the copy built into this app.
+            console.warn(`Kept the stored copy of ${fresh.filename}:`, err);
+          }
+          let rebuilt: Awaited<ReturnType<typeof importZimBytes>>;
+          try {
+            rebuilt = await importZimBytes(fresh.filename, fresh.bytes, {
+              sourceCatalog: 'bundled',
+              isStarterPack: true,
+              statusBadge: 'VERIFIED',
+              retentionPercent: 100,
+            });
+          } catch (err) {
+            // The saved workspace is worth more than the contents page: carry on with it as it was.
+            console.warn(`Left ${fresh.filename} as saved:`, err);
+            continue;
+          }
+          const before = saved.archives[at];
+          saved.archives[at] = {
+            ...rebuilt.archive,
+            // The fingerprint and size describe the file that is stored, which may be the older one.
+            ...(storedIsFresh
+              ? {}
+              : {
+                  checksumSha256: before.checksumSha256,
+                  sizeBytes: before.sizeBytes,
+                  sizeGib: before.sizeGib,
+                  verifiedAt: before.verifiedAt,
+                }),
+            lastOpenedLabel: before.lastOpenedLabel,
+            lastOpenedRank: before.lastOpenedRank,
+          };
+          const old = new Map(saved.articles.filter((a) => a.zimId === fresh.filename).map((a) => [a.id, a] as const));
+          saved.articles = [
+            ...saved.articles.filter((a) => a.zimId !== fresh.filename),
+            ...rebuilt.articles.map((a) => {
+              const was = old.get(a.id);
+              return was ? { ...a, readProgressPercent: was.readProgressPercent, lastReadLabel: was.lastReadLabel } : a;
+            }),
+          ];
+        }
+        if (cancelled) return;
         setArchives(saved.archives);
         setArticles(saved.articles);
         setNotes(saved.notes ?? []);
@@ -585,7 +664,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       // A first run starts with the bundled ZIMs and nothing else: no notes, bookmarks or
       // reading history exist until the person makes them.
-      const firstArticle = parsedArticles[0];
+      const firstArticle = parsedArticles.find((a) => a.id === archive.mainArticleId) ?? parsedArticles[0];
 
       setArchives([archive, manualArchive]);
       setArticles([...parsedArticles, ...manualArticles]);
@@ -593,6 +672,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setBookmarkedArticleIds([]);
       setHistoryArticleIds([]);
       setActiveZimId(archive.id);
+      setReaderStartZimId('');
       setActiveArticleId(firstArticle?.id ?? '');
       setDyndonSourceZims([archive.id]);
       setHydrated(true);
@@ -1163,11 +1243,33 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const navigate = useCallback(
     (nextRoute: RouteId, opts?: NavigateOptions) => {
+      // The search screen starts from what it was handed, and from nothing when opened plainly.
+      if (nextRoute === 'R04') setSearchPreset(opts?.search ?? null);
+      if (nextRoute === 'R05' && (opts?.zimId || opts?.articleId)) {
+        // Any article opened by name leaves the start page; only an explicit start shows it. Going
+        // back to the Reader with nothing named leaves it as it was.
+        const startBook = opts.start && opts.zimId ? archives.find((a) => a.id === opts.zimId) : undefined;
+        // A ZIM opened this instant is not in the list yet: it starts on its list unless a page is named.
+        const justOpened = Boolean(opts.start && opts.zimId && !opts.articleId && !startBook);
+        setReaderStartZimId(
+          justOpened
+            ? opts.zimId!
+            : startBook && !opts.articleId && !startBook.mainArticleId && startBook.keptBy !== 'shell'
+              ? startBook.id
+              : ''
+        );
+      }
       if (opts?.zimId) {
         setActiveZimId(opts.zimId);
         const matchingArticles = articles.filter((a) => a.zimId === opts.zimId);
+        const book = opts.start ? archives.find((a) => a.id === opts.zimId) : undefined;
         if (opts.articleId) {
           setActiveArticleId(opts.articleId);
+        } else if (book?.mainArticleId) {
+          setActiveArticleId(book.mainArticleId);
+        } else if (book?.keptBy === 'shell') {
+          // The shell names the main page when the ZIM is opened; the effect below fetches it.
+          setActiveArticleId('');
         } else if (
           matchingArticles.length > 0 &&
           !matchingArticles.some((a) => a.id === activeArticleId)
@@ -1215,7 +1317,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
     },
-    [articles, activeArticleId]
+    [articles, archives, activeArticleId]
   );
 
   useEffect(() => {
@@ -1253,7 +1355,9 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const known = new Map(prev.map((a) => [a.id, a] as const));
       const merged = books.map((b) => {
         const before = known.get(b.id);
-        return before ? { ...b, lastOpenedLabel: before.lastOpenedLabel, lastOpenedRank: before.lastOpenedRank } : b;
+        return before
+          ? { ...b, mainArticleId: before.mainArticleId, lastOpenedLabel: before.lastOpenedLabel, lastOpenedRank: before.lastOpenedRank }
+          : b;
       });
       return [...prev.filter((a) => a.keptBy !== 'shell' && !ids.has(a.id)), ...merged];
     });
@@ -1281,15 +1385,77 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     let cancelled = false;
     (async () => {
       let key = current?.slug;
+      let mainKey: string | undefined;
       if (!key) {
         const opened = await platform.library.open(book.id);
-        key = opened.mainArticleKey ?? undefined;
+        mainKey = opened.mainArticleKey ?? undefined;
+        key = mainKey;
       }
-      if (!key) throw new Error(`${book.title} names no first page. Use search to find an article in it.`);
+      if (!key) {
+        // The ZIM names no main page: show the start page, which has search.
+        if (!cancelled) setReaderStartZimId(book.id);
+        // Asked again the next time this ZIM is opened from its start.
+        shellLoadAttempt.current = '';
+        return;
+      }
       const got = await platform.library.article(book.id, key);
       if (cancelled) return;
       const loaded = shellArticleToZimArticle(book, got.articleKey, got.title, got.html);
-      const stubs = got.links.slice(0, 400).map((k) => shellArticleStub(book, k));
+      const isMain = mainKey === key || book.mainArticleId === loaded.id;
+      if (isMain) {
+        // Match each link on the main page to the key the shell resolved for it.
+        const byName = new Map<string, string>();
+        // Read from this page's own folder first, so `../topic` and `topic` stay two different links.
+        const byHere = new Map<string, string>();
+        for (const [href, k] of Object.entries(got.linkByHref ?? {})) {
+          const here = zimLinkTarget(href, got.articleKey);
+          if (here && !byHere.has(here)) byHere.set(here, k);
+          const written = zimLinkTarget(href);
+          if (written && !byName.has(written)) byName.set(written, k);
+        }
+        // Where the shell gave no address for a link, fall back to matching on the key's own name.
+        const byKeyName = (name: string, k: string) => {
+          if (!byName.has(name)) byName.set(name, k);
+        };
+        for (const k of got.links) {
+          byKeyName(k, k);
+          byKeyName(k.replace(/^[AC]\//, ''), k);
+          byKeyName(k.slice(k.lastIndexOf('/') + 1), k);
+        }
+        loaded.links = extractArticleLinks(got.html, (target, href) => {
+          // The key the shell gave for this very link comes first; the rest are fallbacks.
+          // A link that is only `?query` or `#part` stays on this page.
+          if (!href.trim().replace(/[#?].*$/, '')) return null;
+          const exact = got.linkByHref && Object.hasOwn(got.linkByHref, href) ? got.linkByHref[href] : undefined;
+          // The shell reads every link as written, from the top of namespace A. A link with no
+          // namespace is read from this page's own namespace and folder instead, with %20 and the
+          // like turned back into the characters they stand for, as a browser would.
+          const fromFolder =
+            !/^(?:[A-Z]\/|\/)/.test(href.trim()) &&
+            target === zimLinkTarget(href, got.articleKey)
+              ? target
+              : undefined;
+          const k =
+            fromFolder ??
+            (typeof exact === 'string' ? exact : undefined) ??
+            byHere.get(target) ??
+            byName.get(target) ??
+            byName.get(target.replace(/^[AC]\//, '')) ??
+            byName.get(target.slice(target.lastIndexOf('/') + 1));
+          // The adapter leaves resource-looking names out; the fallbacks here must not bring them back.
+          if (k && looksLikeZimResource(k)) return null;
+          return k && k !== got.articleKey ? { articleId: `${book.id}::${k}`, title: titleFromArticleKey(k) } : null;
+        }, got.articleKey);
+        if (book.mainArticleId !== loaded.id) {
+          setArchives((prev) => prev.map((a) => (a.id === book.id ? { ...a, mainArticleId: loaded.id } : a)));
+        }
+      }
+      // Every button on the main page needs an entry to open, under the very key the button uses.
+      const prefix = `${book.id}::`;
+      const buttonKeys = (loaded.links ?? [])
+        .filter((l) => l.articleId.startsWith(prefix))
+        .map((l) => l.articleId.slice(prefix.length));
+      const stubs = [...new Set([...buttonKeys, ...got.links])].slice(0, 400).map((k) => shellArticleStub(book, k));
       setArticles((prev) => {
         const have = new Set(prev.map((a) => a.id));
         const kept = have.has(loaded.id)
@@ -1320,7 +1486,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // Real binary .zim import from local file picker (supports both small packs in IndexedDB and multi-GiB Wikipedia files via zero-copy Blob.slice())
   const importLocalZimFile = useCallback(
-    async (file: File): Promise<{ ok: boolean; error?: string; zimId?: string }> => {
+    async (file: File): Promise<{ ok: boolean; error?: string; zimId?: string; mainArticleId?: string }> => {
       try {
         if (file.name.endsWith('.crdownload') || file.name.endsWith('.part')) {
           const msg =
@@ -1390,7 +1556,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             ? `${archive.title} is open (${formatBytes(archive.sizeBytes)})`
             : `${archive.title} is open (${formatBytes(archive.sizeBytes)}, ${parsedArticles.length} articles)`
         );
-        return { ok: true, zimId: archive.id };
+        return { ok: true, zimId: archive.id, mainArticleId: archive.mainArticleId };
       } catch (err) {
         const rawMsg = err instanceof Error ? err.message : 'That file is not an offline ZIM (.zim).';
         const isNotReadable =
@@ -1605,6 +1771,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setArticles((prev) => [...newArticles, ...prev.filter((a) => a.zimId !== newArchive.id)]);
         const opened = newArticles.find((a) => a.slug === params.article.slug) ?? newArticles[0];
         setActiveZimId(newArchive.id);
+        setReaderStartZimId('');
         if (opened) setActiveArticleId(opened.id);
         showToast(`Saved as a new ZIM: ${newArchive.title}.`);
         return { ok: true, zimId: newArchive.id, articleId: opened?.id };
@@ -1755,6 +1922,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setArchives(nextArchives);
       setArticles(nextArticles);
       setActiveZimId(newArchive.id);
+      setReaderStartZimId('');
       if (newArticles[0]) setActiveArticleId(newArticles[0].id);
       setDyndonSourceZims([newArchive.id]);
 
@@ -1916,9 +2084,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             ? 'Voice memo anchored to passage — tap Record below.'
             : params.kind === 'snap' || params.kind === 'image'
             ? 'Photo / image attachment anchored to passage.'
-            : normalizedQuote
-            ? `Note on "${normalizedQuote.slice(0, 72)}${normalizedQuote.length > 72 ? '…' : ''}"`
-            : 'Field note anchored to this passage...'),
+            : ''),
         updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
 
@@ -2202,6 +2368,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         historyArticleIds,
         activeZimId,
         activeArticleId,
+        readerStartZimId,
+        searchPreset,
         setActiveZimId,
         setActiveArticleId,
         pendingScrollAnchor,

@@ -325,7 +325,7 @@ Behaviour fixed here:
 - **New connection S13 `library`** (`src/platform/ports.ts`, `LibraryPort`): books the shell keeps and reads natively. `list` → `pack_list`, `open` → `reader_open`, `article` → `reader_article`, `searchTitles` → `reader_search_titles`, `remove` → `pack_remove`. In the browser adapter `keepsBooks` is false and nothing is called. A shell-kept book is listed in the Library with `keptBy: 'shell'`; its articles are fetched one at a time as they are opened, and the links of an opened article are listed as not-yet-opened entries.
 - **Storage access is asked for only on an action**: opening the storage screen or starting a download may open Android's file-access screen; reading free space for Home or DynDon never does.
 
-Still to add from §7.5: `pack_import_local` (a picked book file kept by the shell; today a picked file is read by the interface and kept in the web view's own storage up to 128 MiB) and `sidecar_export`.
+**Superseded 2026-12-22, recorded 2026-12-24:** the two remaining §7.5 rows, `pack_import_local` and `sidecar_export`, are not written and are no longer needed. A picked ZIM of any size is streamed by the interface to the shell in 8 MiB pieces (`zim_stream_begin`, `zim_stream_chunk`, `zim_stream_commit` in `src-tauri/src/shared_files.rs`, called from `saveFile` in `src/platform/tauri/index.ts`) and kept in the shared `mba.robin` folder, so the 128 MiB limit of the web view's own storage no longer applies. Notes are written out through `export_save_text` (connection S6).
 
 **Decided 2026-12-10, replaces the `bookmark_*` and `history_list` rows of §7.5:** bookmarks and reading history stay in the interface's workspace record, which the shell stores whole through `settings_set`. They survive restarts without three more commands, and the shell still writes its own `reader_history` row on every `reader_article`.
 
@@ -475,3 +475,76 @@ engine cannot run, the matching passages are shown with one line saying why.
 
 **Editions.** `APP_EDITION` picks a tracked file `.env.<edition>` layered between `.env` and `.env.example`; every
 configuration reader applies the same order. `.env.example` alone is lite, unchanged.
+
+---
+
+## ROUTE-20261224 · Architecture map and route to release
+
+Date 2026-12-24 | Branch master | Checklist section ROUTE-20261224 | No change to the app's design.
+
+The whole app is drawn as one map, kept beside this document: https://claude.ai/artifact/NRDnAR6fkAvLm3ZJ72LRuu.
+It shows 40 parts in 8 areas (screens, app core, browser and PWA, native shell, assistant, services, release, distribution),
+the connections between them from §2 and CHATBOT-20261222, and for each part whether it was seen working, is written but
+not yet seen on a device, has open work, or waits until after launch. A part is marked seen working only where
+`CHECKLIST.md` records the observation.
+
+The same page holds the route to release as a checklist, phases A to H: map and plan; lite release candidate, web
+first; seen working on real devices; store and site inputs; purchases and the Play test; launch lite; chatbot edition;
+after launch. Each step points at the checklist item that holds its acceptance test. The owner ticks steps and leaves
+notes on the page; those are read back before each working session and the outcome is recorded in `CHECKLIST.md`,
+which stays the record. The map is redrawn when a part or a connection in this document changes.
+
+## OPEN-20261226 · What a reader sees when a ZIM opens
+
+Date 2026-12-26 | Checklist section OPEN-20261226 | Decided by the owner: "do like wikipedia: show any index.html or
+newer option, and a search bar/advanced search expandable box."
+
+### What existed (map)
+
+- A ZIM opened on whichever article was first in memory. The two bundled prepper ZIMs named no main page of their own
+  (the writer `buildZimBinary` pointed the header at the first entry alphabetically), so a reader landed mid-book with
+  no contents page.
+- `ZimArticle` held text blocks only. Links inside a page were dropped on import, so a main page could not lead anywhere.
+- The Reader's article drop-down listed every article in memory, across all ZIMs.
+- Native `<select>` controls took the system's light widget in WebKitGTK, unreadable in the dark themes.
+
+### End state
+
+```
+open a ZIM ──► header.mainPage, else W/mainPage (one redirect followed)
+                 ├─ found ─► that page, with ZimSearchBar above its title and its links as buttons
+                 └─ none  ─► start page drawn by the Reader: title, search, "Carry on reading",
+                             article list by subject when the ZIM holds 150 articles or fewer
+any article ──► "Start page" button ─► back to the above
+```
+
+| Part | File | Change |
+| --- | --- | --- |
+| Types | `src/types/enzime.ts` | `ArticleLink`, `ZimArticle.links?`, `ZimArchive.mainArticleId?` |
+| ZIM writer | `src/lib/zimBinary.ts` | `ZimBuildSpec.mainPageSlug`; no main page is written as `0xffffffff`; `buildStartPageArticle`, `START_PAGE_SLUG` |
+| ZIM import | `src/lib/storageDb.ts` | `extractArticleLinks` (headings group the links, 400 at most); main page resolved and recorded on the archive |
+| Bundled ZIMs | `src/lib/storageDb.ts`, `src/data/fieldManualZim.ts` | each carries a "Where do I begin?" main page built from its own articles, subjects ordered by urgency |
+| Core | `src/context/EnzimeContext.tsx` | `navigate(…, { start, search })`, `readerStartZimId`, `searchPreset`; bundled ZIMs saved before this change are rebuilt in place on load, keeping notes and reading progress; shell-kept books record their main page and its links |
+| Search bar | `src/components/ZimSearchBar.tsx` | one input plus an "Advanced search" disclosure: where to search, titles only, include notes |
+| Reader | `src/views/ReaderView.tsx` | start page, "Start page" button, link buttons under their headings, drop-down limited to this ZIM and replaced by "Find an article" above 150, note tools hidden on a main page |
+| Search | `src/views/WorkspaceViews.tsx` | takes the preset; the same three options |
+| Library | `src/views/LibraryView.tsx` | "Open in Reader" opens the start of the ZIM |
+| Styling | `src/index.css` | `color-scheme` follows the theme; `select` is drawn by the app from theme colours with its own chevron |
+
+Only filters the existing search already supports are offered. There is no screen special to the prepper edition: its
+contents page lives inside the ZIM as the ZIM's main page, so any other reader shows it too.
+
+### Found while running the web build in a browser (same change set)
+
+- A new typed note was saved with filler text as its content. It now starts empty with a prompt.
+- `GET /api/catalog/*` returned an empty list when the Kiwix catalogue could not be reached. It now answers 502 with the
+  reason, and the browser port reports a non-JSON answer in plain words.
+- `npm start` (`node server.ts`) failed on type names imported as values. They are now `import type`.
+- The web build needs `server.ts`; a static file host alone cannot serve Get ZIMs.
+
+### ZIMs written by EnZIME, as other readers see them (same change set)
+
+`buildZimBinary` declared minor version 0, under which libzim looks for articles in namespace `A`; ours are in `C`, so
+Kiwix-family readers showed none. It now writes minor version 1, entries ordered byte by byte, a `M/Counter` entry, the
+article list `X/listing/titleOrdered/v1` (4-byte entry numbers ordered by title), and a real MD5 in the trailing
+checksum. ZIMs written before this still open in EnZIME: its reader does not depend on the minor version.

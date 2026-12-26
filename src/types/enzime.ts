@@ -50,6 +50,8 @@ export interface EntitlementState {
 
 export interface ZimArchive {
   id: string;
+  /** The article the ZIM names as its main page, when it names one. */
+  mainArticleId?: string;
   title: string;
   shortLabel: string;
   filename: string;
@@ -58,6 +60,8 @@ export interface ZimArchive {
   sizeBytes: number;
   originalSizeBytes: number;
   articleCount: number;
+  /** Articles a reader can open, when the ZIM says so or all of it was read. `articleCount` also counts other entries. */
+  readableArticleCount?: number;
   language: string;
   statusBadge: 'VERIFIED' | 'INSTALLED' | '68% SCALED' | 'DYNDON SCALED' | 'CUSTOM EXCERPT' | 'STITCHED' | 'EDITED';
   description: string;
@@ -97,10 +101,20 @@ export interface ArticleBlock {
   pictorialFrames?: { name: string; svg: string }[];
 }
 
+/** A link from a ZIM's main page to another article of the same ZIM. */
+export interface ArticleLink {
+  articleId: string;
+  title: string;
+  /** The heading the link sits under on the page, when it has one. */
+  group?: string;
+}
+
 export interface ZimArticle {
   id: string;
   zimId: string;
   slug?: string;
+  /** On a ZIM's main page: the articles it points to, in reading order. */
+  links?: ArticleLink[];
   domain: string;
   topic: string;
   kicker: string;
