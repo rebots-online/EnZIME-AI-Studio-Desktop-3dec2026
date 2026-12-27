@@ -115,6 +115,8 @@ export interface OpenPackResponse {
 }
 
 export interface ArticleResponse {
+  /** The key of the page that was read: where a redirect led, not the key that was asked for. */
+  readonly articleKey?: string;
   readonly title: string;
   readonly rawHtml: string;
   readonly mimeType: string;

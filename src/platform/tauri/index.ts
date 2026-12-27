@@ -307,8 +307,10 @@ const library: LibraryPort = {
       // leading slash, %20 and the like are each read once and in one place.
       // No prototype, so a link named like an object's own members is only ever a link.
       const linkByHref: Record<string, string> = Object.create(null);
-      const pageNamespace = /^[A-Z]\//.test(articleKey) ? articleKey[0] : 'A';
-      const pageFolder = articleKey.replace(/^[A-Z]\//, '').split('/').slice(0, -1);
+      // Links are read from where the page really is: after a redirect that is not the key asked for.
+      const baseKey = article.articleKey || articleKey;
+      const pageNamespace = /^[A-Z]\//.test(baseKey) ? baseKey[0] : 'A';
+      const pageFolder = baseKey.replace(/^[A-Z]\//, '').split('/').slice(0, -1);
       for (const link of article.internalLinks) {
         // The part after # or ? is not part of a page's name.
         let path = link.href.trim().replace(/[#?].*$/, '');
@@ -333,6 +335,8 @@ const library: LibraryPort = {
         // A link that names neither a namespace nor the top starts in the folder of this page.
         const parts: string[] = named || fromTop ? [] : [...pageFolder];
         const pieces = rest.split('/');
+        // A link that ends in `/`, `.` or `..` names a folder, and a folder's key ends in a slash.
+        const toFolder = rest.endsWith('/') || /(?:^|\/)\.\.?$/.test(rest);
         if (rest.endsWith('/')) pieces.pop();
         for (const piece of pieces) {
           if (piece === '.') continue;
@@ -341,7 +345,7 @@ const library: LibraryPort = {
         }
         const name = parts.join('/');
         if (!name) continue;
-        linkByHref[link.href] = `${namespace}/${name}${rest.endsWith('/') ? '/' : ''}`;
+        linkByHref[link.href] = `${namespace}/${name}${toFolder ? '/' : ''}`;
       }
       return {
         articleKey,
