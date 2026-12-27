@@ -575,7 +575,12 @@ export interface ShellArticle {
   html: string;
   /** Keys of the articles this one links to, in reading order. */
   links: string[];
+  /** The same links by the address written in the page, where the shell supplies it. */
+  linkByHref?: Record<string, string>;
 }
+
+/** The entry exists but is not a page of text (a PDF or a picture stored as an article). */
+export class NotAPageError extends Error {}
 
 export interface TitleHit {
   articleKey: string;

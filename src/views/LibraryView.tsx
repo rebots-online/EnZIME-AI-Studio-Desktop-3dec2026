@@ -401,7 +401,7 @@ export const LibraryView: React.FC = () => {
 
                         <button
                           type="button"
-                          onClick={() => navigate('R05', { zimId: archive.id })}
+                          onClick={() => navigate('R05', { zimId: archive.id, start: true })}
                           className={`inline-flex items-center justify-center min-h-[40px] px-gutter-lg rounded transition-colors duration-state-change ${
                             isPrimaryOpen
                               ? 'bg-primary-container text-on-primary-container hover:bg-primary font-semibold'
