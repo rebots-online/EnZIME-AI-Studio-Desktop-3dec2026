@@ -332,16 +332,16 @@ const library: LibraryPort = {
         }
         const name = parts.join('/');
         if (!name) continue;
-        // The newer layout keeps pictures and styles beside the articles. The shell does not say
-        // what an entry is, so a name that ends like a picture, a style or a download is left out.
-        if (looksLikeZimResource(name)) continue;
         linkByHref[link.href] = `${namespace}/${name}${rest.endsWith('/') ? '/' : ''}`;
       }
       return {
         articleKey,
         title: article.title,
         html: article.rawHtml,
-        links: [...new Set(Object.values(linkByHref))],
+        // The newer layout keeps pictures and styles beside the articles, and the shell does not
+        // say what an entry is. Every link keeps its key, since one that cannot open now lands on
+        // search; only the list of articles to offer leaves out names that end like a file.
+        links: [...new Set(Object.values(linkByHref))].filter((k) => !looksLikeZimResource(k)),
         linkByHref,
       };
     } catch (raw) {
