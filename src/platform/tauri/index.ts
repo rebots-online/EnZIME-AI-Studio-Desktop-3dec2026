@@ -328,7 +328,7 @@ const library: LibraryPort = {
         // `A/` and `C/` hold articles. Any other namespace holds pictures, styles and the like.
         const named = /^([A-Z])\/(.*)$/.exec(path);
         if (named && named[1] !== 'A' && named[1] !== 'C') continue;
-        const namespace = named ? named[1] : pageNamespace;
+        let namespace = named ? named[1] : pageNamespace;
         const rest = named ? named[2] : path;
         // `./` and `../` are read as a browser reads them. A closing slash stays, as it can be part
         // of a name, and so does an empty piece between two slashes: `docs//guide` is its own name.
@@ -338,10 +338,19 @@ const library: LibraryPort = {
         // A link that ends in `/`, `.` or `..` names a folder, and a folder's key ends in a slash.
         const toFolder = rest.endsWith('/') || /(?:^|\/)\.\.?$/.test(rest);
         if (rest.endsWith('/')) pieces.pop();
+        // `..` from the top folder of a namespace climbs out of it: `../A/Guide` on `A/Home` then
+        // names its namespace again, as older ZIMs write their links.
+        let climbedOut = false;
         for (const piece of pieces) {
           if (piece === '.') continue;
-          if (piece === '..') parts.pop();
-          else parts.push(piece);
+          if (piece === '..') {
+            if (parts.length === 0 && !named && !fromTop) climbedOut = true;
+            parts.pop();
+          } else parts.push(piece);
+        }
+        if (climbedOut && parts.length > 1 && /^[A-Z]$/.test(parts[0])) {
+          namespace = parts.shift()!;
+          if (namespace !== 'A' && namespace !== 'C') continue;
         }
         const name = parts.join('/');
         if (!name) continue;
