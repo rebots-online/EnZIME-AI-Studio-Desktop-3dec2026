@@ -1472,6 +1472,8 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // A page that cannot open never ends on an error: it lands somewhere useful instead.
       if (!current?.slug) {
         // The ZIM's own first page did not open: show the start page, which has search.
+        // Asked again the next time this ZIM is opened, so that opening it again lands here too.
+        shellLoadAttempt.current = '';
         setReaderStartZimId(book.id);
         return;
       }
