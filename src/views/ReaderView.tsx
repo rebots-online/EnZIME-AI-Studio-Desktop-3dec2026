@@ -361,10 +361,13 @@ export const ReaderView: React.FC = () => {
   // A list is offered only when it is short and every article in it is held here: a part of a
   // longer list would look complete.
   const listsWhole = (zim: typeof currentArchive | undefined, held: number) => {
-    // Where the number of readable articles is not known, the count of all entries stands in: it is
-    // never smaller, so a part of a list is never taken for the whole.
     const all = zim?.readableArticleCount ?? zim?.articleCount ?? 0;
-    return Math.max(held, all) <= SHORT_LIST && held >= all;
+    if (Math.max(held, all) > SHORT_LIST) return false;
+    if (zim?.readableArticleCount !== undefined) return held >= zim.readableArticleCount;
+    // No count of readable articles. A ZIM the shell keeps hands over one page at a time, so what
+    // is held is a part unless it reaches the count of all entries. A ZIM saved here before that
+    // count existed was read in whole, and its entry count includes entries that are not articles.
+    return zim?.keptBy === 'shell' ? held >= all : true;
   };
   const linkButtons = (items: typeof mainLinks) =>
     items.length === 0 ? null : (

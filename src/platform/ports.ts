@@ -579,6 +579,9 @@ export interface ShellArticle {
   linkByHref?: Record<string, string>;
 }
 
+/** The entry exists but is not a page of text (a PDF or a picture stored as an article). */
+export class NotAPageError extends Error {}
+
 export interface TitleHit {
   articleKey: string;
   title: string;

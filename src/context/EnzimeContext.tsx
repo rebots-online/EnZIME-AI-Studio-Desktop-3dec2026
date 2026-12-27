@@ -21,6 +21,7 @@ import {
   importZimBytes,
   repackZimBySelection,
 } from '../lib/storageDb';
+import { NotAPageError } from '../platform/ports';
 import {
   applyThemeToDocument,
   BUILTIN_THEMES,
@@ -1724,7 +1725,14 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             ok: true,
             detail: 'It opens and its first page reads. A full fingerprint check is not available for catalogue ZIMs in this version.',
           };
-        } catch {
+        } catch (err) {
+          if (err instanceof NotAPageError) {
+            // The file is fine; its first entry is just not text. Downloading it again would not help.
+            return {
+              ok: true,
+              detail: 'It opens. Its first page is not text, so this ZIM starts on its search page.',
+            };
+          }
           return { ok: false, detail: 'The ZIM did not open. Remove it and download it again.' };
         }
       }

@@ -37,6 +37,7 @@ import type {
   StoragePlace,
   StorageSpacePort,
 } from '../ports';
+import { NotAPageError } from '../ports';
 import {
   makeConnectivity,
   webviewCapture,
@@ -299,7 +300,7 @@ const library: LibraryPort = {
       // Only a page of text can be read. Anything else (a PDF, a picture) is refused here, and the
       // Reader then lands on search instead.
       if (article.mimeType && !/^(?:text\/|application\/xhtml)/i.test(article.mimeType.trim())) {
-        throw new Error('That entry is not a page.');
+        throw new NotAPageError('That entry is not a page.');
       }
       // The shell sends one record per link, with a key it guessed from the link's text. The key is
       // worked out here from the link itself instead, so that the namespace the link names, a
@@ -350,6 +351,7 @@ const library: LibraryPort = {
         linkByHref,
       };
     } catch (raw) {
+      if (raw instanceof NotAPageError) throw raw;
       throw new Error(sentence(raw, 'That article is not on this device.'));
     }
   },
