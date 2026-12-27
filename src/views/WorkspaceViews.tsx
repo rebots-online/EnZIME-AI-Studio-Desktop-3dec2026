@@ -346,7 +346,7 @@ export const BookmarksView: React.FC = () => {
 
 /* R04 · Full-Text Local Search */
 export const SearchView: React.FC = () => {
-  const { articles, archives, notes, navigate, openShellTitle, searchPreset } = useEnzime();
+  const { articles, archives, notes, navigate, openShellTitle, searchPreset, unopenableArticleIds } = useEnzime();
   const [query, setQuery] = useState(searchPreset?.query ?? '');
   const [options, setOptions] = useState<SearchPreset>(
     searchPreset ?? { query: '', zimId: '', titlesOnly: false, includeNotes: true }
@@ -368,6 +368,8 @@ export const SearchView: React.FC = () => {
     Array<{ zimId: string; book: string; articleKey: string; title: string; snippet?: string }>
   >([]);
   const [stillIndexing, setStillIndexing] = useState<string[]>([]);
+  // A page that would not open is not offered again: opening it would only lead back here.
+  const shownTitleHits = titleHits.filter((h) => !unopenableArticleIds.includes(`${h.zimId}::${h.articleKey}`));
   useEffect(() => {
     const q = query.trim();
     const shellBooks = archives.filter((a) => a.keptBy === 'shell' && (!options.zimId || a.id === options.zimId));
@@ -538,10 +540,10 @@ export const SearchView: React.FC = () => {
         </p>
       )}
 
-      {titleHits.length > 0 && (
+      {shownTitleHits.length > 0 && (
         <div className="flex flex-col gap-gutter-sm">
           <h2 className="font-title text-title-sm text-on-surface">In your downloaded ZIMs</h2>
-          {titleHits.map((hit) => (
+          {shownTitleHits.map((hit) => (
             <button
               key={`${hit.zimId}::${hit.articleKey}`}
               type="button"

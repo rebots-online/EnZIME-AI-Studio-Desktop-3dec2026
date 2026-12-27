@@ -113,6 +113,8 @@ interface EnzimeContextValue {
   navigate: (nextRoute: RouteId, opts?: NavigateOptions) => void;
   /** The ZIM whose start page the Reader shows in place of an article, or ''. */
   readerStartZimId: string;
+  /** Pages that would not open this session (`zimId::key`); search leaves them out. */
+  unopenableArticleIds: string[];
   searchPreset: SearchPreset | null;
   archives: ZimArchive[];
   articles: ZimArticle[];
@@ -402,6 +404,9 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [historyArticleIds, setHistoryArticleIds] = useState<string[]>([]);
   const [activeZimId, setActiveZimId] = useState<string>('');
   const [readerStartZimId, setReaderStartZimId] = useState<string>('');
+  const [unopenableArticleIds, setUnopenableArticleIds] = useState<string[]>([]);
+  const unopenableRef = useRef(unopenableArticleIds);
+  unopenableRef.current = unopenableArticleIds;
   const [searchPreset, setSearchPreset] = useState<SearchPreset | null>(null);
   const [activeArticleId, setActiveArticleId] = useState<string>('');
   const [pendingScrollAnchor, setPendingScrollAnchor] = useState<string | null>(null);
@@ -1481,6 +1486,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return;
       }
       const failedId = `${book.id}::${namedKey}`;
+      setUnopenableArticleIds((prev) => (prev.includes(failedId) ? prev : [...prev, failedId]));
       const wanted = current?.title || titleFromArticleKey(namedKey);
       // Back in the Reader, this ZIM shows its first page again, not the page that would not open.
       const backTo = book.mainArticleId && book.mainArticleId !== failedId ? book.mainArticleId : '';
@@ -1488,7 +1494,9 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       try {
         const page = await platform.library.searchTitles(book.id, wanted.slice(0, 120), 0, 20);
         const exact = page.items.filter(
-          (h) => h.articleKey !== namedKey && h.title.trim().toLowerCase() === wanted.trim().toLowerCase()
+          (h) =>
+            h.articleKey !== namedKey &&
+            !unopenableRef.current.includes(`${book.id}::${h.articleKey}`) && h.title.trim().toLowerCase() === wanted.trim().toLowerCase()
         );
         // Only an article of exactly this title, and only when there is just one, is opened unasked.
         if (exact.length === 1 && shellFallbackFrom.current !== failedId) same = exact[0];
@@ -2421,6 +2429,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         activeZimId,
         activeArticleId,
         readerStartZimId,
+        unopenableArticleIds,
         searchPreset,
         setActiveZimId,
         setActiveArticleId,
