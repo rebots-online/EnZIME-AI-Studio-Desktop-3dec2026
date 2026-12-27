@@ -1451,9 +1451,11 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             target === zimLinkTarget(href, got.articleKey)
               ? target
               : undefined;
+          // The adapter has already read this very link from where the page really is, so its key
+          // comes first; the folder reading here only covers a link the adapter gave no key.
           const k =
-            fromFolder ??
             (typeof exact === 'string' ? exact : undefined) ??
+            fromFolder ??
             byHere.get(target) ??
             byName.get(target) ??
             byName.get(target.replace(/^[AC]\//, '')) ??
