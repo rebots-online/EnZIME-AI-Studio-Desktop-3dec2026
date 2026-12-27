@@ -361,8 +361,10 @@ export const ReaderView: React.FC = () => {
   // A list is offered only when it is short and every article in it is held here: a part of a
   // longer list would look complete.
   const listsWhole = (zim: typeof currentArchive | undefined, held: number) => {
+    // Where the number of readable articles is not known, the count of all entries stands in: it is
+    // never smaller, so a part of a list is never taken for the whole.
     const all = zim?.readableArticleCount ?? zim?.articleCount ?? 0;
-    return Math.max(held, all) <= SHORT_LIST && (zim?.readableArticleCount === undefined || held >= zim.readableArticleCount);
+    return Math.max(held, all) <= SHORT_LIST && held >= all;
   };
   const linkButtons = (items: typeof mainLinks) =>
     items.length === 0 ? null : (
@@ -432,9 +434,11 @@ export const ReaderView: React.FC = () => {
     showToast(`Reading on: ${nextArt.title}`);
   }, [article, articles, currentArticleIndex, navigate, showToast]);
 
+  // The start page shows no article and no playback controls, so nothing is read aloud behind it.
+  const onStartPage = Boolean(readerStartZimId && archives.some((z) => z.id === readerStartZimId));
   const tts = useReadAloudKaraoke({
-    articleId: article?.id ?? '',
-    blocks: article?.blocks ?? [],
+    articleId: onStartPage ? '' : article?.id ?? '',
+    blocks: onStartPage ? [] : article?.blocks ?? [],
     kokoroVoice: ttsKokoroVoice,
     rate: ttsRate,
     volume: ttsVolume,
