@@ -1361,6 +1361,9 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (!platform.library.keepsBooks) return [];
     const books = (await platform.library.list()).map(shellBookToArchive);
     const ids = new Set(books.map((b) => b.id));
+    // The set of ZIMs may have changed (a larger edition downloaded, one removed): a page that
+    // would not open before may open now, so nothing stays hidden from search on old evidence.
+    setUnopenableArticleIds((prev) => (prev.length ? [] : prev));
     setArchives((prev) => {
       const known = new Map(prev.map((a) => [a.id, a] as const));
       const merged = books.map((b) => {

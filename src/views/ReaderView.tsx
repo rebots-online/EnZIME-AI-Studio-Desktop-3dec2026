@@ -366,8 +366,9 @@ export const ReaderView: React.FC = () => {
     if (zim?.readableArticleCount !== undefined) return held >= zim.readableArticleCount;
     // No count of readable articles. A ZIM the shell keeps hands over one page at a time, so what
     // is held is a part unless it reaches the count of all entries. A ZIM saved here before that
-    // count existed was read in whole, and its entry count includes entries that are not articles.
-    return zim?.keptBy === 'shell' ? held >= all : true;
+    // count existed was read in whole, and its entry count includes entries that are not articles,
+    // unless it was a large file read as a sample, which stops at 120 articles or more.
+    return zim?.keptBy === 'shell' ? held >= all : held < 120;
   };
   const linkButtons = (items: typeof mainLinks) =>
     items.length === 0 ? null : (
