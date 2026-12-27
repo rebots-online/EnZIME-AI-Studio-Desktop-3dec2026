@@ -133,13 +133,20 @@ function open(i, via) {
   $('title').textContent = S.titles[i];
   $('tags').textContent = S.tags[i].join(' · ');
   const box = $('text'); box.textContent = '';
-  // [[Title]] and [[Title|label]] become buttons when the title is a note here; anything else stays as text.
-  (S.texts[i] || '(no text in this note)').split(/(\[\[[^\]\n]+\]\])/).forEach(part => {
-    const m = /^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(part), j = m ? byTitle.get(m[1].trim().toLowerCase()) : undefined;
-    if (j === undefined) return box.append(part);
-    const b = document.createElement('button'); b.className = 'wikilink'; b.textContent = (m[2] || m[1]).trim();
-    b.addEventListener('click', () => (mode === 'fly' ? go(j, 'link') : open(j, 'link'))); box.append(b);
-  });
+  // Links between notes become buttons. Each takes the destination the importer resolved for that
+  // exact link in this note (S.linkTargets), so same-titled notes go to the right one; data written
+  // before destinations were recorded falls back to wikilinks by title. Anything else stays as text.
+  const raw = S.texts[i] || '(no text in this note)', known = S.linkTargets && S.linkTargets[i];
+  let last = 0;
+  for (const m of raw.matchAll(/\[\[([^\]|#\n]+)(?:#[^\]|\n]*)?(?:\|([^\]\n]+))?\]\]|\[([^\]\n]+)\]\((?![a-z][a-z0-9+.-]*:)([^)#\s]+\.md)(?:#[^)]*)?\)/gi)) {
+    const wiki = m[1] !== undefined;
+    const j = known ? known[(wiki ? 'w:' : 'm:') + (wiki ? m[1] : m[4])] : wiki ? byTitle.get(m[1].trim().toLowerCase()) : undefined;
+    if (j === undefined) continue;
+    box.append(raw.slice(last, m.index)); last = m.index + m[0].length;
+    const btn = document.createElement('button'); btn.className = 'wikilink'; btn.textContent = (wiki ? m[2] || m[1] : m[3]).trim();
+    btn.addEventListener('click', () => (mode === 'fly' ? go(j, 'link') : open(j, 'link'))); box.append(btn);
+  }
+  box.append(raw.slice(last));
   list($('near'), Array.from({ length: K }, (_, n) => [S.knn[i * K + n], S.knnSim[i * K + n].toFixed(2)]), 'nearest');
   list($('linked'), adj[i].map(j => [j, '']), 'link');
   if (mode === 'graph') buildGraph();
