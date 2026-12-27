@@ -548,3 +548,12 @@ contents page lives inside the ZIM as the ZIM's main page, so any other reader s
 Kiwix-family readers showed none. It now writes minor version 1, entries ordered byte by byte, a `M/Counter` entry, the
 article list `X/listing/titleOrdered/v1` (4-byte entry numbers ordered by title), and a real MD5 in the trailing
 checksum. ZIMs written before this still open in EnZIME: its reader does not depend on the minor version.
+
+### Amendment 2026-12-27 · A page that cannot open
+
+Decided by the owner: "it has to default instead of error." For a ZIM the shell keeps, the page loader in
+`src/context/EnzimeContext.tsx` no longer reports a failed open. First page fails: the start page with search.
+Named page fails: the single article of exactly that title if there is one, otherwise search on that title
+inside that ZIM, with the Reader set back to the ZIM's first page. Because of this, the Tauri adapter gives
+every main-page link its key again; only its list of articles on offer leaves out names that end like a file.
+Checklist items OPEN-30 and OPEN-31. Native only, not yet observed.

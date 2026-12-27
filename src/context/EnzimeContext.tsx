@@ -21,7 +21,6 @@ import {
   importZimBytes,
   repackZimBySelection,
 } from '../lib/storageDb';
-import { looksLikeZimResource } from '../lib/zimResourceName';
 import {
   applyThemeToDocument,
   BUILTIN_THEMES,
@@ -476,6 +475,10 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, []);
   const shellLoadAttempt = useRef('');
+  // The article opened in place of one that would not open; a second failure goes to search.
+  const shellFallbackFrom = useRef('');
+  // The page-loading effect reaches `navigate` through this, so it does not restart when it changes.
+  const navigateRef = useRef<(route: RouteId, opts?: NavigateOptions) => void>(() => {});
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -1319,6 +1322,7 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     },
     [articles, archives, activeArticleId]
   );
+  navigateRef.current = navigate;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -1442,8 +1446,6 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             byName.get(target) ??
             byName.get(target.replace(/^[AC]\//, '')) ??
             byName.get(target.slice(target.lastIndexOf('/') + 1));
-          // The adapter leaves resource-looking names out; the fallbacks here must not bring them back.
-          if (k && looksLikeZimResource(k)) return null;
           return k && k !== got.articleKey ? { articleId: `${book.id}::${k}`, title: titleFromArticleKey(k) } : null;
         }, got.articleKey);
         if (book.mainArticleId !== loaded.id) {
@@ -1465,8 +1467,46 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       });
       setActiveArticleId(loaded.id);
       shellLoadAttempt.current = '';
-    })().catch((err: unknown) => {
-      if (!cancelled) showToast(err instanceof Error ? err.message : 'That article did not open.');
+    })().catch(async () => {
+      if (cancelled) return;
+      // A page that cannot open never ends on an error: it lands somewhere useful instead.
+      if (!current?.slug) {
+        // The ZIM's own first page did not open: show the start page, which has search.
+        setReaderStartZimId(book.id);
+        return;
+      }
+      const failedId = current.id;
+      const wanted = current.title || titleFromArticleKey(current.slug);
+      // Back in the Reader, this ZIM shows its first page again, not the page that would not open.
+      const backTo = book.mainArticleId && book.mainArticleId !== failedId ? book.mainArticleId : '';
+      let same: { articleKey: string; title: string } | undefined;
+      try {
+        const page = await platform.library.searchTitles(book.id, wanted.slice(0, 120), 0, 20);
+        const exact = page.items.filter(
+          (h) => h.articleKey !== current.slug && h.title.trim().toLowerCase() === wanted.trim().toLowerCase()
+        );
+        // Only an article of exactly this title, and only when there is just one, is opened unasked.
+        if (exact.length === 1 && shellFallbackFrom.current !== failedId) same = exact[0];
+      } catch {
+        // No title search: the search screen below still opens.
+      }
+      if (cancelled) return;
+      shellLoadAttempt.current = '';
+      if (same) {
+        // One try only: if this one fails too, it goes to search.
+        shellFallbackFrom.current = `${book.id}::${same.articleKey}`;
+        const stub = shellArticleStub(book, same.articleKey);
+        setArticles((prev) => (prev.some((a) => a.id === stub.id) ? prev : [stub, ...prev]));
+        setActiveArticleId(stub.id);
+        return;
+      }
+      shellFallbackFrom.current = '';
+      setActiveArticleId(backTo);
+      if (!backTo) setReaderStartZimId(book.id);
+      navigateRef.current('R04', {
+        search: { query: wanted.slice(0, 120), zimId: book.id, titlesOnly: true, includeNotes: false },
+      });
+      showToast(`"${wanted}" is not a page in this ZIM. Here is what comes closest.`);
     });
     return () => {
       cancelled = true;
