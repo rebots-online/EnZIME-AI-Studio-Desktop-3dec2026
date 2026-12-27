@@ -308,6 +308,7 @@ const library: LibraryPort = {
       // No prototype, so a link named like an object's own members is only ever a link.
       const linkByHref: Record<string, string> = Object.create(null);
       const pageNamespace = /^[A-Z]\//.test(articleKey) ? articleKey[0] : 'A';
+      const pageFolder = articleKey.replace(/^[A-Z]\//, '').split('/').slice(0, -1);
       for (const link of article.internalLinks) {
         // The part after # or ? is not part of a page's name.
         let path = link.href.trim().replace(/[#?].*$/, '');
@@ -320,7 +321,8 @@ const library: LibraryPort = {
           // A bare percent sign can be part of a name: keep it as written.
         }
         // A link that begins with `/` starts at the top; that slash is not part of the name.
-        if (path.startsWith('/')) path = path.slice(1);
+        const fromTop = path.startsWith('/');
+        if (fromTop) path = path.slice(1);
         // `A/` and `C/` hold articles. Any other namespace holds pictures, styles and the like.
         const named = /^([A-Z])\/(.*)$/.exec(path);
         if (named && named[1] !== 'A' && named[1] !== 'C') continue;
@@ -328,7 +330,8 @@ const library: LibraryPort = {
         const rest = named ? named[2] : path;
         // `./` and `../` are read as a browser reads them. A closing slash stays, as it can be part
         // of a name, and so does an empty piece between two slashes: `docs//guide` is its own name.
-        const parts: string[] = [];
+        // A link that names neither a namespace nor the top starts in the folder of this page.
+        const parts: string[] = named || fromTop ? [] : [...pageFolder];
         const pieces = rest.split('/');
         if (rest.endsWith('/')) pieces.pop();
         for (const piece of pieces) {
