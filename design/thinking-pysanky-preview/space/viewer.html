@@ -33,6 +33,7 @@
   aside h3 { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); margin:18px 0 6px; }
   #tags { color:var(--dim); font-size:13px; }
   #text { white-space:pre-wrap; overflow-wrap:anywhere; }
+  .wikilink { display:inline; padding:2px 6px; margin:1px 0; border:0; border-radius:6px; background:rgba(242,184,75,.16); color:#f2b84b; font:inherit; text-align:left; white-space:normal; }
   .list button { display:block; width:100%; text-align:left; margin:0 0 4px; }
   .list small { color:var(--dim); float:right; }
   @media (max-width:760px) {
@@ -124,13 +125,21 @@ function project(q) {
   return [W / 2 + dot(d, cam.r) / z * F, H / 2 - dot(d, cam.u) / z * F, z];
 }
 
+const byTitle = new Map(S.titles.map((t, i) => [String(t).trim().toLowerCase(), i]));
 function open(i, via) {
   if (i === current && trail.length) return;
   if (via === 'back') trail.splice(-2);
   current = i; trail.push({ note: i, via, at: Date.now() });
   $('title').textContent = S.titles[i];
   $('tags').textContent = S.tags[i].join(' · ');
-  $('text').textContent = S.texts[i] || '(no text in this note)';
+  const box = $('text'); box.textContent = '';
+  // [[Title]] and [[Title|label]] become buttons when the title is a note here; anything else stays as text.
+  (S.texts[i] || '(no text in this note)').split(/(\[\[[^\]\n]+\]\])/).forEach(part => {
+    const m = /^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(part), j = m ? byTitle.get(m[1].trim().toLowerCase()) : undefined;
+    if (j === undefined) return box.append(part);
+    const b = document.createElement('button'); b.className = 'wikilink'; b.textContent = (m[2] || m[1]).trim();
+    b.addEventListener('click', () => (mode === 'fly' ? go(j, 'link') : open(j, 'link'))); box.append(b);
+  });
   list($('near'), Array.from({ length: K }, (_, n) => [S.knn[i * K + n], S.knnSim[i * K + n].toFixed(2)]), 'nearest');
   list($('linked'), adj[i].map(j => [j, '']), 'link');
   if (mode === 'graph') buildGraph();
@@ -190,7 +199,7 @@ function drawFly() {
     const s = project(at(i)); if (!s) continue;
     if (s[0] < -20 || s[0] > W + 20 || s[1] < -20 || s[1] > H + 20) continue;
     screen[i] = s;
-    const size = Math.max(1.2, Math.min(9, 260 / s[2])), a = Math.max(0.25, Math.min(1, 420 / s[2]));
+    const size = Math.max(coarse ? 3 : 1.2, Math.min(coarse ? 12 : 9, 260 / s[2])), a = Math.max(0.25, Math.min(1, 420 / s[2]));
     ctx.fillStyle = `hsla(${hue(S.group[i])},70%,${i === current ? 88 : 62}%,${a})`;
     ctx.fillRect(s[0] - size / 2, s[1] - size / 2, size, size);
     if (s[2] < 380) near.push(i);
@@ -222,7 +231,7 @@ function drawFly() {
   if (target >= 0) {
     const b = document.createElement('b'); b.textContent = short(S.titles[target], 60);
     hud.append('In the ring: ', b, ` · nearness to open note ${sim(current, target).toFixed(2)}${adj[current].includes(target) ? ' · explicitly linked' : ''}`);
-  } else hud.textContent = 'Drag to turn, scroll or hold Thrust to fly. Put the ring on a note and hold Egg.';
+  } else hud.textContent = coarse ? 'Drag to turn. Pinch or hold Thrust to fly. Tap a note, or put the ring on it and hold Egg.' : 'Drag to turn, scroll or hold Thrust to fly. Put the ring on a note and hold Egg.';
 }
 
 function drawRegions() {
@@ -234,13 +243,17 @@ function drawRegions() {
   };
   wide.forEach(r => consider(r, false)); close.forEach(r => consider(r, true));
   shown.sort((a, b) => a[0] - b[0]).slice(0, 9).forEach(([, r, s, isClose]) => label(`${r.name} (${r.count})`, s[0] - 30, s[1] - 14, '#f2b84b', isClose ? 13 : 16));
+  const taken = [];
   away.sort((a, b) => a[0] - b[0]).slice(0, 4).forEach(([d, r]) => {
     const v = sub(r.at, cam.p); let x = dot(v, cam.r), y = -dot(v, cam.u); const n = Math.hypot(x, y) || 1; x /= n; y /= n;
     const k = Math.min((W / 2 - 60) / Math.abs(x || 1e-6), (H / 2 - 60) / Math.abs(y || 1e-6)), ex = W / 2 + x * k, ey = H / 2 + y * k, a = Math.atan2(y, x);
     ctx.fillStyle = '#f2b84b'; ctx.beginPath(); ctx.moveTo(ex + Math.cos(a) * 12, ey + Math.sin(a) * 12);
     ctx.lineTo(ex + Math.cos(a + 2.5) * 9, ey + Math.sin(a + 2.5) * 9); ctx.lineTo(ex + Math.cos(a - 2.5) * 9, ey + Math.sin(a - 2.5) * 9); ctx.fill();
     const text = `${short(r.name, 22)} · ${Math.round(d)}`; ctx.font = '12px system-ui';
-    label(text, Math.max(6, Math.min(W - ctx.measureText(text).width - 8, ex - 30)), Math.max(16, Math.min(H - 8, ey + (y > 0 ? -14 : 24))), '#f2b84b');
+    const tw = ctx.measureText(text).width, lx = Math.max(6, Math.min(W - tw - 8, ex - 30));
+    let ly = Math.max(16, Math.min(H - 8, ey + (y > 0 ? -14 : 24)));
+    for (let n = 0; n < 6 && taken.some(t => Math.abs(t[1] - ly) < 18 && lx < t[0] + t[2] + 6 && t[0] < lx + tw + 6); n++) ly += ly + 18 < H - 8 ? 18 : -18;
+    taken.push([lx, ly, tw]); label(text, lx, ly, '#f2b84b');
   });
 }
 
@@ -330,17 +343,31 @@ function setMode(next) {
 document.querySelectorAll('[data-mode-button]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.modeButton)));
 
 let drag = null;
-canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); });
+const coarse = matchMedia('(pointer: coarse)').matches, fingers = new Map();
+let pinch = 0;
+const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+const lift = e => { fingers.delete(e.pointerId); pinch = 0; };
+canvas.addEventListener('pointerdown', e => {
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); canvas.setPointerCapture(e.pointerId);
+  if (fingers.size === 2) { pinch = spread(); drag = null; } else drag = { x: e.clientX, y: e.clientY, moved: 0 };
+});
+canvas.addEventListener('pointercancel', e => { lift(e); drag = null; });
 canvas.addEventListener('pointermove', e => {
+  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (fingers.size === 2 && pinch) {
+    // Two fingers moving apart fly forward, together fly back.
+    const now = spread(); if (mode === 'fly' && !jump) cam.p = add(cam.p, mul(cam.f, (now - pinch) * extent * 0.004)); pinch = now; return;
+  }
   if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
   if (mode === 'fly' && !jump) { rotate(cam.u, dx * 0.004); rotate(cam.r, dy * 0.004); }
 });
 canvas.addEventListener('pointerup', e => {
-  const tap = drag && drag.moved < 6; drag = null; if (!tap) return;
+  lift(e);
+  const tap = drag && drag.moved < (coarse ? 12 : 6); drag = null; if (!tap) return;
   const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   if (mode === 'fly') {
     const m = mapPick(x, y); if (m >= 0) return go(m, 'map');
-    let best = -1, bd = 22; screen.forEach((s, i) => { const d = Math.hypot(s[0] - x, s[1] - y); if (d < bd) { bd = d; best = i; } });
+    let best = -1, bd = coarse ? 32 : 22; screen.forEach((s, i) => { const d = Math.hypot(s[0] - x, s[1] - y); if (d < bd) { bd = d; best = i; } });
     if (best >= 0) go(best, 'tap');
   } else if (mode === 'graph' && graph) {
     let best = null, bd = 20; graph.nodes.forEach(n => { const d = Math.hypot(n.sx - x, n.sy - y); if (n.note >= 0 && d < bd) { bd = d; best = n; } });
