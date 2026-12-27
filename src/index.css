@@ -401,6 +401,47 @@ html {
   background-color: var(--color-background);
 }
 
+/* An empty note shows a prompt that is not part of the note's text. */
+[contenteditable][data-placeholder]:empty::before {
+  content: attr(data-placeholder);
+  color: var(--color-outline);
+  pointer-events: none;
+}
+
+/* Native controls follow the theme. WebKitGTK and WKWebView paint a menulist
+   select with the system's light widget and ignore its background, which left
+   pale text on white in the dark themes. The select is drawn here instead. */
+html[data-polarity="dark"] {
+  color-scheme: dark;
+}
+html[data-polarity="light"] {
+  color-scheme: light;
+}
+@layer base {
+  select {
+    background-color: var(--color-surface-container);
+    color: var(--color-on-surface);
+  }
+}
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 1rem center,
+    right calc(1rem - 5px) center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+select option,
+select optgroup {
+  background-color: var(--color-surface-container);
+  color: var(--color-on-surface);
+}
+
 body {
   background-color: var(--color-background);
   color: var(--color-on-surface);

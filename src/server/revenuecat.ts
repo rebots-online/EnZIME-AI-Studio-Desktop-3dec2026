@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import express, { Request, Response, Router } from 'express';
+import express, { type Request, type Response, Router } from 'express';
 import type { EntitlementTier } from '../types/enzime.ts';
 
 export interface SignedEntitlementLeasePayload {

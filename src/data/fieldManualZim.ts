@@ -8,7 +8,7 @@
  * and the first article tells the reader to check the source before relying on an exact one.
  * Not reviewed by a medical or radiation professional; the first article says so to the reader.
  */
-import { buildZimBinary, ZimInputArticle } from '../lib/zimBinary';
+import { buildStartPageArticle, buildZimBinary, START_PAGE_SLUG, ZimInputArticle } from '../lib/zimBinary';
 import { PICTORIALS } from './fieldManualPictorials';
 import { FIRST_AID_ARTICLES } from './fieldManualFirstAid';
 import { POWER_ARTICLES } from './fieldManualPower';
@@ -521,7 +521,23 @@ export function buildFieldManualZimBytes(owner: { publisher: string; copyright: 
   filename: string;
   bytes: Uint8Array;
 } {
+  const start = buildStartPageArticle({
+    intro:
+      'Pick what you need now. The subjects are in order of urgency, with what keeps someone alive first.',
+    order: [
+      ['Nuclear Emergency', 'Nuclear emergency'],
+      ['Winter Survival', 'Cold and winter'],
+      ['Supplies', 'Water, food and supplies'],
+      ['Health', 'Health'],
+      ['Power', 'Power'],
+      ['Personal Safety', 'Personal safety'],
+      ['Digital Safety', 'Digital safety'],
+      ['Start Here', 'About this manual'],
+    ],
+    articles,
+  });
   const bytes = buildZimBinary({
+    mainPageSlug: START_PAGE_SLUG,
     name: 'household_survival_manual_2026',
     title: 'Household Survival Manual · Nuclear, Winter, Power, Health & Digital Safety',
     description:
@@ -531,7 +547,7 @@ export function buildFieldManualZimBytes(owner: { publisher: string; copyright: 
     license: 'All rights reserved',
     attribution: owner.copyright,
     date: CHECKED,
-    articles,
+    articles: [start, ...articles],
   });
   return { filename: FIELD_MANUAL_FILENAME, bytes };
 }

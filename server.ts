@@ -5,7 +5,7 @@ import http from 'http';
 import path from 'path';
 import { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
-import { buildZimBinary, ZimBuildSpec } from './src/lib/zimBinary.ts';
+import { buildZimBinary, type ZimBuildSpec } from './src/lib/zimBinary.ts';
 import { createAiRouter } from './src/server/aiRouter.ts';
 import { loadServerEnv } from './src/server/env.ts';
 import { createRevenueCatRouter } from './src/server/revenuecat.ts';
@@ -419,6 +419,14 @@ async function fetchKiwixFeed(url: string): Promise<{ total?: number; entries: P
   }
 }
 
+/** When every request of a batch failed, the catalogue is unreachable: say so instead of listing nothing. */
+function throwIfAllFailed(settled: PromiseSettledResult<unknown>[]): void {
+  if (settled.length === 0 || settled.some((r) => r.status === 'fulfilled')) return;
+  const first = settled[0] as PromiseRejectedResult;
+  const reason = first.reason instanceof Error ? first.reason.message : String(first.reason);
+  throw new Error(`The ZIM catalogue could not be reached (${reason}).`);
+}
+
 const NON_LATIN_SCRIPT_RE =
   /[\u0400-\u04FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0600-\u06FF\u0590-\u05FF\u0900-\u097F\u0E00-\u0E7F]/;
 
@@ -609,6 +617,7 @@ async function startServer() {
         const settled = await Promise.allSettled(
           curatedCategoryUrls[category].map((u) => fetchKiwixFeed(u))
         );
+        throwIfAllFailed(settled);
         for (const r of settled) {
           if (r.status === 'fulfilled') {
             for (const entry of r.value.entries) {
@@ -632,8 +641,7 @@ async function startServer() {
           (!q || /^wiki/i.test(q));
 
         if (includeFeaturedEnglishWiki) {
-          const [wikiAllRes, wikiTopRes, wikiMedRes, disasterRes, generalRes] =
-            await Promise.allSettled([
+          const featuredSettled = await Promise.allSettled([
               fetchKiwixFeed(
                 `${ZIM_CATALOG_URL}?lang=eng&name=wikipedia_en_all&count=6`
               ),
@@ -648,6 +656,8 @@ async function startServer() {
               ),
               fetchKiwixFeed(generalUrl.toString()),
             ]);
+          throwIfAllFailed(featuredSettled);
+          const [wikiAllRes, wikiTopRes, wikiMedRes, disasterRes, generalRes] = featuredSettled;
 
           const wikiAll = wikiAllRes.status === 'fulfilled' ? wikiAllRes.value.entries : [];
           const wikiTop = wikiTopRes.status === 'fulfilled' ? wikiTopRes.value.entries : [];

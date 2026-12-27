@@ -773,7 +773,7 @@ export const DynDonView: React.FC = () => {
           <div className="flex flex-wrap items-center gap-gutter-sm">
             <button
               type="button"
-              onClick={() => navigate('R05', { zimId: lastDynDonReport.outputZimId })}
+              onClick={() => navigate('R05', { zimId: lastDynDonReport.outputZimId, start: true })}
               className="min-h-[40px] px-gutter-lg rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-md font-semibold"
             >
               Read the smaller ZIM

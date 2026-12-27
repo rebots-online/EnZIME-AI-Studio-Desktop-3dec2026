@@ -11,6 +11,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { KOKORO_MODEL_REPO, kokoroTts } from '../../lib/kokoroClient';
+import { looksLikeZimResource } from '../../lib/zimResourceName';
 import type { CatalogCollection } from '../../types/enzime';
 import { idbBooks } from '../browser';
 import { idbListZimIds } from '../browser/idb';
@@ -36,6 +37,7 @@ import type {
   StoragePlace,
   StorageSpacePort,
 } from '../ports';
+import { NotAPageError } from '../ports';
 import {
   makeConnectivity,
   webviewCapture,
@@ -295,13 +297,77 @@ const library: LibraryPort = {
         packId: zimId,
         articleKey,
       });
+      // Only a page of text can be read. Anything else (a PDF, a picture) is refused here, and the
+      // Reader then lands on search instead.
+      if (article.mimeType && !/^(?:text\/|application\/xhtml)/i.test(article.mimeType.trim())) {
+        throw new NotAPageError('That entry is not a page.');
+      }
+      // The shell sends one record per link, with a key it guessed from the link's text. The key is
+      // worked out here from the link itself instead, so that the namespace the link names, a
+      // leading slash, %20 and the like are each read once and in one place.
+      // No prototype, so a link named like an object's own members is only ever a link.
+      const linkByHref: Record<string, string> = Object.create(null);
+      // Links are read from where the page really is: after a redirect that is not the key asked for.
+      const baseKey = article.articleKey || articleKey;
+      const pageNamespace = /^[A-Z]\//.test(baseKey) ? baseKey[0] : 'A';
+      const pageFolder = baseKey.replace(/^[A-Z]\//, '').split('/').slice(0, -1);
+      for (const link of article.internalLinks) {
+        // The part after # or ? is not part of a page's name.
+        let path = link.href.trim().replace(/[#?].*$/, '');
+        // Links that leave the ZIM, and those that stay on this page, lead to no article.
+        if (!path || path.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(path)) continue;
+        try {
+          // Names in a ZIM are plain text; a link spells a space as %20.
+          path = decodeURIComponent(path);
+        } catch {
+          // A bare percent sign can be part of a name: keep it as written.
+        }
+        // A link that begins with `/` starts at the top; that slash is not part of the name.
+        const fromTop = path.startsWith('/');
+        if (fromTop) path = path.slice(1);
+        // `A/` and `C/` hold articles. Any other namespace holds pictures, styles and the like.
+        const named = /^([A-Z])\/(.*)$/.exec(path);
+        if (named && named[1] !== 'A' && named[1] !== 'C') continue;
+        let namespace = named ? named[1] : pageNamespace;
+        const rest = named ? named[2] : path;
+        // `./` and `../` are read as a browser reads them. A closing slash stays, as it can be part
+        // of a name, and so does an empty piece between two slashes: `docs//guide` is its own name.
+        // A link that names neither a namespace nor the top starts in the folder of this page.
+        const parts: string[] = named || fromTop ? [] : [...pageFolder];
+        const pieces = rest.split('/');
+        // A link that ends in `/`, `.` or `..` names a folder, and a folder's key ends in a slash.
+        const toFolder = rest.endsWith('/') || /(?:^|\/)\.\.?$/.test(rest);
+        if (rest.endsWith('/')) pieces.pop();
+        // `..` from the top folder of a namespace climbs out of it: `../A/Guide` on `A/Home` then
+        // names its namespace again, as older ZIMs write their links.
+        let climbedOut = false;
+        for (const piece of pieces) {
+          if (piece === '.') continue;
+          if (piece === '..') {
+            if (parts.length === 0 && !named && !fromTop) climbedOut = true;
+            parts.pop();
+          } else parts.push(piece);
+        }
+        if (climbedOut && parts.length > 1 && /^[A-Z]$/.test(parts[0])) {
+          namespace = parts.shift()!;
+          if (namespace !== 'A' && namespace !== 'C') continue;
+        }
+        const name = parts.join('/');
+        if (!name) continue;
+        linkByHref[link.href] = `${namespace}/${name}${toFolder ? '/' : ''}`;
+      }
       return {
         articleKey,
         title: article.title,
         html: article.rawHtml,
-        links: [...article.internalLinks],
+        // The newer layout keeps pictures and styles beside the articles, and the shell does not
+        // say what an entry is. Every link keeps its key, since one that cannot open now lands on
+        // search; only the list of articles to offer leaves out names that end like a file.
+        links: [...new Set(Object.values(linkByHref))].filter((k) => !looksLikeZimResource(k)),
+        linkByHref,
       };
     } catch (raw) {
+      if (raw instanceof NotAPageError) throw raw;
       throw new Error(sentence(raw, 'That article is not on this device.'));
     }
   },
