@@ -296,6 +296,11 @@ const library: LibraryPort = {
         packId: zimId,
         articleKey,
       });
+      // Only a page of text can be read. Anything else (a PDF, a picture) is refused here, and the
+      // Reader then lands on search instead.
+      if (article.mimeType && !/^(?:text\/|application\/xhtml)/i.test(article.mimeType.trim())) {
+        throw new Error('That entry is not a page.');
+      }
       // The shell sends one record per link, with a key it guessed from the link's text. The key is
       // worked out here from the link itself instead, so that the namespace the link names, a
       // leading slash, %20 and the like are each read once and in one place.

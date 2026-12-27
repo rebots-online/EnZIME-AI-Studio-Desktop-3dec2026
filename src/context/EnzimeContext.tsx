@@ -1383,12 +1383,15 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (!book || book.keptBy !== 'shell') return;
     const current = articles.find((a) => a.id === activeArticleId && a.zimId === book.id);
     if (current && current.blocks.length > 0) return;
-    const attempt = `${book.id}::${current?.slug ?? ''}`;
+    // A page asked for by its id opens even when it is not in the list: the id holds its key.
+    const prefix = `${book.id}::`;
+    const namedKey = current?.slug ?? (activeArticleId.startsWith(prefix) ? activeArticleId.slice(prefix.length) : '');
+    const attempt = `${book.id}::${namedKey}`;
     if (shellLoadAttempt.current === attempt) return;
     shellLoadAttempt.current = attempt;
     let cancelled = false;
     (async () => {
-      let key = current?.slug;
+      let key: string | undefined = namedKey || undefined;
       let mainKey: string | undefined;
       if (!key) {
         const opened = await platform.library.open(book.id);
@@ -1470,22 +1473,22 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     })().catch(async () => {
       if (cancelled) return;
       // A page that cannot open never ends on an error: it lands somewhere useful instead.
-      if (!current?.slug) {
+      if (!namedKey) {
         // The ZIM's own first page did not open: show the start page, which has search.
         // Asked again the next time this ZIM is opened, so that opening it again lands here too.
         shellLoadAttempt.current = '';
         setReaderStartZimId(book.id);
         return;
       }
-      const failedId = current.id;
-      const wanted = current.title || titleFromArticleKey(current.slug);
+      const failedId = `${book.id}::${namedKey}`;
+      const wanted = current?.title || titleFromArticleKey(namedKey);
       // Back in the Reader, this ZIM shows its first page again, not the page that would not open.
       const backTo = book.mainArticleId && book.mainArticleId !== failedId ? book.mainArticleId : '';
       let same: { articleKey: string; title: string } | undefined;
       try {
         const page = await platform.library.searchTitles(book.id, wanted.slice(0, 120), 0, 20);
         const exact = page.items.filter(
-          (h) => h.articleKey !== current.slug && h.title.trim().toLowerCase() === wanted.trim().toLowerCase()
+          (h) => h.articleKey !== namedKey && h.title.trim().toLowerCase() === wanted.trim().toLowerCase()
         );
         // Only an article of exactly this title, and only when there is just one, is opened unasked.
         if (exact.length === 1 && shellFallbackFrom.current !== failedId) same = exact[0];
@@ -1498,13 +1501,20 @@ export const EnzimeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         // One try only: if this one fails too, it goes to search.
         shellFallbackFrom.current = `${book.id}::${same.articleKey}`;
         const stub = shellArticleStub(book, same.articleKey);
-        setArticles((prev) => (prev.some((a) => a.id === stub.id) ? prev : [stub, ...prev]));
+        setArticles((prev) => {
+          const rest = prev.filter((a) => a.id !== failedId);
+          return rest.some((a) => a.id === stub.id) ? rest : [stub, ...rest];
+        });
+        setHistoryArticleIds((prev) => prev.filter((id) => id !== failedId));
         setActiveArticleId(stub.id);
         return;
       }
       shellFallbackFrom.current = '';
+      // With no first page in hand the loader fetches it next, or shows the start page if there is none.
       setActiveArticleId(backTo);
-      if (!backTo) setReaderStartZimId(book.id);
+      // The page that would not open is taken off the lists, so search does not offer it back.
+      setArticles((prev) => prev.filter((a) => a.id !== failedId));
+      setHistoryArticleIds((prev) => prev.filter((id) => id !== failedId));
       navigateRef.current('R04', {
         search: { query: wanted.slice(0, 120), zimId: book.id, titlesOnly: true, includeNotes: false },
       });
